@@ -3,7 +3,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { authorizeCaller } from "./server-authorization";
 
-
 export const LEAD_STATUSES = [
   "New",
   "Contacted",
@@ -225,7 +224,6 @@ export const getLeadById = createServerFn({ method: "POST" })
     return { ...row, assigned_full_name } as LeadDetail;
   });
 
-
 export type AssignableUser = {
   user_id: string;
   full_name: string | null;
@@ -359,7 +357,6 @@ export const updateLeadAssignment = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<LeadMutationResult> => {
     const { supabase, userId } = context;
     await authorizeCaller(supabase, userId, "leads.assign");
-
 
     if (data.assignedTo) {
       // Re-validate the assignee server-side: must be active + operational role.

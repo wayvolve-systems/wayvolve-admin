@@ -25,7 +25,9 @@ export class ForbiddenError extends Error {
 }
 
 export function isForbiddenError(err: unknown): boolean {
-  return err instanceof ForbiddenError || (err instanceof Error && err.message === FORBIDDEN_MESSAGE);
+  return (
+    err instanceof ForbiddenError || (err instanceof Error && err.message === FORBIDDEN_MESSAGE)
+  );
 }
 
 export type AuthorizedCaller = {
