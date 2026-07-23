@@ -61,7 +61,7 @@ function LoginPage() {
     <AuthLayout
       eyebrow="Wayvolve Admin"
       title="Sign in"
-      description="Use your Wayvolve email address. Access is restricted to invited team members."
+      description="Use your Wayvolve email address. Access is restricted to authorized team members."
       footer={
         <>
           Trouble signing in?{" "}
@@ -145,7 +145,7 @@ function LoginPage() {
           {submitting ? "Signing in…" : "Continue"}
         </button>
         <p className="mt-4 text-center text-xs text-muted-foreground">
-          Access is restricted to invited Wayvolve team members.
+          Access is restricted to authorized Wayvolve team members.
         </p>
       </form>
     </AuthLayout>

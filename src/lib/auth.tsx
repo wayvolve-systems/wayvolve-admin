@@ -177,7 +177,6 @@ export function sanitizeNext(next: string | null | undefined): string {
   const allowed = [
     "/dashboard",
     "/auth/reset-password",
-    "/auth/accept-invite",
     "/admin/automation",
   ];
   const path = next.split("?")[0]?.split("#")[0] ?? "";
