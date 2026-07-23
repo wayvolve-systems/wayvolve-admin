@@ -148,7 +148,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refetchMe = useCallback(async () => {
     if (!userId) return;
-    await queryClient.refetchQuery({ queryKey: currentUserQueryKey(userId) });
+    await queryClient.refetchQueries({ queryKey: currentUserQueryKey(userId), exact: true });
   }, [queryClient, userId]);
 
   const value = useMemo<AuthContextValue>(() => {
