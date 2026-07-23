@@ -43,11 +43,7 @@ const ADMINISTRATOR_PERMISSIONS: readonly Permission[] = [
   "audit_logs.view",
 ];
 
-const SALES_PERMISSIONS: readonly Permission[] = [
-  "dashboard.view",
-  "leads.view",
-  "leads.update",
-];
+const SALES_PERMISSIONS: readonly Permission[] = ["dashboard.view", "leads.view", "leads.update"];
 
 const CONTENT_EDITOR_PERMISSIONS: readonly Permission[] = [
   "dashboard.view",

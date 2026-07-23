@@ -1,4 +1,9 @@
-import { PERMISSIONS, ROLE_PERMISSIONS, hasPermission, canAccessRoute } from "../src/lib/permissions";
+import {
+  PERMISSIONS,
+  ROLE_PERMISSIONS,
+  hasPermission,
+  canAccessRoute,
+} from "../src/lib/permissions";
 
 const assert = (condition: boolean, message: string) => {
   if (!condition) {
@@ -10,7 +15,10 @@ const assert = (condition: boolean, message: string) => {
 
 const ownerPerms = ROLE_PERMISSIONS.owner;
 assert(ownerPerms.length === PERMISSIONS.length, "owner has every permission");
-assert(PERMISSIONS.every((p) => ownerPerms.includes(p)), "owner includes all defined permissions");
+assert(
+  PERMISSIONS.every((p) => ownerPerms.includes(p)),
+  "owner includes all defined permissions",
+);
 
 const adminPerms = ROLE_PERMISSIONS.administrator;
 assert(!adminPerms.includes("users.manage"), "administrator does not have users.manage");
@@ -33,12 +41,21 @@ assert(
   "viewer has no create, update or delete permission",
 );
 
-assert(!hasPermission("unknown_role" as any, "dashboard.view"), "unknown roles have no permissions");
+assert(
+  !hasPermission("unknown_role" as any, "dashboard.view"),
+  "unknown roles have no permissions",
+);
 
 assert(canAccessRoute("owner", "/admin/automation"), "owner can access /admin/automation");
-assert(canAccessRoute("administrator", "/admin/automation"), "administrator can access /admin/automation");
+assert(
+  canAccessRoute("administrator", "/admin/automation"),
+  "administrator can access /admin/automation",
+);
 assert(!canAccessRoute("sales", "/admin/automation"), "sales cannot access /admin/automation");
-assert(!canAccessRoute("content_editor", "/admin/automation"), "content_editor cannot access /admin/automation");
+assert(
+  !canAccessRoute("content_editor", "/admin/automation"),
+  "content_editor cannot access /admin/automation",
+);
 assert(!canAccessRoute("viewer", "/admin/automation"), "viewer cannot access /admin/automation");
 
 console.log("\nAll permission alignment checks passed.");
