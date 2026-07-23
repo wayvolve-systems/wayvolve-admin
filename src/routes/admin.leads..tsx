@@ -148,7 +148,7 @@ function NoteComposer({ leadId, onCreated }: { leadId: string; onCreated: () => 
 
 function NoteItem({ note, onChanged }: { note: LeadNote; onChanged: () => void }) {
   const { me } = useAuth();
-  const currentUserId = me?.user.id ?? null;
+  const currentUserId = me?.userId ?? null;
   const role = me?.role ?? null;
   const editable = canEditNote(role, currentUserId, note);
   const deletable = canDeleteNote(role);
