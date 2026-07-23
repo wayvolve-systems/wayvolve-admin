@@ -36,6 +36,18 @@ import {
   type NoteDeleteResult,
   type NoteMutationResult,
 } from "@/lib/leads.functions";
+import {
+  TASK_TITLE_MAX_LENGTH,
+  TASK_DESCRIPTION_MAX_LENGTH,
+  createLeadTask,
+  deleteLeadTask,
+  listLeadTasks,
+  setLeadTaskCompletion,
+  updateLeadTask,
+  type LeadTask,
+  type TaskDeleteResult,
+  type TaskMutationResult,
+} from "@/lib/lead-tasks.functions";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NOT_FOUND_MESSAGE = "Lead not found or you do not have access.";
@@ -193,6 +205,9 @@ function LeadDetailPage() {
             />
             <div className="mt-6">
               <LeadNotesSection leadId={leadId} />
+            </div>
+            <div className="mt-6">
+              <LeadTasksSection leadId={leadId} />
             </div>
           </>
         )}
@@ -860,6 +875,548 @@ function NoteItem({ note, onChanged }: { note: LeadNote; onChanged: () => void }
               aria-busy={deleteMutation.isPending}
               onClick={() => {
                 if (window.confirm("Delete this note? This cannot be undone.")) {
+                  deleteMutation.mutate();
+                }
+              }}
+            >
+              {deleteMutation.isPending ? "Deleting…" : "Delete"}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
+      <FeedbackText feedback={feedback} />
+    </article>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Follow-up Tasks
+// ---------------------------------------------------------------------------
+
+type TaskGroup = "overdue" | "upcoming" | "done";
+
+function classifyTask(task: LeadTask): TaskGroup {
+  if (task.completed_at) return "done";
+  if (task.due_at && Date.parse(task.due_at) < Date.now()) return "overdue";
+  return "upcoming";
+}
+
+function sortTasks(tasks: LeadTask[]): LeadTask[] {
+  const rank: Record<TaskGroup, number> = { overdue: 0, upcoming: 1, done: 2 };
+  return [...tasks].sort((a, b) => {
+    const ga = classifyTask(a);
+    const gb = classifyTask(b);
+    if (ga !== gb) return rank[ga] - rank[gb];
+    const da = a.due_at ? Date.parse(a.due_at) : Number.POSITIVE_INFINITY;
+    const db = b.due_at ? Date.parse(b.due_at) : Number.POSITIVE_INFINITY;
+    if (da !== db) return ga === "done" ? db - da : da - db;
+    return a.id.localeCompare(b.id);
+  });
+}
+
+function toLocalInputValue(iso: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return (
+    d.getFullYear() +
+    "-" +
+    pad(d.getMonth() + 1) +
+    "-" +
+    pad(d.getDate()) +
+    "T" +
+    pad(d.getHours()) +
+    ":" +
+    pad(d.getMinutes())
+  );
+}
+
+function fromLocalInputValue(value: string): string | null {
+  if (!value) return null;
+  const ms = Date.parse(value);
+  if (!Number.isFinite(ms)) return null;
+  return new Date(ms).toISOString();
+}
+
+function canDeleteTask(role: string | null | undefined): boolean {
+  return role === "owner" || role === "administrator";
+}
+
+function LeadTasksSection({ leadId }: { leadId: string }) {
+  const queryClient = useQueryClient();
+  const { can } = usePermissions();
+  const canCreate = can("leads.update");
+  const canAssign = can("leads.assign");
+
+  const tasksQuery = useQuery<LeadTask[]>({
+    queryKey: ["lead-tasks", leadId],
+    queryFn: () => listLeadTasks({ data: { leadId } }),
+    staleTime: 15_000,
+  });
+
+  const assigneesQuery = useQuery<AssignableUser[]>({
+    queryKey: ["assignable-users"],
+    queryFn: () => listAssignableUsers(),
+    staleTime: 60_000,
+    enabled: canAssign,
+  });
+
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ["lead-tasks", leadId] });
+  };
+
+  const tasks = sortTasks(tasksQuery.data ?? []);
+
+  return (
+    <SectionCard title="Follow-up tasks" description="Actions and reminders scoped to this lead.">
+      <div className="grid gap-4">
+        {canCreate ? (
+          <TaskComposer
+            leadId={leadId}
+            canAssign={canAssign}
+            assignees={assigneesQuery.data ?? []}
+            onCreated={invalidate}
+          />
+        ) : null}
+
+        {tasksQuery.isPending ? (
+          <div className="grid gap-2">
+            {[0, 1].map((i) => (
+              <div
+                key={i}
+                className="h-20 animate-pulse rounded-2xl border border-border bg-surface"
+              />
+            ))}
+          </div>
+        ) : tasksQuery.isError ? (
+          <ErrorState
+            title="Couldn't load tasks"
+            description={GENERIC_ERROR_MESSAGE}
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-full"
+                onClick={() => tasksQuery.refetch()}
+              >
+                <RefreshCw className="mr-2 h-4 w-4" aria-hidden />
+                Retry
+              </Button>
+            }
+          />
+        ) : tasks.length === 0 ? (
+          <EmptyState title="No follow-up tasks yet." />
+        ) : (
+          <ul className="grid gap-3">
+            {tasks.map((task) => (
+              <li key={task.id}>
+                <TaskItem
+                  task={task}
+                  canAssign={canAssign}
+                  assignees={assigneesQuery.data ?? []}
+                  onChanged={invalidate}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </SectionCard>
+  );
+}
+
+function TaskComposer({
+  leadId,
+  canAssign,
+  assignees,
+  onCreated,
+}: {
+  leadId: string;
+  canAssign: boolean;
+  assignees: AssignableUser[];
+  onCreated: () => void;
+}) {
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [dueAt, setDueAt] = useState("");
+  const [assignedTo, setAssignedTo] = useState("");
+  const { feedback, setFeedback } = useMutationFeedback();
+
+  const reset = () => {
+    setTitle("");
+    setDescription("");
+    setDueAt("");
+    setAssignedTo("");
+  };
+
+  const mutation = useMutation<TaskMutationResult, Error, void>({
+    mutationFn: () =>
+      createLeadTask({
+        data: {
+          leadId,
+          title: title.trim(),
+          description: description.trim() ? description.trim() : null,
+          dueAt: fromLocalInputValue(dueAt),
+          assignedTo: assignedTo || null,
+        },
+      }),
+    onSuccess: (result) => {
+      if (result.ok) {
+        reset();
+        onCreated();
+        setFeedback({ tone: "success", message: "Task added." });
+      } else {
+        setFeedback({ tone: "error", message: UPDATE_UNAVAILABLE_MESSAGE });
+      }
+    },
+    onError: () => setFeedback({ tone: "error", message: GENERIC_ERROR_MESSAGE }),
+  });
+
+  const trimmed = title.trim();
+  const invalid =
+    trimmed.length < 1 ||
+    trimmed.length > TASK_TITLE_MAX_LENGTH ||
+    description.trim().length > TASK_DESCRIPTION_MAX_LENGTH ||
+    (dueAt !== "" && !Number.isFinite(Date.parse(dueAt)));
+  const disabled = invalid || mutation.isPending;
+
+  return (
+    <div className="grid gap-3 rounded-2xl border border-border bg-surface-2/40 p-4">
+      <div className="grid gap-2">
+        <label
+          className="text-xs uppercase tracking-wide text-muted-foreground"
+          htmlFor="task-title"
+        >
+          Task title
+        </label>
+        <input
+          id="task-title"
+          type="text"
+          value={title}
+          onChange={(e) => setTitle(e.target.value.slice(0, TASK_TITLE_MAX_LENGTH))}
+          maxLength={TASK_TITLE_MAX_LENGTH}
+          placeholder="e.g. Follow up on proposal"
+          disabled={mutation.isPending}
+          className="h-10 rounded-full border border-border bg-surface px-4 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+        />
+      </div>
+      <div className="grid gap-2">
+        <label
+          className="text-xs uppercase tracking-wide text-muted-foreground"
+          htmlFor="task-description"
+        >
+          Description (optional)
+        </label>
+        <textarea
+          id="task-description"
+          value={description}
+          onChange={(e) => setDescription(e.target.value.slice(0, TASK_DESCRIPTION_MAX_LENGTH))}
+          rows={2}
+          maxLength={TASK_DESCRIPTION_MAX_LENGTH}
+          disabled={mutation.isPending}
+          className="min-h-[60px] w-full rounded-2xl border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+        />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-2">
+          <label
+            className="text-xs uppercase tracking-wide text-muted-foreground"
+            htmlFor="task-due"
+          >
+            Due date
+          </label>
+          <input
+            id="task-due"
+            type="datetime-local"
+            value={dueAt}
+            onChange={(e) => setDueAt(e.target.value)}
+            disabled={mutation.isPending}
+            className="h-10 rounded-full border border-border bg-surface px-4 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+          />
+        </div>
+        {canAssign ? (
+          <div className="grid gap-2">
+            <label
+              className="text-xs uppercase tracking-wide text-muted-foreground"
+              htmlFor="task-assignee"
+            >
+              Assign to
+            </label>
+            <select
+              id="task-assignee"
+              value={assignedTo}
+              onChange={(e) => setAssignedTo(e.target.value)}
+              disabled={mutation.isPending}
+              className="h-10 rounded-full border border-border bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+            >
+              <option value="">Unassigned</option>
+              {assignees.map((u) => (
+                <option key={u.user_id} value={u.user_id}>
+                  {u.full_name ?? u.email}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
+      </div>
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-xs text-muted-foreground">
+          {trimmed.length}/{TASK_TITLE_MAX_LENGTH}
+        </span>
+        <Button
+          size="sm"
+          className="rounded-full"
+          disabled={disabled}
+          aria-busy={mutation.isPending}
+          onClick={() => mutation.mutate()}
+        >
+          {mutation.isPending ? "Saving…" : "Add task"}
+        </Button>
+      </div>
+      <FeedbackText feedback={feedback} />
+    </div>
+  );
+}
+
+function TaskItem({
+  task,
+  canAssign,
+  assignees,
+  onChanged,
+}: {
+  task: LeadTask;
+  canAssign: boolean;
+  assignees: AssignableUser[];
+  onChanged: () => void;
+}) {
+  const { me } = useAuth();
+  const role = me?.role ?? null;
+  const { can } = usePermissions();
+  const canEdit = can("leads.update");
+  const deletable = canDeleteTask(role);
+
+  const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState(task.title);
+  const [description, setDescription] = useState(task.description ?? "");
+  const [dueAt, setDueAt] = useState(toLocalInputValue(task.due_at));
+  const [assignedTo, setAssignedTo] = useState(task.assigned_to ?? "");
+  useEffect(() => {
+    setTitle(task.title);
+    setDescription(task.description ?? "");
+    setDueAt(toLocalInputValue(task.due_at));
+    setAssignedTo(task.assigned_to ?? "");
+  }, [task.title, task.description, task.due_at, task.assigned_to]);
+  const { feedback, setFeedback } = useMutationFeedback();
+
+  const updateMutation = useMutation<TaskMutationResult, Error, void>({
+    mutationFn: () =>
+      updateLeadTask({
+        data: {
+          taskId: task.id,
+          title: title.trim(),
+          description: description.trim() ? description.trim() : null,
+          dueAt: fromLocalInputValue(dueAt),
+          assignedTo: assignedTo || null,
+        },
+      }),
+    onSuccess: (result) => {
+      if (result.ok) {
+        setEditing(false);
+        onChanged();
+        setFeedback({ tone: "success", message: "Task updated." });
+      } else {
+        setFeedback({ tone: "error", message: UPDATE_UNAVAILABLE_MESSAGE });
+      }
+    },
+    onError: () => setFeedback({ tone: "error", message: GENERIC_ERROR_MESSAGE }),
+  });
+
+  const completionMutation = useMutation<TaskMutationResult, Error, boolean>({
+    mutationFn: (completed) => setLeadTaskCompletion({ data: { taskId: task.id, completed } }),
+    onSuccess: (result) => {
+      if (result.ok) {
+        onChanged();
+      } else {
+        setFeedback({ tone: "error", message: UPDATE_UNAVAILABLE_MESSAGE });
+      }
+    },
+    onError: () => setFeedback({ tone: "error", message: GENERIC_ERROR_MESSAGE }),
+  });
+
+  const deleteMutation = useMutation<TaskDeleteResult, Error, void>({
+    mutationFn: () => deleteLeadTask({ data: { taskId: task.id } }),
+    onSuccess: (result) => {
+      if (result.ok) {
+        onChanged();
+      } else {
+        setFeedback({ tone: "error", message: UPDATE_UNAVAILABLE_MESSAGE });
+      }
+    },
+    onError: () => setFeedback({ tone: "error", message: GENERIC_ERROR_MESSAGE }),
+  });
+
+  const group = classifyTask(task);
+  const tone: StatusTone =
+    group === "done" ? "success" : group === "overdue" ? "destructive" : "info";
+  const label = group === "done" ? "Completed" : group === "overdue" ? "Overdue" : "Upcoming";
+  const trimmedTitle = title.trim();
+  const invalid =
+    trimmedTitle.length < 1 ||
+    trimmedTitle.length > TASK_TITLE_MAX_LENGTH ||
+    description.trim().length > TASK_DESCRIPTION_MAX_LENGTH ||
+    (dueAt !== "" && !Number.isFinite(Date.parse(dueAt)));
+
+  const assigneeLabel = task.assigned_full_name
+    ? task.assigned_full_name
+    : task.assigned_to
+      ? "Unavailable"
+      : "Unassigned";
+  const creatorLabel = task.created_by_full_name ?? "Unavailable";
+
+  return (
+    <article className="rounded-2xl border border-border bg-surface p-4">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3
+              className={
+                "text-sm font-semibold text-foreground " +
+                (group === "done" ? "line-through opacity-70" : "")
+              }
+            >
+              {task.title}
+            </h3>
+            <StatusBadge tone={tone}>{label}</StatusBadge>
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {task.due_at ? `Due ${formatDateTime(task.due_at)} · ` : "No due date · "}
+            {assigneeLabel === "Unassigned" ? "Unassigned" : `Assigned to ${assigneeLabel}`}
+          </p>
+        </div>
+      </header>
+
+      {editing ? (
+        <div className="mt-3 grid gap-3">
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value.slice(0, TASK_TITLE_MAX_LENGTH))}
+            maxLength={TASK_TITLE_MAX_LENGTH}
+            disabled={updateMutation.isPending}
+            className="h-10 rounded-full border border-border bg-surface-2 px-4 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+          />
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value.slice(0, TASK_DESCRIPTION_MAX_LENGTH))}
+            rows={2}
+            maxLength={TASK_DESCRIPTION_MAX_LENGTH}
+            disabled={updateMutation.isPending}
+            className="min-h-[60px] w-full rounded-2xl border border-border bg-surface-2 px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+          />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input
+              type="datetime-local"
+              value={dueAt}
+              onChange={(e) => setDueAt(e.target.value)}
+              disabled={updateMutation.isPending}
+              className="h-10 rounded-full border border-border bg-surface-2 px-4 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+            />
+            {canAssign ? (
+              <select
+                value={assignedTo}
+                onChange={(e) => setAssignedTo(e.target.value)}
+                disabled={updateMutation.isPending}
+                className="h-10 rounded-full border border-border bg-surface-2 px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+              >
+                <option value="">Unassigned</option>
+                {assignees.map((u) => (
+                  <option key={u.user_id} value={u.user_id}>
+                    {u.full_name ?? u.email}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+          </div>
+          <div className="flex items-center justify-end gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-full"
+              disabled={updateMutation.isPending}
+              onClick={() => {
+                setTitle(task.title);
+                setDescription(task.description ?? "");
+                setDueAt(toLocalInputValue(task.due_at));
+                setAssignedTo(task.assigned_to ?? "");
+                setEditing(false);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              className="rounded-full"
+              disabled={invalid || updateMutation.isPending}
+              aria-busy={updateMutation.isPending}
+              onClick={() => updateMutation.mutate()}
+            >
+              {updateMutation.isPending ? "Saving…" : "Save task"}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <>
+          {task.description ? (
+            <p className="mt-3 whitespace-pre-wrap break-words text-sm text-foreground">
+              {task.description}
+            </p>
+          ) : null}
+          <p className="mt-2 text-xs text-muted-foreground">
+            Created {formatDateTime(task.created_at)} by {creatorLabel}
+            {task.completed_at ? ` · Completed ${formatDateTime(task.completed_at)}` : ""}
+          </p>
+        </>
+      )}
+
+      {!editing ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {canEdit ? (
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-full"
+              disabled={completionMutation.isPending}
+              aria-busy={completionMutation.isPending}
+              onClick={() => completionMutation.mutate(!task.completed_at)}
+            >
+              {completionMutation.isPending
+                ? "Saving…"
+                : task.completed_at
+                  ? "Reopen"
+                  : "Mark complete"}
+            </Button>
+          ) : null}
+          {canEdit ? (
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-full"
+              onClick={() => setEditing(true)}
+            >
+              Edit
+            </Button>
+          ) : null}
+          {deletable ? (
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-full text-destructive-foreground"
+              disabled={deleteMutation.isPending}
+              aria-busy={deleteMutation.isPending}
+              onClick={() => {
+                if (window.confirm("Delete this task? This cannot be undone.")) {
                   deleteMutation.mutate();
                 }
               }}
