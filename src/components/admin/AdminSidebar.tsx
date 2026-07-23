@@ -1,27 +1,17 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import {
-  LayoutDashboard,
-  Users,
-  MessageSquareQuote,
-  BookMarked,
-  HelpCircle,
-  Bot,
-  Tags,
-  Mic,
-  Settings,
-  ShieldCheck,
-  ScrollText,
-  Workflow,
-} from "lucide-react";
+import { LayoutDashboard, Workflow } from "lucide-react";
 import type { ComponentType, SVGProps } from "react";
 
 import { cn } from "@/lib/utils";
+import { usePermissions } from "@/lib/permission-gate";
+import type { Permission } from "@/lib/permissions";
 import { WayvolveMark } from "./WayvolveMark";
 
 type NavItem = {
   label: string;
   href: string;
   icon: ComponentType<SVGProps<SVGSVGElement>>;
+  permission: Permission;
 };
 
 type NavGroup = { label: string; items: NavItem[] };
@@ -29,33 +19,24 @@ type NavGroup = { label: string; items: NavItem[] };
 export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Overview",
-    items: [{ label: "Dashboard", href: "/dashboard", icon: LayoutDashboard }],
-  },
-  {
-    label: "Pipeline",
     items: [
-      { label: "Leads", href: "/dashboard", icon: Users },
-      { label: "Content workflow", href: "/dashboard", icon: Workflow },
-    ],
-  },
-  {
-    label: "Content",
-    items: [
-      { label: "Testimonials", href: "/dashboard", icon: MessageSquareQuote },
-      { label: "Case studies", href: "/dashboard", icon: BookMarked },
-      { label: "FAQs", href: "/dashboard", icon: HelpCircle },
-      { label: "AI systems", href: "/dashboard", icon: Bot },
-      { label: "Industry tags", href: "/dashboard", icon: Tags },
-      { label: "Voice samples", href: "/dashboard", icon: Mic },
+      {
+        label: "Dashboard",
+        href: "/dashboard",
+        icon: LayoutDashboard,
+        permission: "dashboard.view",
+      },
     ],
   },
   {
     label: "Administration",
     items: [
-      { label: "Users & roles", href: "/dashboard", icon: ShieldCheck },
-      { label: "Audit log", href: "/dashboard", icon: ScrollText },
-      { label: "Automation", href: "/admin/automation", icon: Workflow },
-      { label: "Site settings", href: "/dashboard", icon: Settings },
+      {
+        label: "Automation",
+        href: "/admin/automation",
+        icon: Workflow,
+        permission: "automation.view",
+      },
     ],
   },
 ];
@@ -68,6 +49,11 @@ export function AdminSidebar({
   className?: string;
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { can } = usePermissions();
+  const visibleGroups = NAV_GROUPS.map((g) => ({
+    ...g,
+    items: g.items.filter((i) => can(i.permission)),
+  })).filter((g) => g.items.length > 0);
 
   return (
     <nav
@@ -84,7 +70,7 @@ export function AdminSidebar({
       </div>
 
       <div className="flex-1 overflow-y-auto px-3 pb-6">
-        {NAV_GROUPS.map((group) => (
+        {visibleGroups.map((group) => (
           <div key={group.label} className="mb-6">
             <div className="eyebrow px-3 pb-2">{group.label}</div>
             <ul className="flex flex-col gap-1">

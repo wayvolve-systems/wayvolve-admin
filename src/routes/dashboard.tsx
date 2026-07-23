@@ -29,7 +29,7 @@ export const Route = createFileRoute("/dashboard")({
 
 function DashboardRoute() {
   return (
-    <RequireAuth>
+    <RequireAuth permission="dashboard.view">
       <DashboardContent />
     </RequireAuth>
   );
