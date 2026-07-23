@@ -88,10 +88,7 @@ function sanitizeInput(input: LeadListInput | undefined): Required<
  * introduce a new OR condition or broaden the result set.
  */
 export function buildIlikeOrExpression(term: string, columns: readonly string[]): string {
-  const likeEscaped = term
-    .replace(/\\/g, "\\\\")
-    .replace(/%/g, "\\%")
-    .replace(/_/g, "\\_");
+  const likeEscaped = term.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
   const pattern = `%${likeEscaped}%`;
   const quoted = `"${pattern.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
   return columns.map((c) => `${c}.ilike.${quoted}`).join(",");
