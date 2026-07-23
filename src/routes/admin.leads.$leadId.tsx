@@ -970,10 +970,7 @@ function LeadTasksSection({ leadId }: { leadId: string }) {
   const tasks = sortTasks(tasksQuery.data ?? []);
 
   return (
-    <SectionCard
-      title="Follow-up tasks"
-      description="Actions and reminders scoped to this lead."
-    >
+    <SectionCard title="Follow-up tasks" description="Actions and reminders scoped to this lead.">
       <div className="grid gap-4">
         {canCreate ? (
           <TaskComposer
@@ -1312,9 +1309,7 @@ function TaskItem({
           />
           <textarea
             value={description}
-            onChange={(e) =>
-              setDescription(e.target.value.slice(0, TASK_DESCRIPTION_MAX_LENGTH))
-            }
+            onChange={(e) => setDescription(e.target.value.slice(0, TASK_DESCRIPTION_MAX_LENGTH))}
             rows={2}
             maxLength={TASK_DESCRIPTION_MAX_LENGTH}
             disabled={updateMutation.isPending}
@@ -1436,4 +1431,3 @@ function TaskItem({
     </article>
   );
 }
-
