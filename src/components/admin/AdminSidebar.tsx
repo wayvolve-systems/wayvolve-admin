@@ -1,11 +1,32 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { LayoutDashboard, Workflow } from "lucide-react";
+import { LayoutDashboard, LogOut, Workflow } from "lucide-react";
 import type { ComponentType, SVGProps } from "react";
 
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permission-gate";
 import type { Permission } from "@/lib/permissions";
 import { WayvolveMark } from "./WayvolveMark";
+
+function formatRoleLabel(role: string | null | undefined): string {
+  switch (role) {
+    case "owner":
+      return "Owner";
+    case "administrator":
+      return "Administrator";
+    case "sales":
+      return "Sales";
+    case "content_editor":
+      return "Content Editor";
+    case "viewer":
+      return "Viewer";
+    default:
+      return role
+        ? role.charAt(0).toUpperCase() + role.slice(1).replace(/_/g, " ")
+        : "—";
+  }
+}
 
 type NavItem = {
   label: string;
