@@ -18,7 +18,6 @@ import { Route as AuthLoginRouteImport } from './routes/auth.login'
 import { Route as AuthInactiveRouteImport } from './routes/auth.inactive'
 import { Route as AuthForgotPasswordRouteImport } from './routes/auth.forgot-password'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
-import { Route as AuthAcceptInviteRouteImport } from './routes/auth.accept-invite'
 import { Route as AdminAutomationRouteImport } from './routes/admin.automation'
 import { Route as AuthMfaEnrollRouteImport } from './routes/auth.mfa.enroll'
 import { Route as AuthMfaChallengeRouteImport } from './routes/auth.mfa.challenge'
@@ -68,11 +67,6 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
   path: '/auth/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthAcceptInviteRoute = AuthAcceptInviteRouteImport.update({
-  id: '/auth/accept-invite',
-  path: '/auth/accept-invite',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AdminAutomationRoute = AdminAutomationRouteImport.update({
   id: '/admin/automation',
   path: '/admin/automation',
@@ -93,7 +87,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/admin/automation': typeof AdminAutomationRoute
-  '/auth/accept-invite': typeof AuthAcceptInviteRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/inactive': typeof AuthInactiveRoute
@@ -108,7 +101,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/admin/automation': typeof AdminAutomationRoute
-  '/auth/accept-invite': typeof AuthAcceptInviteRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/inactive': typeof AuthInactiveRoute
@@ -124,7 +116,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/admin/automation': typeof AdminAutomationRoute
-  '/auth/accept-invite': typeof AuthAcceptInviteRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/inactive': typeof AuthInactiveRoute
@@ -141,7 +132,6 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/admin/automation'
-    | '/auth/accept-invite'
     | '/auth/callback'
     | '/auth/forgot-password'
     | '/auth/inactive'
@@ -156,7 +146,6 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/admin/automation'
-    | '/auth/accept-invite'
     | '/auth/callback'
     | '/auth/forgot-password'
     | '/auth/inactive'
@@ -171,7 +160,6 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/admin/automation'
-    | '/auth/accept-invite'
     | '/auth/callback'
     | '/auth/forgot-password'
     | '/auth/inactive'
@@ -187,7 +175,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRoute: typeof DashboardRoute
   AdminAutomationRoute: typeof AdminAutomationRoute
-  AuthAcceptInviteRoute: typeof AuthAcceptInviteRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
   AuthInactiveRoute: typeof AuthInactiveRoute
@@ -264,13 +251,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/auth/accept-invite': {
-      id: '/auth/accept-invite'
-      path: '/auth/accept-invite'
-      fullPath: '/auth/accept-invite'
-      preLoaderRoute: typeof AuthAcceptInviteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/admin/automation': {
       id: '/admin/automation'
       path: '/admin/automation'
@@ -299,7 +279,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRoute: DashboardRoute,
   AdminAutomationRoute: AdminAutomationRoute,
-  AuthAcceptInviteRoute: AuthAcceptInviteRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthForgotPasswordRoute: AuthForgotPasswordRoute,
   AuthInactiveRoute: AuthInactiveRoute,
@@ -313,13 +292,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
