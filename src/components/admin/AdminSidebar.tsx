@@ -60,7 +60,7 @@ export function AdminSidebar({
       </div>
 
       <div className="flex-1 overflow-y-auto px-3 pb-6">
-        {NAV_GROUPS.map((group) => (
+        {visibleGroups.map((group) => (
           <div key={group.label} className="mb-6">
             <div className="eyebrow px-3 pb-2">{group.label}</div>
             <ul className="flex flex-col gap-1">
