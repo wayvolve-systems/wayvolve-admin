@@ -161,7 +161,8 @@ function LeadsPage() {
               aria-label="Search leads"
               placeholder="Search name, business, email, phone…"
               value={search}
-              onChange={(e) => onFilterChange(() => setSearch(e.target.value))}
+              maxLength={100}
+              onChange={(e) => onFilterChange(() => setSearch(e.target.value.slice(0, 100)))}
               className="h-10 min-w-0 flex-1 rounded-full border border-border bg-surface px-4 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:max-w-md"
             />
             <select
@@ -248,7 +249,7 @@ function LeadsPage() {
                         <StatusBadge tone={priorityTone(r.priority)}>{r.priority}</StatusBadge>
                       </td>
                       <td className="px-4 py-3 text-sm text-muted-foreground">
-                        {r.assigned_full_name ?? (r.assigned_to ? "Assigned" : "—")}
+                        {r.assigned_full_name ?? (r.assigned_to ? "Unavailable" : "Unassigned")}
                       </td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">
                         {r.source_page ?? "—"}
@@ -285,7 +286,7 @@ function LeadsPage() {
                       <StatusBadge tone={priorityTone(r.priority)}>{r.priority}</StatusBadge>
                       <span>·</span>
                       <span>
-                        {r.assigned_full_name ?? (r.assigned_to ? "Assigned" : "Unassigned")}
+                        {r.assigned_full_name ?? (r.assigned_to ? "Unavailable" : "Unassigned")}
                       </span>
                       <span>·</span>
                       <span>{formatDate(r.created_at)}</span>
