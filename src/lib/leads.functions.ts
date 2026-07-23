@@ -236,7 +236,9 @@ export type AssignableUser = {
 export const listAssignableUsers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<AssignableUser[]> => {
-    const { supabase } = context;
+    const { supabase, userId } = context;
+    await authorizeCaller(supabase, userId, "leads.assign");
+
     const { data: roles, error: rolesErr } = await supabase
       .from("user_roles")
       .select("user_id, role")
