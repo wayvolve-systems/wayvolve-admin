@@ -206,6 +206,9 @@ function LeadDetailPage() {
             <div className="mt-6">
               <LeadNotesSection leadId={leadId} />
             </div>
+            <div className="mt-6">
+              <LeadTasksSection leadId={leadId} />
+            </div>
           </>
         )}
       </div>
