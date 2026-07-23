@@ -60,7 +60,7 @@ function sanitizeInput(input: LeadListInput | undefined): Required<
 } {
   const page = Math.max(1, Math.floor(input?.page ?? 1));
   const pageSize = Math.min(MAX_PAGE_SIZE, Math.max(1, Math.floor(input?.pageSize ?? 20)));
-  const rawSearch = (input?.search ?? "").trim().slice(0, 200);
+  const rawSearch = (input?.search ?? "").trim().slice(0, MAX_SEARCH_LENGTH);
   const status =
     input?.status && (LEAD_STATUSES as readonly string[]).includes(input.status)
       ? input.status
@@ -72,9 +72,34 @@ function sanitizeInput(input: LeadListInput | undefined): Required<
   return { page, pageSize, search: rawSearch, status, priority };
 }
 
-function escapeLike(value: string): string {
-  return value.replace(/[\\%_,]/g, (m) => `\\${m}`);
+/**
+ * Build a safe `column.ilike.<value>` clause list for PostgREST's `.or()`.
+ *
+ * The user-supplied term crosses two escaping boundaries:
+ *   1. Postgres LIKE — `%`, `_`, and `\` are wildcards / escape chars.
+ *   2. PostgREST `.or()` — comma, period, colon, parentheses, and other
+ *      reserved characters are parsed as filter syntax unless the value is
+ *      wrapped in double quotes; inside quotes only `"` and `\` are special.
+ *
+ * We escape for LIKE first (so wildcards from the user become literals), wrap
+ * the resulting pattern in double quotes, and escape backslash + double quote
+ * for the PostgREST parser. That makes strings like `x),status.eq.Won` behave
+ * as a single literal search value — the comma and parentheses can no longer
+ * introduce a new OR condition or broaden the result set.
+ */
+export function buildIlikeOrExpression(term: string, columns: readonly string[]): string {
+  const likeEscaped = term
+    .replace(/\\/g, "\\\\")
+    .replace(/%/g, "\\%")
+    .replace(/_/g, "\\_");
+  const pattern = `%${likeEscaped}%`;
+  const quoted = `"${pattern.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+  return columns.map((c) => `${c}.ilike.${quoted}`).join(",");
 }
+
+const SEARCH_COLUMNS = ["name", "business_name", "email", "phone_normalized"] as const;
+
+export const MAX_SEARCH_LENGTH = 100;
 
 export const listLeads = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -89,22 +114,16 @@ export const listLeads = createServerFn({ method: "POST" })
         "id, name, business_name, email, phone_normalized, status, priority, assigned_to, source_page, created_at",
         { count: "exact" },
       )
-      .order("created_at", { ascending: false });
+      // Deterministic ordering: newest first, with `id` as a stable tie-breaker
+      // so pagination is repeatable across identical `created_at` values.
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false });
 
     if (status) query = query.eq("status", status);
     if (priority) query = query.eq("priority", priority);
 
     if (search) {
-      const s = escapeLike(search);
-      const pattern = `%${s}%`;
-      query = query.or(
-        [
-          `name.ilike.${pattern}`,
-          `email.ilike.${pattern}`,
-          `business_name.ilike.${pattern}`,
-          `phone_normalized.ilike.${pattern}`,
-        ].join(","),
-      );
+      query = query.or(buildIlikeOrExpression(search, SEARCH_COLUMNS));
     }
 
     const from = (page - 1) * pageSize;
