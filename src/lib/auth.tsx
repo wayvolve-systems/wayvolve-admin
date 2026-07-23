@@ -131,7 +131,14 @@ function FullPageLoading({ label = "Loading…" }: { label?: string }) {
   );
 }
 
-export function RequireAuth({ children }: { children: ReactNode }) {
+export function RequireAuth({
+  children,
+  permission,
+}: {
+  children: ReactNode;
+  /** Optional permission required to render `children`. */
+  permission?: Permission;
+}) {
   const { session, sessionLoading, me, meLoading, signOut } = useAuth();
   const navigate = useNavigate();
   const [handlingInactive, setHandlingInactive] = useState(false);
@@ -156,8 +163,12 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     }
     if (!isRecognizedRole(me.role)) {
       navigate({ to: "/auth/unauthorized", replace: true });
+      return;
     }
-  }, [session, sessionLoading, me, meLoading, navigate, signOut, handlingInactive]);
+    if (permission && !hasPermission(me.role, permission)) {
+      navigate({ to: "/auth/unauthorized", replace: true });
+    }
+  }, [session, sessionLoading, me, meLoading, navigate, signOut, handlingInactive, permission]);
 
   const ready =
     !sessionLoading &&
@@ -167,7 +178,8 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     me.hasProfile &&
     !!me.role &&
     me.isActive &&
-    isRecognizedRole(me.role);
+    isRecognizedRole(me.role) &&
+    (!permission || hasPermission(me.role, permission));
 
   if (!ready) return <FullPageLoading />;
   return <>{children}</>;
