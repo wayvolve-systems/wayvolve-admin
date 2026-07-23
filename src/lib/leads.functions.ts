@@ -202,7 +202,8 @@ export const getLeadById = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { leadId: string }) => ({ leadId: assertUuid(input?.leadId) }))
   .handler(async ({ data, context }): Promise<LeadDetail | null> => {
-    const { supabase } = context;
+    const { supabase, userId } = context;
+    await authorizeCaller(supabase, userId, "leads.view");
     const { data: row, error } = await supabase
       .from("leads")
       .select(LEAD_DETAIL_COLUMNS)
@@ -223,6 +224,7 @@ export const getLeadById = createServerFn({ method: "POST" })
 
     return { ...row, assigned_full_name } as LeadDetail;
   });
+
 
 export type AssignableUser = {
   user_id: string;
