@@ -22,6 +22,7 @@ import { Route as AdminLeadsRouteImport } from './routes/admin.leads'
 import { Route as AdminAutomationRouteImport } from './routes/admin.automation'
 import { Route as AuthMfaEnrollRouteImport } from './routes/auth.mfa.enroll'
 import { Route as AuthMfaChallengeRouteImport } from './routes/auth.mfa.challenge'
+import { Route as AdminLeadsLeadIdRouteImport } from './routes/admin.leads.$leadId'
 
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
@@ -88,12 +89,17 @@ const AuthMfaChallengeRoute = AuthMfaChallengeRouteImport.update({
   path: '/auth/mfa/challenge',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminLeadsLeadIdRoute = AdminLeadsLeadIdRouteImport.update({
+  id: '/$leadId',
+  path: '/$leadId',
+  getParentRoute: () => AdminLeadsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/admin/automation': typeof AdminAutomationRoute
-  '/admin/leads': typeof AdminLeadsRoute
+  '/admin/leads': typeof AdminLeadsRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/inactive': typeof AuthInactiveRoute
@@ -101,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/session-expired': typeof AuthSessionExpiredRoute
   '/auth/unauthorized': typeof AuthUnauthorizedRoute
+  '/admin/leads/$leadId': typeof AdminLeadsLeadIdRoute
   '/auth/mfa/challenge': typeof AuthMfaChallengeRoute
   '/auth/mfa/enroll': typeof AuthMfaEnrollRoute
 }
@@ -108,7 +115,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/admin/automation': typeof AdminAutomationRoute
-  '/admin/leads': typeof AdminLeadsRoute
+  '/admin/leads': typeof AdminLeadsRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/inactive': typeof AuthInactiveRoute
@@ -116,6 +123,7 @@ export interface FileRoutesByTo {
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/session-expired': typeof AuthSessionExpiredRoute
   '/auth/unauthorized': typeof AuthUnauthorizedRoute
+  '/admin/leads/$leadId': typeof AdminLeadsLeadIdRoute
   '/auth/mfa/challenge': typeof AuthMfaChallengeRoute
   '/auth/mfa/enroll': typeof AuthMfaEnrollRoute
 }
@@ -124,7 +132,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/admin/automation': typeof AdminAutomationRoute
-  '/admin/leads': typeof AdminLeadsRoute
+  '/admin/leads': typeof AdminLeadsRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/inactive': typeof AuthInactiveRoute
@@ -132,6 +140,7 @@ export interface FileRoutesById {
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/session-expired': typeof AuthSessionExpiredRoute
   '/auth/unauthorized': typeof AuthUnauthorizedRoute
+  '/admin/leads/$leadId': typeof AdminLeadsLeadIdRoute
   '/auth/mfa/challenge': typeof AuthMfaChallengeRoute
   '/auth/mfa/enroll': typeof AuthMfaEnrollRoute
 }
@@ -149,6 +158,7 @@ export interface FileRouteTypes {
     | '/auth/reset-password'
     | '/auth/session-expired'
     | '/auth/unauthorized'
+    | '/admin/leads/$leadId'
     | '/auth/mfa/challenge'
     | '/auth/mfa/enroll'
   fileRoutesByTo: FileRoutesByTo
@@ -164,6 +174,7 @@ export interface FileRouteTypes {
     | '/auth/reset-password'
     | '/auth/session-expired'
     | '/auth/unauthorized'
+    | '/admin/leads/$leadId'
     | '/auth/mfa/challenge'
     | '/auth/mfa/enroll'
   id:
@@ -179,6 +190,7 @@ export interface FileRouteTypes {
     | '/auth/reset-password'
     | '/auth/session-expired'
     | '/auth/unauthorized'
+    | '/admin/leads/$leadId'
     | '/auth/mfa/challenge'
     | '/auth/mfa/enroll'
   fileRoutesById: FileRoutesById
@@ -187,7 +199,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRoute: typeof DashboardRoute
   AdminAutomationRoute: typeof AdminAutomationRoute
-  AdminLeadsRoute: typeof AdminLeadsRoute
+  AdminLeadsRoute: typeof AdminLeadsRouteWithChildren
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
   AuthInactiveRoute: typeof AuthInactiveRoute
@@ -292,14 +304,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthMfaChallengeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/leads/$leadId': {
+      id: '/admin/leads/$leadId'
+      path: '/$leadId'
+      fullPath: '/admin/leads/$leadId'
+      preLoaderRoute: typeof AdminLeadsLeadIdRouteImport
+      parentRoute: typeof AdminLeadsRoute
+    }
   }
 }
+
+interface AdminLeadsRouteChildren {
+  AdminLeadsLeadIdRoute: typeof AdminLeadsLeadIdRoute
+}
+
+const AdminLeadsRouteChildren: AdminLeadsRouteChildren = {
+  AdminLeadsLeadIdRoute: AdminLeadsLeadIdRoute,
+}
+
+const AdminLeadsRouteWithChildren = AdminLeadsRoute._addFileChildren(
+  AdminLeadsRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRoute: DashboardRoute,
   AdminAutomationRoute: AdminAutomationRoute,
-  AdminLeadsRoute: AdminLeadsRoute,
+  AdminLeadsRoute: AdminLeadsRouteWithChildren,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthForgotPasswordRoute: AuthForgotPasswordRoute,
   AuthInactiveRoute: AuthInactiveRoute,
