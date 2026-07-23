@@ -160,13 +160,13 @@ function LeadsPage() {
           description="Read-only. Filtering and pagination run server-side under Supabase RLS."
         >
           <FilterBar className="mb-4">
-            <SearchInput
+            <input
+              type="search"
+              aria-label="Search leads"
               placeholder="Search name, business, email, phone…"
               value={search}
-              onChange={(e) =>
-                onFilterChange(() => setSearch((e.target as HTMLInputElement).value))
-              }
-              className="min-w-0 flex-1 sm:max-w-md"
+              onChange={(e) => onFilterChange(() => setSearch(e.target.value))}
+              className="h-10 min-w-0 flex-1 rounded-full border border-border bg-surface px-4 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:max-w-md"
             />
             <select
               aria-label="Filter by status"
