@@ -42,6 +42,8 @@ type AuthContextValue = {
   me: MeResult | null;
   meLoading: boolean;
   meError: boolean;
+  /** Force a refetch of the current-user query (used by the error-state retry button). */
+  refetchMe: () => Promise<void>;
   signOut: (
     redirectTo?: "/auth/login" | "/auth/inactive" | "/auth/session-expired",
   ) => Promise<void>;
