@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Inbox, RefreshCw, Users } from "lucide-react";
@@ -232,11 +232,20 @@ function LeadsPage() {
                     "Assigned",
                     "Source",
                     "Created",
+                    "",
                   ]}
                 >
                   {rows.map((r) => (
                     <tr key={r.id} className="border-b border-border last:border-b-0">
-                      <td className="px-4 py-3 text-sm font-medium text-foreground">{r.name}</td>
+                      <td className="px-4 py-3 text-sm font-medium text-foreground">
+                        <Link
+                          to="/admin/leads/$leadId"
+                          params={{ leadId: r.id }}
+                          className="hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                        >
+                          {r.name}
+                        </Link>
+                      </td>
                       <td className="px-4 py-3 text-sm text-muted-foreground">{r.business_name}</td>
                       <td className="px-4 py-3 text-sm text-muted-foreground">
                         <div className="truncate">{r.email}</div>
@@ -257,6 +266,15 @@ function LeadsPage() {
                       <td className="px-4 py-3 text-xs text-muted-foreground">
                         {formatDate(r.created_at)}
                       </td>
+                      <td className="px-4 py-3 text-right">
+                        <Link
+                          to="/admin/leads/$leadId"
+                          params={{ leadId: r.id }}
+                          className="inline-flex h-8 items-center rounded-full border border-border bg-surface-2 px-3 text-xs font-medium text-foreground hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          View
+                        </Link>
+                      </td>
                     </tr>
                   ))}
                 </DataTableShell>
@@ -265,32 +283,35 @@ function LeadsPage() {
               {/* Mobile cards */}
               <ul className="flex flex-col gap-3 md:hidden">
                 {rows.map((r) => (
-                  <li
-                    key={r.id}
-                    className="rounded-2xl border border-border bg-surface p-4 text-sm"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="truncate font-medium text-foreground">{r.name}</div>
-                        <div className="truncate text-xs text-muted-foreground">
-                          {r.business_name}
+                  <li key={r.id}>
+                    <Link
+                      to="/admin/leads/$leadId"
+                      params={{ leadId: r.id }}
+                      className="block rounded-2xl border border-border bg-surface p-4 text-sm hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="truncate font-medium text-foreground">{r.name}</div>
+                          <div className="truncate text-xs text-muted-foreground">
+                            {r.business_name}
+                          </div>
                         </div>
+                        <StatusBadge tone={statusTone(r.status)}>{r.status}</StatusBadge>
                       </div>
-                      <StatusBadge tone={statusTone(r.status)}>{r.status}</StatusBadge>
-                    </div>
-                    <div className="mt-2 text-xs text-muted-foreground">
-                      <div className="truncate">{r.email}</div>
-                      <div>{r.phone_normalized}</div>
-                    </div>
-                    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                      <StatusBadge tone={priorityTone(r.priority)}>{r.priority}</StatusBadge>
-                      <span>·</span>
-                      <span>
-                        {r.assigned_full_name ?? (r.assigned_to ? "Unavailable" : "Unassigned")}
-                      </span>
-                      <span>·</span>
-                      <span>{formatDate(r.created_at)}</span>
-                    </div>
+                      <div className="mt-2 text-xs text-muted-foreground">
+                        <div className="truncate">{r.email}</div>
+                        <div>{r.phone_normalized}</div>
+                      </div>
+                      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                        <StatusBadge tone={priorityTone(r.priority)}>{r.priority}</StatusBadge>
+                        <span>·</span>
+                        <span>
+                          {r.assigned_full_name ?? (r.assigned_to ? "Unavailable" : "Unassigned")}
+                        </span>
+                        <span>·</span>
+                        <span>{formatDate(r.created_at)}</span>
+                      </div>
+                    </Link>
                   </li>
                 ))}
               </ul>
