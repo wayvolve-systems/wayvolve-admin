@@ -42,6 +42,8 @@ type AuthContextValue = {
   me: MeResult | null;
   meLoading: boolean;
   meError: boolean;
+  /** Force a refetch of the current-user query (used by the error-state retry button). */
+  refetchMe: () => Promise<void>;
   signOut: (
     redirectTo?: "/auth/login" | "/auth/inactive" | "/auth/session-expired",
   ) => Promise<void>;
@@ -132,7 +134,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queryClient.removeQueries({ queryKey: ["current-user"] });
       queryClient.clear();
       try {
-        await supabase.auth.signOut();
+        // scope: "local" — sign out only this browser session.
+        // Ordinary portal sign-out and "sign in as a different user"
+        // must not invalidate the user's sessions on other devices.
+        await supabase.auth.signOut({ scope: "local" });
       } catch {
         // ignore — SIGNED_OUT event will still fire from the client.
       }
@@ -140,6 +145,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     [navigate, queryClient],
   );
+
+  const refetchMe = useCallback(async () => {
+    if (!userId) return;
+    await queryClient.refetchQueries({ queryKey: currentUserQueryKey(userId), exact: true });
+  }, [queryClient, userId]);
 
   const value = useMemo<AuthContextValue>(() => {
     const hasSession = !!userId;
@@ -157,6 +167,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       me: meData,
       meLoading,
       meError: hasSession && meQuery.isError,
+      refetchMe,
       signOut,
     };
   }, [
@@ -167,6 +178,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     meQuery.isPending,
     meQuery.isFetching,
     meQuery.isError,
+    refetchMe,
     signOut,
   ]);
 
@@ -191,6 +203,52 @@ function FullPageLoading({ label = "Loading…" }: { label?: string }) {
   );
 }
 
+function AuthErrorState({ onRetry, onSignOut }: { onRetry: () => void; onSignOut: () => void }) {
+  const [retrying, setRetrying] = useState(false);
+  return (
+    <div
+      role="alert"
+      aria-live="polite"
+      className="grid min-h-screen place-items-center bg-background px-4"
+    >
+      <div className="w-full max-w-md text-center">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+          We couldn&apos;t verify your account access
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          A temporary problem prevented us from loading your permissions. Please try again.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <button
+            type="button"
+            disabled={retrying}
+            aria-busy={retrying}
+            onClick={async () => {
+              if (retrying) return;
+              setRetrying(true);
+              try {
+                await onRetry();
+              } finally {
+                setRetrying(false);
+              }
+            }}
+            className="inline-flex h-10 items-center justify-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-70"
+          >
+            {retrying ? "Retrying…" : "Try again"}
+          </button>
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="inline-flex h-10 items-center justify-center rounded-full border border-border px-4 text-sm font-medium text-foreground hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Sign out
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function RequireAuth({
   children,
   permission,
@@ -199,7 +257,7 @@ export function RequireAuth({
   /** Optional permission required to render `children`. */
   permission?: Permission;
 }) {
-  const { session, sessionLoading, me, meLoading, meError, signOut } = useAuth();
+  const { session, sessionLoading, me, meLoading, meError, refetchMe, signOut } = useAuth();
   const navigate = useNavigate();
   const [handlingInactive, setHandlingInactive] = useState(false);
 
@@ -213,7 +271,7 @@ export function RequireAuth({
       return;
     }
     if (meLoading) return;
-    if (meError) return; // hang on loading; retries handle recovery
+    if (meError) return; // handled by AuthErrorState below — do not redirect.
     if (!me) return;
     if (!me.hasProfile || !me.role) {
       navigate({ to: "/auth/unauthorized", replace: true });
@@ -244,6 +302,14 @@ export function RequireAuth({
     handlingInactive,
     permission,
   ]);
+
+  // Recoverable network/server failure loading the current-user query.
+  // Show an actionable error UI instead of an infinite spinner.
+  if (!sessionLoading && session && meError) {
+    return (
+      <AuthErrorState onRetry={() => refetchMe()} onSignOut={() => void signOut("/auth/login")} />
+    );
+  }
 
   const ready =
     !sessionLoading &&
