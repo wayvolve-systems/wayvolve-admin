@@ -1,6 +1,8 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 
 import { AuthLayout } from "@/components/auth/AuthLayout";
+import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/auth/unauthorized")({
   head: () => ({
@@ -15,6 +17,24 @@ export const Route = createFileRoute("/auth/unauthorized")({
 });
 
 function UnauthorizedPage() {
+  const { signOut } = useAuth();
+  const navigate = useNavigate();
+  const [switching, setSwitching] = useState(false);
+
+  async function handleSwitchUser() {
+    if (switching) return;
+    setSwitching(true);
+    try {
+      // signOut() clears queries, calls supabase.auth.signOut(), and
+      // replaces the history entry with /auth/login so the current
+      // (unauthorized) route can't be restored via Back.
+      await signOut("/auth/login");
+    } catch {
+      // Fall back to a hard navigate if signOut failed for any reason.
+      navigate({ to: "/auth/login", replace: true });
+    }
+  }
+
   return (
     <AuthLayout
       eyebrow="403"
@@ -28,12 +48,15 @@ function UnauthorizedPage() {
         >
           Back to dashboard
         </Link>
-        <Link
-          to="/auth/login"
-          className="inline-flex h-11 items-center justify-center rounded-full border border-border text-sm font-medium text-foreground hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        <button
+          type="button"
+          onClick={handleSwitchUser}
+          disabled={switching}
+          aria-busy={switching}
+          className="inline-flex h-11 items-center justify-center rounded-full border border-border text-sm font-medium text-foreground hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-70"
         >
-          Sign in as a different user
-        </Link>
+          {switching ? "Signing out…" : "Sign in as a different user"}
+        </button>
       </div>
     </AuthLayout>
   );
