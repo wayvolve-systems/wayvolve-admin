@@ -8,24 +8,23 @@ import {
   PageHeader,
   SectionCard,
 } from "@/components/admin/primitives";
+import { RequireAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/admin/automation")({
+  ssr: false,
   head: () => ({
     meta: [
-      { title: "Automation · WAYVOLVE Admin" },
-      {
-        name: "description",
-        content:
-          "Placeholder for the WAYVOLVE Admin automation module. No automation events are queried in this preview.",
-      },
-      { property: "og:title", content: "Automation · WAYVOLVE Admin" },
-      {
-        property: "og:description",
-        content: "Static placeholder for the WAYVOLVE Admin automation module.",
-      },
+      { title: "Automation · Wayvolve Admin" },
+      { name: "description", content: "Automation events for Wayvolve Admin." },
+      { property: "og:title", content: "Automation · Wayvolve Admin" },
+      { property: "og:description", content: "Automation events queue." },
     ],
   }),
-  component: AutomationPage,
+  component: () => (
+    <RequireAuth>
+      <AutomationPage />
+    </RequireAuth>
+  ),
 });
 
 function AutomationPage() {
@@ -35,7 +34,7 @@ function AutomationPage() {
         <PageHeader
           eyebrow="Administration"
           title="Automation"
-          description="Static placeholder for the automation module. No events are queried in this preview."
+          description="Automation events are not queried yet."
           breadcrumbs={
             <Breadcrumbs
               items={[
@@ -46,12 +45,11 @@ function AutomationPage() {
             />
           }
         />
-
-        <SectionCard title="Automation events" description="Nothing is loaded yet.">
+        <SectionCard title="Automation queue" description="Placeholder — no queries in this stage.">
           <EmptyState
             icon={Workflow}
-            title="No automation events"
-            description="This module will surface workflow runs and triggers in a later stage."
+            title="Nothing to show yet"
+            description="This screen will show the automation_events queue in a later stage."
           />
         </SectionCard>
       </div>
