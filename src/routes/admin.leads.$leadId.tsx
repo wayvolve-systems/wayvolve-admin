@@ -36,6 +36,18 @@ import {
   type NoteDeleteResult,
   type NoteMutationResult,
 } from "@/lib/leads.functions";
+import {
+  TASK_TITLE_MAX_LENGTH,
+  TASK_DESCRIPTION_MAX_LENGTH,
+  createLeadTask,
+  deleteLeadTask,
+  listLeadTasks,
+  setLeadTaskCompletion,
+  updateLeadTask,
+  type LeadTask,
+  type TaskDeleteResult,
+  type TaskMutationResult,
+} from "@/lib/lead-tasks.functions";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NOT_FOUND_MESSAGE = "Lead not found or you do not have access.";
