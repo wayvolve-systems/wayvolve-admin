@@ -34,8 +34,10 @@ function LandingPage() {
         tabIndex={-1}
         className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-6 pb-16 text-center focus:outline-none"
       >
-        <span className="eyebrow mb-10">INTERNAL CONSOLE</span>
-        <div className="mt-10">
+        <span className="text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground">
+          INTERNAL CONSOLE
+        </span>
+        <div className="mt-5">
           <Link
             to="/auth/login"
             className="inline-flex h-11 items-center justify-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
