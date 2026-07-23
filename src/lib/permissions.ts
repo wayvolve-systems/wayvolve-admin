@@ -43,23 +43,16 @@ const ADMINISTRATOR_PERMISSIONS: readonly Permission[] = [
   "audit_logs.view",
 ];
 
-const SALES_PERMISSIONS: readonly Permission[] = [
-  "dashboard.view",
-  "leads.view",
-  "leads.create",
-  "leads.update",
-  "automation.view",
-];
+const SALES_PERMISSIONS: readonly Permission[] = ["dashboard.view", "leads.view", "leads.update"];
 
 const CONTENT_EDITOR_PERMISSIONS: readonly Permission[] = [
   "dashboard.view",
   "content.view",
   "content.create",
   "content.update",
-  "content.delete",
 ];
 
-const VIEWER_PERMISSIONS: readonly Permission[] = ["dashboard.view", "leads.view", "content.view"];
+const VIEWER_PERMISSIONS: readonly Permission[] = ["dashboard.view", "content.view"];
 
 export const ROLE_PERMISSIONS: Record<RecognizedRole, readonly Permission[]> = {
   owner: OWNER_PERMISSIONS,
