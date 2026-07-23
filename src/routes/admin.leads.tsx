@@ -251,7 +251,7 @@ function LeadsPage() {
                         <StatusBadge tone={priorityTone(r.priority)}>{r.priority}</StatusBadge>
                       </td>
                       <td className="px-4 py-3 text-sm text-muted-foreground">
-                        {r.assigned_full_name ?? (r.assigned_to ? "Assigned" : "—")}
+                        {r.assigned_full_name ?? (r.assigned_to ? "Unavailable" : "Unassigned")}
                       </td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">
                         {r.source_page ?? "—"}
