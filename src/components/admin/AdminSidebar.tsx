@@ -71,6 +71,7 @@ export function AdminSidebar({
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { can } = usePermissions();
+  const { me, signOut } = useAuth();
   const visibleGroups = NAV_GROUPS.map((g) => ({
     ...g,
     items: g.items.filter((i) => can(i.permission)),
