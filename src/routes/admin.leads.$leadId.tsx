@@ -707,7 +707,8 @@ function NoteComposer({ leadId, onCreated }: { leadId: string; onCreated: () => 
   });
 
   const trimmed = body.trim();
-  const disabled = trimmed.length < 1 || trimmed.length > LEAD_NOTE_MAX_LENGTH || mutation.isPending;
+  const disabled =
+    trimmed.length < 1 || trimmed.length > LEAD_NOTE_MAX_LENGTH || mutation.isPending;
 
   return (
     <div className="grid gap-2">

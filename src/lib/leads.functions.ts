@@ -509,7 +509,9 @@ export const updateLeadNote = createServerFn({ method: "POST" })
     return { ok: true, note };
   });
 
-export type NoteDeleteResult = { ok: true; leadId: string } | { ok: false; reason: "not_updatable" };
+export type NoteDeleteResult =
+  | { ok: true; leadId: string }
+  | { ok: false; reason: "not_updatable" };
 
 export const deleteLeadNote = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
