@@ -288,7 +288,7 @@ function LeadsPage() {
                       <StatusBadge tone={priorityTone(r.priority)}>{r.priority}</StatusBadge>
                       <span>·</span>
                       <span>
-                        {r.assigned_full_name ?? (r.assigned_to ? "Assigned" : "Unassigned")}
+                        {r.assigned_full_name ?? (r.assigned_to ? "Unavailable" : "Unassigned")}
                       </span>
                       <span>·</span>
                       <span>{formatDate(r.created_at)}</span>
