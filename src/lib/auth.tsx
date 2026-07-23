@@ -32,7 +32,9 @@ type AuthContextValue = {
   sessionLoading: boolean;
   me: MeResult | null;
   meLoading: boolean;
-  signOut: (redirectTo?: "/auth/login" | "/auth/inactive" | "/auth/session-expired") => Promise<void>;
+  signOut: (
+    redirectTo?: "/auth/login" | "/auth/inactive" | "/auth/session-expired",
+  ) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -82,7 +84,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   const signOut = useCallback(
-    async (redirectTo: "/auth/login" | "/auth/inactive" | "/auth/session-expired" = "/auth/login") => {
+    async (
+      redirectTo: "/auth/login" | "/auth/inactive" | "/auth/session-expired" = "/auth/login",
+    ) => {
       await queryClient.cancelQueries();
       queryClient.clear();
       try {
@@ -99,7 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       session,
       sessionLoading,
-      me: session ? meQuery.data ?? null : null,
+      me: session ? (meQuery.data ?? null) : null,
       meLoading: !!session && (meQuery.isLoading || meQuery.isFetching),
       signOut,
     }),
@@ -174,11 +178,7 @@ export function sanitizeNext(next: string | null | undefined): string {
   if (!next) return "/dashboard";
   // Must be a same-origin absolute path and start with a known prefix.
   if (!next.startsWith("/") || next.startsWith("//")) return "/dashboard";
-  const allowed = [
-    "/dashboard",
-    "/auth/reset-password",
-    "/admin/automation",
-  ];
+  const allowed = ["/dashboard", "/auth/reset-password", "/admin/automation"];
   const path = next.split("?")[0]?.split("#")[0] ?? "";
   return allowed.includes(path) ? next : "/dashboard";
 }

@@ -65,13 +65,16 @@ function ForgotPage() {
           aria-live="polite"
           className="rounded-2xl border border-border bg-surface-2 p-4 text-sm text-foreground"
         >
-          If an account exists for that email, we've sent a recovery link. Check
-          your inbox and spam folder.
+          If an account exists for that email, we've sent a recovery link. Check your inbox and spam
+          folder.
         </div>
       ) : (
         <form aria-label="Password recovery form" onSubmit={handleSubmit} noValidate>
           <div className="mb-4">
-            <label htmlFor="recover_email" className="mb-1.5 block text-xs font-medium text-foreground">
+            <label
+              htmlFor="recover_email"
+              className="mb-1.5 block text-xs font-medium text-foreground"
+            >
               Work email
             </label>
             <input

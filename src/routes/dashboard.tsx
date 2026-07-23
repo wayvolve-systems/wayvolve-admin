@@ -18,8 +18,7 @@ export const Route = createFileRoute("/dashboard")({
       { title: "Dashboard · Wayvolve Admin" },
       {
         name: "description",
-        content:
-          "Wayvolve admin dashboard. Live modules land in later stages.",
+        content: "Wayvolve admin dashboard. Live modules land in later stages.",
       },
       { property: "og:title", content: "Wayvolve Admin — Dashboard" },
       { property: "og:description", content: "Wayvolve internal dashboard." },
@@ -45,7 +44,9 @@ function DashboardContent() {
           eyebrow="Overview"
           title={me?.fullName ? `Welcome, ${me.fullName}` : "Dashboard"}
           description="You're signed in. Product modules land in later stages."
-          breadcrumbs={<Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Dashboard" }]} />}
+          breadcrumbs={
+            <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Dashboard" }]} />
+          }
         />
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
