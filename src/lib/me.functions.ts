@@ -19,6 +19,16 @@ export const getMe = createServerFn({ method: "GET" })
       supabase.from("user_roles").select("role").eq("user_id", userId).maybeSingle(),
     ]);
 
+    // Throw on transient / RLS errors instead of silently returning
+    // `hasProfile:false` — a null-because-of-error result must never be
+    // treated as a conclusive "unauthorized" state upstream.
+    if (profileRes.error) {
+      throw new Error(`getMe: failed to load profile (${profileRes.error.code ?? "unknown"})`);
+    }
+    if (roleRes.error) {
+      throw new Error(`getMe: failed to load role (${roleRes.error.code ?? "unknown"})`);
+    }
+
     const email = typeof claims.email === "string" ? claims.email : "";
 
     return {
