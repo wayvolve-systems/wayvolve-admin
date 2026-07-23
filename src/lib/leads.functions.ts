@@ -390,3 +390,142 @@ export const updateLeadAssignment = createServerFn({ method: "POST" })
     if (!lead) return { ok: false, reason: "not_updatable" };
     return { ok: true, lead };
   });
+
+// ---------------------------------------------------------------------------
+// Lead notes
+// ---------------------------------------------------------------------------
+
+export const LEAD_NOTE_MAX_LENGTH = 5000;
+
+export type LeadNote = {
+  id: string;
+  lead_id: string;
+  body: string;
+  created_at: string;
+  updated_at: string;
+  created_by: string;
+  author_full_name: string | null;
+  author_email: string | null;
+  is_edited: boolean;
+};
+
+function sanitizeNoteBody(raw: unknown): string {
+  if (typeof raw !== "string") throw new Error("INVALID_NOTE_BODY");
+  const trimmed = raw.trim();
+  if (trimmed.length < 1) throw new Error("INVALID_NOTE_BODY");
+  if (trimmed.length > LEAD_NOTE_MAX_LENGTH) throw new Error("NOTE_TOO_LONG");
+  return trimmed;
+}
+
+async function decorateNotes(
+  supabase: import("@supabase/supabase-js").SupabaseClient,
+  rows: Array<{
+    id: string;
+    lead_id: string;
+    body: string;
+    created_at: string;
+    updated_at: string;
+    created_by: string;
+  }>,
+): Promise<LeadNote[]> {
+  if (rows.length === 0) return [];
+  const authorIds = Array.from(new Set(rows.map((r) => r.created_by)));
+  const { data: profiles } = await supabase
+    .from("profiles")
+    .select("id, full_name, email")
+    .in("id", authorIds);
+  const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
+  return rows.map((r) => {
+    const p = byId.get(r.created_by);
+    return {
+      ...r,
+      author_full_name: p?.full_name ?? null,
+      author_email: p?.email ?? null,
+      is_edited: r.updated_at !== r.created_at,
+    } satisfies LeadNote;
+  });
+}
+
+const NOTE_COLUMNS = "id, lead_id, body, created_at, updated_at, created_by";
+
+export const listLeadNotes = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { leadId: string }) => ({ leadId: assertUuid(input?.leadId) }))
+  .handler(async ({ data, context }): Promise<LeadNote[]> => {
+    const { supabase, userId } = context;
+    await authorizeCaller(supabase, userId, "leads.view");
+    const { data: rows, error } = await supabase
+      .from("lead_notes")
+      .select(NOTE_COLUMNS)
+      .eq("lead_id", data.leadId)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false });
+    if (error) throw new Error(error.message);
+    return decorateNotes(supabase, rows ?? []);
+  });
+
+export type NoteMutationResult =
+  | { ok: true; note: LeadNote }
+  | { ok: false; reason: "not_updatable" };
+
+export const createLeadNote = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { leadId: string; body: string }) => ({
+    leadId: assertUuid(input?.leadId),
+    body: sanitizeNoteBody(input?.body),
+  }))
+  .handler(async ({ data, context }): Promise<NoteMutationResult> => {
+    const { supabase, userId } = context;
+    await authorizeCaller(supabase, userId, "leads.update");
+    const { data: inserted, error } = await supabase
+      .from("lead_notes")
+      .insert({ lead_id: data.leadId, body: data.body, created_by: userId })
+      .select(NOTE_COLUMNS)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!inserted) return { ok: false, reason: "not_updatable" };
+    const [note] = await decorateNotes(supabase, [inserted]);
+    return { ok: true, note };
+  });
+
+export const updateLeadNote = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { noteId: string; body: string }) => ({
+    noteId: assertUuid(input?.noteId),
+    body: sanitizeNoteBody(input?.body),
+  }))
+  .handler(async ({ data, context }): Promise<NoteMutationResult> => {
+    const { supabase, userId } = context;
+    await authorizeCaller(supabase, userId, "leads.update");
+    const { data: updated, error } = await supabase
+      .from("lead_notes")
+      .update({ body: data.body })
+      .eq("id", data.noteId)
+      .select(NOTE_COLUMNS)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!updated) return { ok: false, reason: "not_updatable" };
+    const [note] = await decorateNotes(supabase, [updated]);
+    return { ok: true, note };
+  });
+
+export type NoteDeleteResult =
+  | { ok: true; leadId: string }
+  | { ok: false; reason: "not_updatable" };
+
+export const deleteLeadNote = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { noteId: string }) => ({ noteId: assertUuid(input?.noteId) }))
+  .handler(async ({ data, context }): Promise<NoteDeleteResult> => {
+    const { supabase, userId } = context;
+    await authorizeCaller(supabase, userId, "leads.update");
+    const { data: deleted, error } = await supabase
+      .from("lead_notes")
+      .delete()
+      .eq("id", data.noteId)
+      .select("lead_id")
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!deleted) return { ok: false, reason: "not_updatable" };
+    return { ok: true, leadId: deleted.lead_id };
+  });
