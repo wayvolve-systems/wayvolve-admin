@@ -16,12 +16,15 @@ import {
 import type { ComponentType, SVGProps } from "react";
 
 import { cn } from "@/lib/utils";
+import { usePermissions } from "@/lib/permission-gate";
+import type { Permission } from "@/lib/permissions";
 import { WayvolveMark } from "./WayvolveMark";
 
 type NavItem = {
   label: string;
   href: string;
   icon: ComponentType<SVGProps<SVGSVGElement>>;
+  permission: Permission;
 };
 
 type NavGroup = { label: string; items: NavItem[] };
@@ -29,33 +32,14 @@ type NavGroup = { label: string; items: NavItem[] };
 export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Overview",
-    items: [{ label: "Dashboard", href: "/dashboard", icon: LayoutDashboard }],
-  },
-  {
-    label: "Pipeline",
     items: [
-      { label: "Leads", href: "/dashboard", icon: Users },
-      { label: "Content workflow", href: "/dashboard", icon: Workflow },
-    ],
-  },
-  {
-    label: "Content",
-    items: [
-      { label: "Testimonials", href: "/dashboard", icon: MessageSquareQuote },
-      { label: "Case studies", href: "/dashboard", icon: BookMarked },
-      { label: "FAQs", href: "/dashboard", icon: HelpCircle },
-      { label: "AI systems", href: "/dashboard", icon: Bot },
-      { label: "Industry tags", href: "/dashboard", icon: Tags },
-      { label: "Voice samples", href: "/dashboard", icon: Mic },
+      { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, permission: "dashboard.view" },
     ],
   },
   {
     label: "Administration",
     items: [
-      { label: "Users & roles", href: "/dashboard", icon: ShieldCheck },
-      { label: "Audit log", href: "/dashboard", icon: ScrollText },
-      { label: "Automation", href: "/admin/automation", icon: Workflow },
-      { label: "Site settings", href: "/dashboard", icon: Settings },
+      { label: "Automation", href: "/admin/automation", icon: Workflow, permission: "automation.view" },
     ],
   },
 ];
