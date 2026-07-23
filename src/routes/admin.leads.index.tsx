@@ -25,7 +25,7 @@ import {
   type LeadListResult,
 } from "@/lib/leads.functions";
 
-export const Route = createFileRoute("/admin/leads")({
+export const Route = createFileRoute("/admin/leads/")({
   ssr: false,
   head: () => ({
     meta: [
