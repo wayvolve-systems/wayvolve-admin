@@ -14,19 +14,27 @@ import {
   type StatusTone,
 } from "@/components/admin/primitives";
 import { Button } from "@/components/ui/button";
-import { RequireAuth } from "@/lib/auth";
+import { RequireAuth, useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permission-gate";
 import {
+  LEAD_NOTE_MAX_LENGTH,
   LEAD_PRIORITIES,
   LEAD_STATUSES,
+  createLeadNote,
+  deleteLeadNote,
   getLeadById,
   listAssignableUsers,
+  listLeadNotes,
   updateLeadAssignment,
+  updateLeadNote,
   updateLeadPriority,
   updateLeadStatus,
   type AssignableUser,
   type LeadDetail,
   type LeadMutationResult,
+  type LeadNote,
+  type NoteDeleteResult,
+  type NoteMutationResult,
 } from "@/lib/leads.functions";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
