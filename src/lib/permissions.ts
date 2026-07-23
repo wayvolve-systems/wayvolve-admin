@@ -60,11 +60,7 @@ const CONTENT_EDITOR_PERMISSIONS: readonly Permission[] = [
   "content.delete",
 ];
 
-const VIEWER_PERMISSIONS: readonly Permission[] = [
-  "dashboard.view",
-  "leads.view",
-  "content.view",
-];
+const VIEWER_PERMISSIONS: readonly Permission[] = ["dashboard.view", "leads.view", "content.view"];
 
 export const ROLE_PERMISSIONS: Record<RecognizedRole, readonly Permission[]> = {
   owner: OWNER_PERMISSIONS,
@@ -99,10 +95,7 @@ export function hasAnyPermission(
   return permissions.some((p) => hasPermission(role, p));
 }
 
-export function canAccessRoute(
-  role: RecognizedRole | null | undefined,
-  route: string,
-): boolean {
+export function canAccessRoute(role: RecognizedRole | null | undefined, route: string): boolean {
   const required = (ROUTE_PERMISSIONS as Record<string, Permission | undefined>)[route];
   if (!required) return true; // routes without an explicit mapping have no extra gate
   return hasPermission(role, required);

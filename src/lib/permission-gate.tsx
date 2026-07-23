@@ -1,11 +1,7 @@
 import { type ReactNode } from "react";
 
 import { useAuth, isRecognizedRole } from "./auth";
-import {
-  hasAnyPermission,
-  hasPermission,
-  type Permission,
-} from "./permissions";
+import { hasAnyPermission, hasPermission, type Permission } from "./permissions";
 
 /**
  * Hook returning permission helpers scoped to the current user.
@@ -40,7 +36,10 @@ export function PermissionGate({
   children,
   fallback = null,
 }: GateProps &
-  ({ permission: Permission; anyOf?: never } | { permission?: never; anyOf: readonly Permission[] })) {
+  (
+    | { permission: Permission; anyOf?: never }
+    | { permission?: never; anyOf: readonly Permission[] }
+  )) {
   const { can, canAny } = usePermissions();
   const allowed = permission ? can(permission) : canAny(anyOf!);
   return <>{allowed ? children : fallback}</>;

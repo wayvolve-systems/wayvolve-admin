@@ -20,13 +20,23 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Overview",
     items: [
-      { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, permission: "dashboard.view" },
+      {
+        label: "Dashboard",
+        href: "/dashboard",
+        icon: LayoutDashboard,
+        permission: "dashboard.view",
+      },
     ],
   },
   {
     label: "Administration",
     items: [
-      { label: "Automation", href: "/admin/automation", icon: Workflow, permission: "automation.view" },
+      {
+        label: "Automation",
+        href: "/admin/automation",
+        icon: Workflow,
+        permission: "automation.view",
+      },
     ],
   },
 ];
