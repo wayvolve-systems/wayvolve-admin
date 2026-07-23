@@ -266,23 +266,8 @@ export type LeadMutationResult =
   | { ok: true; lead: LeadDetail }
   | { ok: false; reason: "not_updatable" };
 
-async function loadDetailAfterUpdate(
-  supabase: Parameters<Parameters<typeof requireSupabaseAuth.server>[0]>[0] extends never
-    ? never
-    : ReturnType<typeof createClientPlaceholder>,
-  leadId: string,
-): Promise<LeadDetail | null> {
-  // Placeholder type — see `refetchDetail` below which uses `context.supabase`.
-  void supabase;
-  void leadId;
-  return null;
-}
-// Prevent unused imports — helper above is only for typing scaffolding.
-function createClientPlaceholder() {
-  return null as never;
-}
-void loadDetailAfterUpdate;
-void createClientPlaceholder;
+
+
 
 async function refetchDetail(
   ctx: { supabase: import("@supabase/supabase-js").SupabaseClient },
