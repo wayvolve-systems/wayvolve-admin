@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { authorizeCaller } from "./server-authorization";
 
 export const LEAD_STATUSES = [
   "New",
@@ -200,7 +201,8 @@ export const getLeadById = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { leadId: string }) => ({ leadId: assertUuid(input?.leadId) }))
   .handler(async ({ data, context }): Promise<LeadDetail | null> => {
-    const { supabase } = context;
+    const { supabase, userId } = context;
+    await authorizeCaller(supabase, userId, "leads.view");
     const { data: row, error } = await supabase
       .from("leads")
       .select(LEAD_DETAIL_COLUMNS)
@@ -232,7 +234,9 @@ export type AssignableUser = {
 export const listAssignableUsers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<AssignableUser[]> => {
-    const { supabase } = context;
+    const { supabase, userId } = context;
+    await authorizeCaller(supabase, userId, "leads.assign");
+
     const { data: roles, error: rolesErr } = await supabase
       .from("user_roles")
       .select("user_id, role")
@@ -298,7 +302,9 @@ export const updateLeadStatus = createServerFn({ method: "POST" })
     return { leadId, status: input.status as LeadStatus };
   })
   .handler(async ({ data, context }): Promise<LeadMutationResult> => {
-    const { supabase } = context;
+    const { supabase, userId } = context;
+    await authorizeCaller(supabase, userId, "leads.update");
+
     const { data: updated, error } = await supabase
       .from("leads")
       .update({ status: data.status })
@@ -322,7 +328,9 @@ export const updateLeadPriority = createServerFn({ method: "POST" })
     return { leadId, priority: input.priority as LeadPriority };
   })
   .handler(async ({ data, context }): Promise<LeadMutationResult> => {
-    const { supabase } = context;
+    const { supabase, userId } = context;
+    await authorizeCaller(supabase, userId, "leads.update");
+
     const { data: updated, error } = await supabase
       .from("leads")
       .update({ priority: data.priority })
@@ -347,7 +355,8 @@ export const updateLeadAssignment = createServerFn({ method: "POST" })
     return { leadId, assignedTo };
   })
   .handler(async ({ data, context }): Promise<LeadMutationResult> => {
-    const { supabase } = context;
+    const { supabase, userId } = context;
+    await authorizeCaller(supabase, userId, "leads.assign");
 
     if (data.assignedTo) {
       // Re-validate the assignee server-side: must be active + operational role.
