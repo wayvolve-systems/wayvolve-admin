@@ -38,12 +38,7 @@ function LoginPage() {
     if (submitting) return;
     if (sessionLoading || !session) return;
     if (meLoading || meError || !me) return;
-    if (
-      me.hasProfile &&
-      me.isActive &&
-      me.role &&
-      isRecognizedRole(me.role)
-    ) {
+    if (me.hasProfile && me.isActive && me.role && isRecognizedRole(me.role)) {
       navigate({ to: "/dashboard", replace: true });
     }
   }, [session, sessionLoading, me, meLoading, meError, navigate, submitting]);
@@ -63,11 +58,10 @@ function LoginPage() {
       queryClient.removeQueries({ queryKey: ["current-user"] });
 
       // 2. Authenticate.
-      const { data: signInData, error: authError } =
-        await supabase.auth.signInWithPassword({
-          email: normalizedEmail,
-          password,
-        });
+      const { data: signInData, error: authError } = await supabase.auth.signInWithPassword({
+        email: normalizedEmail,
+        password,
+      });
       if (authError || !signInData.user) {
         setError("The email or password you entered is incorrect.");
         setSubmitting(false);
@@ -87,9 +81,7 @@ function LoginPage() {
           retry: 2,
         });
       } catch {
-        setError(
-          "We signed you in, but couldn't load your account. Please try again.",
-        );
+        setError("We signed you in, but couldn't load your account. Please try again.");
         setSubmitting(false);
         return;
       }

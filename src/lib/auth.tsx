@@ -34,8 +34,7 @@ export function isRecognizedRole(role: string | null | undefined): role is Recog
  * MUST be scoped by the authenticated Supabase user id so cache entries for
  * different signed-in users can never be reused for one another.
  */
-export const currentUserQueryKey = (userId: string | null) =>
-  ["current-user", userId] as const;
+export const currentUserQueryKey = (userId: string | null) => ["current-user", userId] as const;
 
 type AuthContextValue = {
   session: Session | null;
