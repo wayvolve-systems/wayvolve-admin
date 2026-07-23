@@ -141,11 +141,7 @@ function LeadsPage() {
           description="Inbound leads visible to your role."
           breadcrumbs={
             <Breadcrumbs
-              items={[
-                { label: "Home", href: "/" },
-                { label: "Operations" },
-                { label: "Leads" },
-              ]}
+              items={[{ label: "Home", href: "/" }, { label: "Operations" }, { label: "Leads" }]}
             />
           }
           actions={
