@@ -134,7 +134,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queryClient.removeQueries({ queryKey: ["current-user"] });
       queryClient.clear();
       try {
-        await supabase.auth.signOut();
+        // scope: "local" — sign out only this browser session.
+        // Ordinary portal sign-out and "sign in as a different user"
+        // must not invalidate the user's sessions on other devices.
+        await supabase.auth.signOut({ scope: "local" });
       } catch {
         // ignore — SIGNED_OUT event will still fire from the client.
       }
@@ -142,6 +145,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     [navigate, queryClient],
   );
+
+  const refetchMe = useCallback(async () => {
+    if (!userId) return;
+    await queryClient.refetchQuery({ queryKey: currentUserQueryKey(userId) });
+  }, [queryClient, userId]);
 
   const value = useMemo<AuthContextValue>(() => {
     const hasSession = !!userId;
@@ -159,6 +167,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       me: meData,
       meLoading,
       meError: hasSession && meQuery.isError,
+      refetchMe,
       signOut,
     };
   }, [
@@ -169,6 +178,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     meQuery.isPending,
     meQuery.isFetching,
     meQuery.isError,
+    refetchMe,
     signOut,
   ]);
 
