@@ -203,13 +203,7 @@ function FullPageLoading({ label = "Loading…" }: { label?: string }) {
   );
 }
 
-function AuthErrorState({
-  onRetry,
-  onSignOut,
-}: {
-  onRetry: () => void;
-  onSignOut: () => void;
-}) {
+function AuthErrorState({ onRetry, onSignOut }: { onRetry: () => void; onSignOut: () => void }) {
   const [retrying, setRetrying] = useState(false);
   return (
     <div
