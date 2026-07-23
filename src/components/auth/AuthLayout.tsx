@@ -28,17 +28,12 @@ export function AuthLayout({
         Skip to content
       </a>
 
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6">
-        <Link to="/" aria-label="Wayvolve Admin home">
+      <header className="mx-auto flex w-full max-w-6xl items-center px-6 py-6">
+        <Link to="/" aria-label="WAYVOLVE Admin home">
           <WayvolveMark />
         </Link>
-        <Link
-          to="/auth/login"
-          className="rounded-full border border-border px-4 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
-        >
-          Sign in
-        </Link>
       </header>
+
 
       <main
         id="auth-main"

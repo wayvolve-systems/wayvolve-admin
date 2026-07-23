@@ -54,9 +54,11 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: "Users & roles", href: "/dashboard", icon: ShieldCheck },
       { label: "Audit log", href: "/dashboard", icon: ScrollText },
+      { label: "Automation", href: "/admin/automation", icon: Workflow },
       { label: "Site settings", href: "/dashboard", icon: Settings },
     ],
   },
+
 ];
 
 export function AdminSidebar({

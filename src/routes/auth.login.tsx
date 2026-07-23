@@ -32,15 +32,12 @@ function LoginPage() {
       <form aria-label="Sign in form" onSubmit={(e) => e.preventDefault()}>
         <AuthField id="email" label="Work email" type="email" autoComplete="email" placeholder="you@wayvolve.com" />
         <AuthField id="password" label="Password" type="password" autoComplete="current-password" placeholder="••••••••" />
-        <div className="mb-6 flex items-center justify-between text-xs">
-          <label className="inline-flex items-center gap-2 text-muted-foreground">
-            <input type="checkbox" disabled className="h-3.5 w-3.5 rounded border-border bg-background" />
-            Remember this device
-          </label>
+        <div className="mb-6 flex items-center justify-end text-xs">
           <Link to="/auth/forgot-password" className="text-muted-foreground hover:text-foreground">
             Forgot password?
           </Link>
         </div>
+
         <AuthPrimaryButton>Continue</AuthPrimaryButton>
         <p className="mt-4 text-center text-xs text-muted-foreground">
           Access is restricted to invited Wayvolve team members.

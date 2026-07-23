@@ -14,7 +14,7 @@ export function WayvolveMark({ className }: { className?: string }) {
       >
         W
       </span>
-      <span className="text-base">Wayvolve</span>
+      <span className="text-base uppercase tracking-wide">WAYVOLVE</span>
       <span className="eyebrow ml-1 mt-0.5 rounded-full border border-border px-2 py-0.5 text-[10px]">
         Admin
       </span>
