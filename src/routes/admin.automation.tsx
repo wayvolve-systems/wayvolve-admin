@@ -16,7 +16,7 @@ export const Route = createFileRoute("/admin/automation")({
     ],
   }),
   component: () => (
-    <RequireAuth>
+    <RequireAuth permission="automation.view">
       <AutomationPage />
     </RequireAuth>
   ),
