@@ -22,9 +22,7 @@ function formatRoleLabel(role: string | null | undefined): string {
     case "viewer":
       return "Viewer";
     default:
-      return role
-        ? role.charAt(0).toUpperCase() + role.slice(1).replace(/_/g, " ")
-        : "—";
+      return role ? role.charAt(0).toUpperCase() + role.slice(1).replace(/_/g, " ") : "—";
   }
 }
 
