@@ -40,7 +40,6 @@ const ADMINISTRATOR_PERMISSIONS: readonly Permission[] = [
   "content.delete",
   "automation.view",
   "settings.view",
-  "users.manage",
   "audit_logs.view",
 ];
 
