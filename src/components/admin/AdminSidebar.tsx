@@ -1,11 +1,30 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { LayoutDashboard, Workflow } from "lucide-react";
+import { LayoutDashboard, LogOut, Workflow } from "lucide-react";
 import type { ComponentType, SVGProps } from "react";
 
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permission-gate";
 import type { Permission } from "@/lib/permissions";
 import { WayvolveMark } from "./WayvolveMark";
+
+function formatRoleLabel(role: string | null | undefined): string {
+  switch (role) {
+    case "owner":
+      return "Owner";
+    case "administrator":
+      return "Administrator";
+    case "sales":
+      return "Sales";
+    case "content_editor":
+      return "Content Editor";
+    case "viewer":
+      return "Viewer";
+    default:
+      return role ? role.charAt(0).toUpperCase() + role.slice(1).replace(/_/g, " ") : "—";
+  }
+}
 
 type NavItem = {
   label: string;
@@ -50,6 +69,7 @@ export function AdminSidebar({
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { can } = usePermissions();
+  const { me, signOut } = useAuth();
   const visibleGroups = NAV_GROUPS.map((g) => ({
     ...g,
     items: g.items.filter((i) => can(i.permission)),
@@ -108,18 +128,33 @@ export function AdminSidebar({
       </div>
 
       <div className="border-t border-sidebar-border px-5 py-4">
-        <div className="flex items-center gap-3">
-          <div
-            aria-hidden
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-semibold"
-          >
-            —
+        {me ? (
+          <div className="flex items-center gap-3">
+            <div
+              aria-hidden
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-semibold"
+            >
+              {(me.fullName || me.email).trim().charAt(0).toUpperCase()}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-foreground">
+                {me.fullName || me.email}
+              </p>
+              <p className="truncate text-[11px] uppercase tracking-wide text-muted-foreground">
+                {formatRoleLabel(me.role)}
+              </p>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="shrink-0 rounded-full"
+              aria-label="Sign out"
+              onClick={() => void signOut("/auth/login")}
+            >
+              <LogOut className="h-4 w-4" aria-hidden />
+            </Button>
           </div>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-foreground">Signed-out preview</p>
-            <p className="truncate text-xs text-muted-foreground">Authentication not wired</p>
-          </div>
-        </div>
+        ) : null}
       </div>
     </nav>
   );
