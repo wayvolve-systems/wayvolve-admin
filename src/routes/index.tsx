@@ -34,10 +34,7 @@ function LandingPage() {
         tabIndex={-1}
         className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-6 pb-16 text-center focus:outline-none"
       >
-        <span className="eyebrow mb-5">INTERNAL CONSOLE</span>
-        <h1 className="text-balance text-4xl font-semibold uppercase tracking-tight text-foreground sm:text-5xl">
-          WAYVOLVE ADMIN
-        </h1>
+        <span className="eyebrow mb-10">INTERNAL CONSOLE</span>
         <div className="mt-10">
           <Link
             to="/auth/login"
