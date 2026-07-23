@@ -43,7 +43,7 @@ function LandingPage() {
             to="/auth/login"
             className="inline-flex h-11 items-center justify-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            Sign in
+            SIGN IN
           </Link>
         </div>
       </main>
