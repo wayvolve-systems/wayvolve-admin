@@ -181,15 +181,20 @@ function LeadDetailPage() {
         ) : !detailQuery.data ? (
           <NotFoundLayout />
         ) : (
-          <LeadDetailContent
-            lead={detailQuery.data}
-            canUpdate={canUpdate}
-            canAssign={canAssign}
-            onLeadUpdated={(next) => {
-              queryClient.setQueryData(["lead", leadId], next);
-              queryClient.invalidateQueries({ queryKey: ["leads"] });
-            }}
-          />
+          <>
+            <LeadDetailContent
+              lead={detailQuery.data}
+              canUpdate={canUpdate}
+              canAssign={canAssign}
+              onLeadUpdated={(next) => {
+                queryClient.setQueryData(["lead", leadId], next);
+                queryClient.invalidateQueries({ queryKey: ["leads"] });
+              }}
+            />
+            <div className="mt-6">
+              <LeadNotesSection leadId={leadId} />
+            </div>
+          </>
         )}
       </div>
     </AppShell>
