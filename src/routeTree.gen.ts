@@ -9,38 +9,192 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthUnauthorizedRouteImport } from './routes/auth.unauthorized'
+import { Route as AuthSessionExpiredRouteImport } from './routes/auth.session-expired'
+import { Route as AuthResetPasswordRouteImport } from './routes/auth.reset-password'
+import { Route as AuthLoginRouteImport } from './routes/auth.login'
+import { Route as AuthInactiveRouteImport } from './routes/auth.inactive'
+import { Route as AuthForgotPasswordRouteImport } from './routes/auth.forgot-password'
+import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
+import { Route as AuthAcceptInviteRouteImport } from './routes/auth.accept-invite'
+import { Route as AuthMfaEnrollRouteImport } from './routes/auth.mfa.enroll'
+import { Route as AuthMfaChallengeRouteImport } from './routes/auth.mfa.challenge'
 
+const DashboardRoute = DashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthUnauthorizedRoute = AuthUnauthorizedRouteImport.update({
+  id: '/auth/unauthorized',
+  path: '/auth/unauthorized',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthSessionExpiredRoute = AuthSessionExpiredRouteImport.update({
+  id: '/auth/session-expired',
+  path: '/auth/session-expired',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthResetPasswordRoute = AuthResetPasswordRouteImport.update({
+  id: '/auth/reset-password',
+  path: '/auth/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthLoginRoute = AuthLoginRouteImport.update({
+  id: '/auth/login',
+  path: '/auth/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthInactiveRoute = AuthInactiveRouteImport.update({
+  id: '/auth/inactive',
+  path: '/auth/inactive',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
+  id: '/auth/forgot-password',
+  path: '/auth/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/auth/callback',
+  path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthAcceptInviteRoute = AuthAcceptInviteRouteImport.update({
+  id: '/auth/accept-invite',
+  path: '/auth/accept-invite',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthMfaEnrollRoute = AuthMfaEnrollRouteImport.update({
+  id: '/auth/mfa/enroll',
+  path: '/auth/mfa/enroll',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthMfaChallengeRoute = AuthMfaChallengeRouteImport.update({
+  id: '/auth/mfa/challenge',
+  path: '/auth/mfa/challenge',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/dashboard': typeof DashboardRoute
+  '/auth/accept-invite': typeof AuthAcceptInviteRoute
+  '/auth/callback': typeof AuthCallbackRoute
+  '/auth/forgot-password': typeof AuthForgotPasswordRoute
+  '/auth/inactive': typeof AuthInactiveRoute
+  '/auth/login': typeof AuthLoginRoute
+  '/auth/reset-password': typeof AuthResetPasswordRoute
+  '/auth/session-expired': typeof AuthSessionExpiredRoute
+  '/auth/unauthorized': typeof AuthUnauthorizedRoute
+  '/auth/mfa/challenge': typeof AuthMfaChallengeRoute
+  '/auth/mfa/enroll': typeof AuthMfaEnrollRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/dashboard': typeof DashboardRoute
+  '/auth/accept-invite': typeof AuthAcceptInviteRoute
+  '/auth/callback': typeof AuthCallbackRoute
+  '/auth/forgot-password': typeof AuthForgotPasswordRoute
+  '/auth/inactive': typeof AuthInactiveRoute
+  '/auth/login': typeof AuthLoginRoute
+  '/auth/reset-password': typeof AuthResetPasswordRoute
+  '/auth/session-expired': typeof AuthSessionExpiredRoute
+  '/auth/unauthorized': typeof AuthUnauthorizedRoute
+  '/auth/mfa/challenge': typeof AuthMfaChallengeRoute
+  '/auth/mfa/enroll': typeof AuthMfaEnrollRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/dashboard': typeof DashboardRoute
+  '/auth/accept-invite': typeof AuthAcceptInviteRoute
+  '/auth/callback': typeof AuthCallbackRoute
+  '/auth/forgot-password': typeof AuthForgotPasswordRoute
+  '/auth/inactive': typeof AuthInactiveRoute
+  '/auth/login': typeof AuthLoginRoute
+  '/auth/reset-password': typeof AuthResetPasswordRoute
+  '/auth/session-expired': typeof AuthSessionExpiredRoute
+  '/auth/unauthorized': typeof AuthUnauthorizedRoute
+  '/auth/mfa/challenge': typeof AuthMfaChallengeRoute
+  '/auth/mfa/enroll': typeof AuthMfaEnrollRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/dashboard'
+    | '/auth/accept-invite'
+    | '/auth/callback'
+    | '/auth/forgot-password'
+    | '/auth/inactive'
+    | '/auth/login'
+    | '/auth/reset-password'
+    | '/auth/session-expired'
+    | '/auth/unauthorized'
+    | '/auth/mfa/challenge'
+    | '/auth/mfa/enroll'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/dashboard'
+    | '/auth/accept-invite'
+    | '/auth/callback'
+    | '/auth/forgot-password'
+    | '/auth/inactive'
+    | '/auth/login'
+    | '/auth/reset-password'
+    | '/auth/session-expired'
+    | '/auth/unauthorized'
+    | '/auth/mfa/challenge'
+    | '/auth/mfa/enroll'
+  id:
+    | '__root__'
+    | '/'
+    | '/dashboard'
+    | '/auth/accept-invite'
+    | '/auth/callback'
+    | '/auth/forgot-password'
+    | '/auth/inactive'
+    | '/auth/login'
+    | '/auth/reset-password'
+    | '/auth/session-expired'
+    | '/auth/unauthorized'
+    | '/auth/mfa/challenge'
+    | '/auth/mfa/enroll'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DashboardRoute: typeof DashboardRoute
+  AuthAcceptInviteRoute: typeof AuthAcceptInviteRoute
+  AuthCallbackRoute: typeof AuthCallbackRoute
+  AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
+  AuthInactiveRoute: typeof AuthInactiveRoute
+  AuthLoginRoute: typeof AuthLoginRoute
+  AuthResetPasswordRoute: typeof AuthResetPasswordRoute
+  AuthSessionExpiredRoute: typeof AuthSessionExpiredRoute
+  AuthUnauthorizedRoute: typeof AuthUnauthorizedRoute
+  AuthMfaChallengeRoute: typeof AuthMfaChallengeRoute
+  AuthMfaEnrollRoute: typeof AuthMfaEnrollRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/dashboard': {
+      id: '/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -48,22 +202,93 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth/unauthorized': {
+      id: '/auth/unauthorized'
+      path: '/auth/unauthorized'
+      fullPath: '/auth/unauthorized'
+      preLoaderRoute: typeof AuthUnauthorizedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/session-expired': {
+      id: '/auth/session-expired'
+      path: '/auth/session-expired'
+      fullPath: '/auth/session-expired'
+      preLoaderRoute: typeof AuthSessionExpiredRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/reset-password': {
+      id: '/auth/reset-password'
+      path: '/auth/reset-password'
+      fullPath: '/auth/reset-password'
+      preLoaderRoute: typeof AuthResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/login': {
+      id: '/auth/login'
+      path: '/auth/login'
+      fullPath: '/auth/login'
+      preLoaderRoute: typeof AuthLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/inactive': {
+      id: '/auth/inactive'
+      path: '/auth/inactive'
+      fullPath: '/auth/inactive'
+      preLoaderRoute: typeof AuthInactiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/forgot-password': {
+      id: '/auth/forgot-password'
+      path: '/auth/forgot-password'
+      fullPath: '/auth/forgot-password'
+      preLoaderRoute: typeof AuthForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/auth/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/accept-invite': {
+      id: '/auth/accept-invite'
+      path: '/auth/accept-invite'
+      fullPath: '/auth/accept-invite'
+      preLoaderRoute: typeof AuthAcceptInviteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/mfa/enroll': {
+      id: '/auth/mfa/enroll'
+      path: '/auth/mfa/enroll'
+      fullPath: '/auth/mfa/enroll'
+      preLoaderRoute: typeof AuthMfaEnrollRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/mfa/challenge': {
+      id: '/auth/mfa/challenge'
+      path: '/auth/mfa/challenge'
+      fullPath: '/auth/mfa/challenge'
+      preLoaderRoute: typeof AuthMfaChallengeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DashboardRoute: DashboardRoute,
+  AuthAcceptInviteRoute: AuthAcceptInviteRoute,
+  AuthCallbackRoute: AuthCallbackRoute,
+  AuthForgotPasswordRoute: AuthForgotPasswordRoute,
+  AuthInactiveRoute: AuthInactiveRoute,
+  AuthLoginRoute: AuthLoginRoute,
+  AuthResetPasswordRoute: AuthResetPasswordRoute,
+  AuthSessionExpiredRoute: AuthSessionExpiredRoute,
+  AuthUnauthorizedRoute: AuthUnauthorizedRoute,
+  AuthMfaChallengeRoute: AuthMfaChallengeRoute,
+  AuthMfaEnrollRoute: AuthMfaEnrollRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
