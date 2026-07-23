@@ -161,7 +161,10 @@ function LeadsPage() {
               aria-label="Search leads"
               placeholder="Search name, business, email, phone…"
               value={search}
-              onChange={(e) => onFilterChange(() => setSearch(e.target.value))}
+              maxLength={100}
+              onChange={(e) =>
+                onFilterChange(() => setSearch(e.target.value.slice(0, 100)))
+              }
               className="h-10 min-w-0 flex-1 rounded-full border border-border bg-surface px-4 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:max-w-md"
             />
             <select
