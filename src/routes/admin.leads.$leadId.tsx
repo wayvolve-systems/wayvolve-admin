@@ -313,9 +313,7 @@ function LeadDetailContent({
           />
           <ReadOnlyRow
             label="Assigned to"
-            value={
-              lead.assigned_full_name ?? (lead.assigned_to ? "Unavailable" : "Unassigned")
-            }
+            value={lead.assigned_full_name ?? (lead.assigned_to ? "Unavailable" : "Unassigned")}
           />
           <ReadOnlyRow label="Created" value={formatDateTime(lead.created_at)} />
           <ReadOnlyRow label="Last updated" value={formatDateTime(lead.updated_at)} />
@@ -324,9 +322,7 @@ function LeadDetailContent({
             <div className="grid gap-4 border-t border-border pt-4">
               <StatusUpdater lead={lead} onUpdated={onLeadUpdated} />
               <PriorityUpdater lead={lead} onUpdated={onLeadUpdated} />
-              {canAssign ? (
-                <AssignmentUpdater lead={lead} onUpdated={onLeadUpdated} />
-              ) : null}
+              {canAssign ? <AssignmentUpdater lead={lead} onUpdated={onLeadUpdated} /> : null}
             </div>
           ) : null}
         </div>
@@ -335,11 +331,7 @@ function LeadDetailContent({
   );
 }
 
-function DefinitionList({
-  items,
-}: {
-  items: { label: string; value: React.ReactNode }[];
-}) {
+function DefinitionList({ items }: { items: { label: string; value: React.ReactNode }[] }) {
   return (
     <dl className="grid gap-3">
       {items.map((it) => (
@@ -535,8 +527,7 @@ function AssignmentUpdater({
   const { feedback, setFeedback } = useMutationFeedback();
 
   const mutation = useMutation<LeadMutationResult, Error, string | null>({
-    mutationFn: (assignedTo) =>
-      updateLeadAssignment({ data: { leadId: lead.id, assignedTo } }),
+    mutationFn: (assignedTo) => updateLeadAssignment({ data: { leadId: lead.id, assignedTo } }),
     onSuccess: (result) => {
       if (result.ok) {
         onUpdated(result.lead);

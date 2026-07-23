@@ -266,9 +266,6 @@ export type LeadMutationResult =
   | { ok: true; lead: LeadDetail }
   | { ok: false; reason: "not_updatable" };
 
-
-
-
 async function refetchDetail(
   ctx: { supabase: import("@supabase/supabase-js").SupabaseClient },
   leadId: string,

@@ -278,7 +278,6 @@ function LeadsPage() {
                     </tr>
                   ))}
                 </DataTableShell>
-
               </div>
 
               {/* Mobile cards */}
@@ -316,7 +315,6 @@ function LeadsPage() {
                   </li>
                 ))}
               </ul>
-
             </>
           )}
 
