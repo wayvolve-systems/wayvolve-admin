@@ -232,11 +232,20 @@ function LeadsPage() {
                     "Assigned",
                     "Source",
                     "Created",
+                    "",
                   ]}
                 >
                   {rows.map((r) => (
                     <tr key={r.id} className="border-b border-border last:border-b-0">
-                      <td className="px-4 py-3 text-sm font-medium text-foreground">{r.name}</td>
+                      <td className="px-4 py-3 text-sm font-medium text-foreground">
+                        <Link
+                          to="/admin/leads/$leadId"
+                          params={{ leadId: r.id }}
+                          className="hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                        >
+                          {r.name}
+                        </Link>
+                      </td>
                       <td className="px-4 py-3 text-sm text-muted-foreground">{r.business_name}</td>
                       <td className="px-4 py-3 text-sm text-muted-foreground">
                         <div className="truncate">{r.email}</div>
@@ -257,9 +266,19 @@ function LeadsPage() {
                       <td className="px-4 py-3 text-xs text-muted-foreground">
                         {formatDate(r.created_at)}
                       </td>
+                      <td className="px-4 py-3 text-right">
+                        <Link
+                          to="/admin/leads/$leadId"
+                          params={{ leadId: r.id }}
+                          className="inline-flex h-8 items-center rounded-full border border-border bg-surface-2 px-3 text-xs font-medium text-foreground hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          View
+                        </Link>
+                      </td>
                     </tr>
                   ))}
                 </DataTableShell>
+
               </div>
 
               {/* Mobile cards */}
