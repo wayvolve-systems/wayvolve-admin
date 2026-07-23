@@ -154,3 +154,248 @@ export const listLeads = createServerFn({ method: "POST" })
       pageSize,
     };
   });
+
+// ---------------------------------------------------------------------------
+// Lead details + controlled updates
+// ---------------------------------------------------------------------------
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function assertUuid(value: unknown): string {
+  if (typeof value !== "string" || !UUID_RE.test(value)) {
+    throw new Error("INVALID_LEAD_ID");
+  }
+  return value;
+}
+
+/** Roles allowed to be assigned a lead. Matches leads.assign RLS. */
+export const ASSIGNABLE_ROLES = ["owner", "administrator", "sales"] as const;
+export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
+
+export type LeadDetail = {
+  id: string;
+  name: string;
+  business_name: string;
+  email: string;
+  phone_country_code: string;
+  phone_number: string;
+  phone_normalized: string;
+  website: string | null;
+  industry: string;
+  services: string[];
+  biggest_challenge: string | null;
+  source_page: string | null;
+  status: string;
+  priority: string;
+  assigned_to: string | null;
+  assigned_full_name: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+const LEAD_DETAIL_COLUMNS =
+  "id, name, business_name, email, phone_country_code, phone_number, phone_normalized, website, industry, services, biggest_challenge, source_page, status, priority, assigned_to, created_at, updated_at";
+
+export const getLeadById = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { leadId: string }) => ({ leadId: assertUuid(input?.leadId) }))
+  .handler(async ({ data, context }): Promise<LeadDetail | null> => {
+    const { supabase } = context;
+    const { data: row, error } = await supabase
+      .from("leads")
+      .select(LEAD_DETAIL_COLUMNS)
+      .eq("id", data.leadId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!row) return null;
+
+    let assigned_full_name: string | null = null;
+    if (row.assigned_to) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("full_name")
+        .eq("id", row.assigned_to)
+        .maybeSingle();
+      assigned_full_name = profile?.full_name ?? null;
+    }
+
+    return { ...row, assigned_full_name } as LeadDetail;
+  });
+
+export type AssignableUser = {
+  user_id: string;
+  full_name: string | null;
+  email: string;
+  role: AssignableRole;
+};
+
+export const listAssignableUsers = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<AssignableUser[]> => {
+    const { supabase } = context;
+    const { data: roles, error: rolesErr } = await supabase
+      .from("user_roles")
+      .select("user_id, role")
+      .in("role", ASSIGNABLE_ROLES as unknown as string[]);
+    if (rolesErr) throw new Error(rolesErr.message);
+    const list = roles ?? [];
+    if (list.length === 0) return [];
+    const ids = Array.from(new Set(list.map((r) => r.user_id)));
+    const { data: profiles, error: profErr } = await supabase
+      .from("profiles")
+      .select("id, full_name, email, is_active")
+      .in("id", ids)
+      .eq("is_active", true);
+    if (profErr) throw new Error(profErr.message);
+    const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
+    return list
+      .filter((r) => byId.has(r.user_id))
+      .map((r) => {
+        const p = byId.get(r.user_id)!;
+        return {
+          user_id: r.user_id,
+          full_name: p.full_name,
+          email: p.email,
+          role: r.role as AssignableRole,
+        };
+      })
+      .sort((a, b) => (a.full_name ?? a.email).localeCompare(b.full_name ?? b.email));
+  });
+
+export type LeadMutationResult =
+  | { ok: true; lead: LeadDetail }
+  | { ok: false; reason: "not_updatable" };
+
+async function loadDetailAfterUpdate(
+  supabase: Parameters<Parameters<typeof requireSupabaseAuth.server>[0]>[0] extends never
+    ? never
+    : ReturnType<typeof createClientPlaceholder>,
+  leadId: string,
+): Promise<LeadDetail | null> {
+  // Placeholder type — see `refetchDetail` below which uses `context.supabase`.
+  void supabase;
+  void leadId;
+  return null;
+}
+// Prevent unused imports — helper above is only for typing scaffolding.
+function createClientPlaceholder() {
+  return null as never;
+}
+void loadDetailAfterUpdate;
+void createClientPlaceholder;
+
+async function refetchDetail(
+  ctx: { supabase: import("@supabase/supabase-js").SupabaseClient },
+  leadId: string,
+): Promise<LeadDetail | null> {
+  const { data: row } = await ctx.supabase
+    .from("leads")
+    .select(LEAD_DETAIL_COLUMNS)
+    .eq("id", leadId)
+    .maybeSingle();
+  if (!row) return null;
+  let assigned_full_name: string | null = null;
+  if (row.assigned_to) {
+    const { data: profile } = await ctx.supabase
+      .from("profiles")
+      .select("full_name")
+      .eq("id", row.assigned_to)
+      .maybeSingle();
+    assigned_full_name = profile?.full_name ?? null;
+  }
+  return { ...row, assigned_full_name } as LeadDetail;
+}
+
+export const updateLeadStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { leadId: string; status: string }) => {
+    const leadId = assertUuid(input?.leadId);
+    if (!(LEAD_STATUSES as readonly string[]).includes(input?.status)) {
+      throw new Error("INVALID_STATUS");
+    }
+    return { leadId, status: input.status as LeadStatus };
+  })
+  .handler(async ({ data, context }): Promise<LeadMutationResult> => {
+    const { supabase } = context;
+    const { data: updated, error } = await supabase
+      .from("leads")
+      .update({ status: data.status })
+      .eq("id", data.leadId)
+      .select("id")
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!updated) return { ok: false, reason: "not_updatable" };
+    const lead = await refetchDetail(context, data.leadId);
+    if (!lead) return { ok: false, reason: "not_updatable" };
+    return { ok: true, lead };
+  });
+
+export const updateLeadPriority = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { leadId: string; priority: string }) => {
+    const leadId = assertUuid(input?.leadId);
+    if (!(LEAD_PRIORITIES as readonly string[]).includes(input?.priority)) {
+      throw new Error("INVALID_PRIORITY");
+    }
+    return { leadId, priority: input.priority as LeadPriority };
+  })
+  .handler(async ({ data, context }): Promise<LeadMutationResult> => {
+    const { supabase } = context;
+    const { data: updated, error } = await supabase
+      .from("leads")
+      .update({ priority: data.priority })
+      .eq("id", data.leadId)
+      .select("id")
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!updated) return { ok: false, reason: "not_updatable" };
+    const lead = await refetchDetail(context, data.leadId);
+    if (!lead) return { ok: false, reason: "not_updatable" };
+    return { ok: true, lead };
+  });
+
+export const updateLeadAssignment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { leadId: string; assignedTo: string | null }) => {
+    const leadId = assertUuid(input?.leadId);
+    const assignedTo =
+      input?.assignedTo === null || input?.assignedTo === undefined
+        ? null
+        : assertUuid(input.assignedTo);
+    return { leadId, assignedTo };
+  })
+  .handler(async ({ data, context }): Promise<LeadMutationResult> => {
+    const { supabase } = context;
+
+    if (data.assignedTo) {
+      // Re-validate the assignee server-side: must be active + operational role.
+      const { data: roleRow, error: rErr } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", data.assignedTo)
+        .maybeSingle();
+      if (rErr) throw new Error(rErr.message);
+      if (!roleRow || !(ASSIGNABLE_ROLES as readonly string[]).includes(roleRow.role)) {
+        throw new Error("INVALID_ASSIGNEE");
+      }
+      const { data: prof, error: pErr } = await supabase
+        .from("profiles")
+        .select("is_active")
+        .eq("id", data.assignedTo)
+        .maybeSingle();
+      if (pErr) throw new Error(pErr.message);
+      if (!prof?.is_active) throw new Error("INVALID_ASSIGNEE");
+    }
+
+    const { data: updated, error } = await supabase
+      .from("leads")
+      .update({ assigned_to: data.assignedTo })
+      .eq("id", data.leadId)
+      .select("id")
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!updated) return { ok: false, reason: "not_updatable" };
+    const lead = await refetchDetail(context, data.leadId);
+    if (!lead) return { ok: false, reason: "not_updatable" };
+    return { ok: true, lead };
+  });
