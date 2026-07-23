@@ -22,8 +22,8 @@ function InactivePage() {
       description="A Wayvolve owner has deactivated this account. Reach out to your team owner to restore access."
     >
       <div className="rounded-2xl border border-border bg-surface-2 p-4 text-xs text-muted-foreground">
-        If you believe this is a mistake, contact a Wayvolve owner. Sessions and
-        access have been revoked until the account is reactivated.
+        If you believe this is a mistake, contact a Wayvolve owner. Sessions and access have been
+        revoked until the account is reactivated.
       </div>
     </AuthLayout>
   );

@@ -58,7 +58,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Site settings", href: "/dashboard", icon: Settings },
     ],
   },
-
 ];
 
 export function AdminSidebar({

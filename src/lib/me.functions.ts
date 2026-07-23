@@ -15,20 +15,11 @@ export const getMe = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<MeResult> => {
     const { supabase, userId, claims } = context;
     const [profileRes, roleRes] = await Promise.all([
-      supabase
-        .from("profiles")
-        .select("full_name, is_active")
-        .eq("id", userId)
-        .maybeSingle(),
-      supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", userId)
-        .maybeSingle(),
+      supabase.from("profiles").select("full_name, is_active").eq("id", userId).maybeSingle(),
+      supabase.from("user_roles").select("role").eq("user_id", userId).maybeSingle(),
     ]);
 
-    const email =
-      typeof claims.email === "string" ? claims.email : "";
+    const email = typeof claims.email === "string" ? claims.email : "";
 
     return {
       userId,

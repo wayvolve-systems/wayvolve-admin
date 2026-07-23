@@ -65,7 +65,10 @@ function LoginPage() {
       footer={
         <>
           Trouble signing in?{" "}
-          <Link to="/auth/forgot-password" className="text-foreground underline-offset-4 hover:underline">
+          <Link
+            to="/auth/forgot-password"
+            className="text-foreground underline-offset-4 hover:underline"
+          >
             Recover access
           </Link>
         </>
@@ -114,7 +117,11 @@ function LoginPage() {
               aria-pressed={showPassword}
               className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {showPassword ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" aria-hidden />
+              ) : (
+                <Eye className="h-4 w-4" aria-hidden />
+              )}
             </button>
           </div>
         </div>

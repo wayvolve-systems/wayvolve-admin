@@ -2,12 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Workflow } from "lucide-react";
 
 import { AppShell } from "@/components/admin/AppShell";
-import {
-  Breadcrumbs,
-  EmptyState,
-  PageHeader,
-  SectionCard,
-} from "@/components/admin/primitives";
+import { Breadcrumbs, EmptyState, PageHeader, SectionCard } from "@/components/admin/primitives";
 import { RequireAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/admin/automation")({

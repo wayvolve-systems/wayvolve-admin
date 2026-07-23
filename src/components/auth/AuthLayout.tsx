@@ -34,7 +34,6 @@ export function AuthLayout({
         </Link>
       </header>
 
-
       <main
         id="auth-main"
         tabIndex={-1}
@@ -48,9 +47,7 @@ export function AuthLayout({
         >
           {eyebrow ? <div className="eyebrow mb-3">{eyebrow}</div> : null}
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
-          {description ? (
-            <p className="mt-2 text-sm text-muted-foreground">{description}</p>
-          ) : null}
+          {description ? <p className="mt-2 text-sm text-muted-foreground">{description}</p> : null}
           <div className="mt-6">{children}</div>
         </div>
         {footer ? (

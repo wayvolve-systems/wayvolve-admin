@@ -24,7 +24,10 @@ export function Breadcrumbs({
                   {item.label}
                 </a>
               ) : (
-                <span aria-current={last ? "page" : undefined} className={last ? "text-foreground" : ""}>
+                <span
+                  aria-current={last ? "page" : undefined}
+                  className={last ? "text-foreground" : ""}
+                >
                   {item.label}
                 </span>
               )}
@@ -194,12 +197,7 @@ export function SkeletonRows({ rows = 5, className }: { rows?: number; className
 }
 
 /* --------------------------------- StatusBadge --------------------------------- */
-export type StatusTone =
-  | "neutral"
-  | "success"
-  | "warning"
-  | "destructive"
-  | "info";
+export type StatusTone = "neutral" | "success" | "warning" | "destructive" | "info";
 
 const TONE_CLASSES: Record<StatusTone, string> = {
   neutral: "bg-surface-2 text-muted-foreground border-border",
@@ -271,13 +269,7 @@ export function SearchInput({
 }
 
 /* ---------------------------------- FilterBar --------------------------------- */
-export function FilterBar({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
+export function FilterBar({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div
       className={cn(
@@ -303,12 +295,7 @@ export function DataTableShell({
   children?: ReactNode;
 }) {
   return (
-    <div
-      className={cn(
-        "overflow-hidden rounded-2xl border border-border bg-surface",
-        className,
-      )}
-    >
+    <div className={cn("overflow-hidden rounded-2xl border border-border bg-surface", className)}>
       <div className="w-full overflow-x-auto">
         <table className="w-full min-w-[640px] border-collapse text-left text-sm">
           <caption className="sr-only">{caption}</caption>
@@ -333,15 +320,8 @@ export function DataTableShell({
 }
 
 /* --------------------------------- JsonViewer --------------------------------- */
-export function JsonViewer({
-  value,
-  className,
-}: {
-  value?: unknown;
-  className?: string;
-}) {
-  const text =
-    value === undefined ? "// No data" : JSON.stringify(value, null, 2);
+export function JsonViewer({ value, className }: { value?: unknown; className?: string }) {
+  const text = value === undefined ? "// No data" : JSON.stringify(value, null, 2);
   return (
     <pre
       className={cn(

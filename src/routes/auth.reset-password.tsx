@@ -87,7 +87,11 @@ function ResetPage() {
           autoComplete="new-password"
         />
         {error ? (
-          <div role="alert" aria-live="polite" className="mb-4 rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-xs text-destructive">
+          <div
+            role="alert"
+            aria-live="polite"
+            className="mb-4 rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-xs text-destructive"
+          >
             {error}
           </div>
         ) : null}
