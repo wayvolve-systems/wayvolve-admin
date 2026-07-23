@@ -357,7 +357,9 @@ export const updateLeadAssignment = createServerFn({ method: "POST" })
     return { leadId, assignedTo };
   })
   .handler(async ({ data, context }): Promise<LeadMutationResult> => {
-    const { supabase } = context;
+    const { supabase, userId } = context;
+    await authorizeCaller(supabase, userId, "leads.assign");
+
 
     if (data.assignedTo) {
       // Re-validate the assignee server-side: must be active + operational role.
