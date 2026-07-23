@@ -28,9 +28,36 @@ function check(name: string, ok: boolean, detail?: string) {
   console.log(`${tag}  ${name}${detail ? `  — ${detail}` : ""}`);
 }
 
+function splitTopLevelCommas(expr: string): string[] {
+  const parts: string[] = [];
+  let buf = "";
+  let inQuotes = false;
+  for (let i = 0; i < expr.length; i++) {
+    const ch = expr[i]!;
+    if (inQuotes) {
+      buf += ch;
+      if (ch === "\\" && i + 1 < expr.length) {
+        buf += expr[++i];
+      } else if (ch === '"') {
+        inQuotes = false;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+      buf += ch;
+    } else if (ch === ",") {
+      parts.push(buf);
+      buf = "";
+    } else {
+      buf += ch;
+    }
+  }
+  parts.push(buf);
+  return parts;
+}
+
 for (const term of cases) {
   const expr = buildIlikeOrExpression(term, COLUMNS);
-  const clauses = expr.split(",");
+  const clauses = splitTopLevelCommas(expr);
 
   // Every column contributes one clause; injection would produce extras.
   check(
