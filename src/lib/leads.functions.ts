@@ -330,7 +330,9 @@ export const updateLeadPriority = createServerFn({ method: "POST" })
     return { leadId, priority: input.priority as LeadPriority };
   })
   .handler(async ({ data, context }): Promise<LeadMutationResult> => {
-    const { supabase } = context;
+    const { supabase, userId } = context;
+    await authorizeCaller(supabase, userId, "leads.update");
+
     const { data: updated, error } = await supabase
       .from("leads")
       .update({ priority: data.priority })
