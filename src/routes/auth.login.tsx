@@ -1,10 +1,12 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/lib/auth";
+import { currentUserQueryKey, isRecognizedRole, useAuth } from "@/lib/auth";
+import { getMe } from "@/lib/me.functions";
 
 export const Route = createFileRoute("/auth/login")({
   ssr: false,
@@ -21,18 +23,25 @@ export const Route = createFileRoute("/auth/login")({
 
 function LoginPage() {
   const navigate = useNavigate();
-  const { session, sessionLoading } = useAuth();
+  const queryClient = useQueryClient();
+  const { session, sessionLoading, me, meLoading, meError } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Only redirect an already-authenticated visitor once we've *confirmed*
+  // their role. Never bounce to /auth/unauthorized from here based on a
+  // still-loading or errored current-user query.
   useEffect(() => {
-    if (!sessionLoading && session) {
+    if (submitting) return;
+    if (sessionLoading || !session) return;
+    if (meLoading || meError || !me) return;
+    if (me.hasProfile && me.isActive && me.role && isRecognizedRole(me.role)) {
       navigate({ to: "/dashboard", replace: true });
     }
-  }, [session, sessionLoading, navigate]);
+  }, [session, sessionLoading, me, meLoading, meError, navigate, submitting]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -41,13 +50,54 @@ function LoginPage() {
     setSubmitting(true);
     try {
       const normalizedEmail = email.trim().toLowerCase();
-      const { error: authError } = await supabase.auth.signInWithPassword({
+
+      // 1. Clear any previous-user cached authorization data BEFORE the
+      //    new session lands, so no component can transiently read the
+      //    previous user's role.
+      await queryClient.cancelQueries();
+      queryClient.removeQueries({ queryKey: ["current-user"] });
+
+      // 2. Authenticate.
+      const { data: signInData, error: authError } = await supabase.auth.signInWithPassword({
         email: normalizedEmail,
         password,
       });
-      if (authError) {
+      if (authError || !signInData.user) {
         setError("The email or password you entered is incorrect.");
         setSubmitting(false);
+        return;
+      }
+
+      const newUserId = signInData.user.id;
+
+      // 3. Fetch the profile+role for the newly-authenticated user with the
+      //    fresh bearer token, and wait for the result before navigating.
+      let meResult: Awaited<ReturnType<typeof getMe>>;
+      try {
+        meResult = await queryClient.fetchQuery({
+          queryKey: currentUserQueryKey(newUserId),
+          queryFn: () => getMe(),
+          staleTime: 60_000,
+          retry: 2,
+        });
+      } catch {
+        setError("We signed you in, but couldn't load your account. Please try again.");
+        setSubmitting(false);
+        return;
+      }
+
+      // 4. Verify the account is usable, then navigate.
+      if (!meResult.hasProfile || !meResult.role) {
+        navigate({ to: "/auth/unauthorized", replace: true });
+        return;
+      }
+      if (!meResult.isActive) {
+        await supabase.auth.signOut();
+        navigate({ to: "/auth/inactive", replace: true });
+        return;
+      }
+      if (!isRecognizedRole(meResult.role)) {
+        navigate({ to: "/auth/unauthorized", replace: true });
         return;
       }
       navigate({ to: "/dashboard", replace: true });

@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -28,11 +29,19 @@ export function isRecognizedRole(role: string | null | undefined): role is Recog
   return !!role && (RECOGNIZED_ROLES as readonly string[]).includes(role);
 }
 
+/**
+ * TanStack Query key for the currently-authenticated user's profile+role.
+ * MUST be scoped by the authenticated Supabase user id so cache entries for
+ * different signed-in users can never be reused for one another.
+ */
+export const currentUserQueryKey = (userId: string | null) => ["current-user", userId] as const;
+
 type AuthContextValue = {
   session: Session | null;
   sessionLoading: boolean;
   me: MeResult | null;
   meLoading: boolean;
+  meError: boolean;
   signOut: (
     redirectTo?: "/auth/login" | "/auth/inactive" | "/auth/session-expired",
   ) => Promise<void>;
@@ -46,28 +55,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const navigate = useNavigate();
+  const lastUserIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
     supabase.auth.getSession().then(({ data }) => {
       if (!mounted) return;
       setSession(data.session);
+      lastUserIdRef.current = data.session?.user?.id ?? null;
       setSessionLoading(false);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
-      // Ignore noisy events that don't change identity.
-      if (event === "TOKEN_REFRESHED" || event === "INITIAL_SESSION") {
-        setSession(s);
+      const nextUserId = s?.user?.id ?? null;
+      const previousUserId = lastUserIdRef.current;
+
+      // Always keep local session state in sync so downstream consumers
+      // never see a stale identity.
+      setSession(s);
+
+      if (event === "SIGNED_OUT") {
+        // Drop every previous-user cache entry — including the
+        // current-user query — before any component reacts.
+        queryClient.cancelQueries();
+        queryClient.removeQueries({ queryKey: ["current-user"] });
+        queryClient.clear();
+        lastUserIdRef.current = null;
+        router.invalidate();
         return;
       }
-      setSession(s);
-      if (event === "SIGNED_OUT") {
-        queryClient.cancelQueries();
-        queryClient.clear();
+
+      if (event === "SIGNED_IN" || event === "USER_UPDATED") {
+        // Only reset caches when the underlying identity actually changed.
+        if (nextUserId !== previousUserId) {
+          queryClient.cancelQueries();
+          queryClient.removeQueries({ queryKey: ["current-user"] });
+        }
+        lastUserIdRef.current = nextUserId;
+        // Refresh authorization data for the (possibly new) user.
+        if (nextUserId) {
+          queryClient.invalidateQueries({ queryKey: currentUserQueryKey(nextUserId) });
+        }
         router.invalidate();
-      } else if (event === "SIGNED_IN" || event === "USER_UPDATED") {
-        queryClient.invalidateQueries({ queryKey: ["me"] });
-        router.invalidate();
+        return;
+      }
+
+      // TOKEN_REFRESHED / INITIAL_SESSION: keep the account, do not touch
+      // caches or navigation — a token refresh must not cause a redirect.
+      if (nextUserId && nextUserId !== previousUserId) {
+        lastUserIdRef.current = nextUserId;
       }
     });
     return () => {
@@ -76,12 +111,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [queryClient, router]);
 
+  const userId = session?.user?.id ?? null;
+
   const meQuery = useQuery<MeResult>({
-    queryKey: ["me", session?.user?.id ?? null],
+    queryKey: currentUserQueryKey(userId),
     queryFn: () => getMe(),
-    enabled: !!session,
+    enabled: !!userId,
     staleTime: 60_000,
-    retry: false,
+    gcTime: 5 * 60_000,
+    retry: 2,
+    retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 4000),
+    refetchOnWindowFocus: false,
   });
 
   const signOut = useCallback(
@@ -89,27 +129,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       redirectTo: "/auth/login" | "/auth/inactive" | "/auth/session-expired" = "/auth/login",
     ) => {
       await queryClient.cancelQueries();
+      queryClient.removeQueries({ queryKey: ["current-user"] });
       queryClient.clear();
       try {
         await supabase.auth.signOut();
       } catch {
-        // ignore
+        // ignore — SIGNED_OUT event will still fire from the client.
       }
       navigate({ to: redirectTo, replace: true });
     },
     [navigate, queryClient],
   );
 
-  const value = useMemo<AuthContextValue>(
-    () => ({
+  const value = useMemo<AuthContextValue>(() => {
+    const hasSession = !!userId;
+    const meData = hasSession ? (meQuery.data ?? null) : null;
+    // Consider the query "loading" whenever the user is signed in and we
+    // don't yet have a conclusive success OR error result. This includes
+    // the initial pending state and any in-flight fetch/refetch.
+    const meLoading =
+      hasSession &&
+      !meQuery.isError &&
+      (meQuery.isPending || meQuery.isFetching || meQuery.data === undefined);
+    return {
       session,
       sessionLoading,
-      me: session ? (meQuery.data ?? null) : null,
-      meLoading: !!session && (meQuery.isLoading || meQuery.isFetching),
+      me: meData,
+      meLoading,
+      meError: hasSession && meQuery.isError,
       signOut,
-    }),
-    [session, sessionLoading, meQuery.data, meQuery.isLoading, meQuery.isFetching, signOut],
-  );
+    };
+  }, [
+    session,
+    sessionLoading,
+    userId,
+    meQuery.data,
+    meQuery.isPending,
+    meQuery.isFetching,
+    meQuery.isError,
+    signOut,
+  ]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
@@ -140,17 +199,22 @@ export function RequireAuth({
   /** Optional permission required to render `children`. */
   permission?: Permission;
 }) {
-  const { session, sessionLoading, me, meLoading, signOut } = useAuth();
+  const { session, sessionLoading, me, meLoading, meError, signOut } = useAuth();
   const navigate = useNavigate();
   const [handlingInactive, setHandlingInactive] = useState(false);
 
   useEffect(() => {
+    // Strict evaluation order. Never redirect while any auth signal is
+    // still loading OR errored — a transient failure must not be turned
+    // into a permanent "unauthorized" decision.
     if (sessionLoading) return;
     if (!session) {
       navigate({ to: "/auth/login", replace: true });
       return;
     }
-    if (meLoading || !me) return;
+    if (meLoading) return;
+    if (meError) return; // hang on loading; retries handle recovery
+    if (!me) return;
     if (!me.hasProfile || !me.role) {
       navigate({ to: "/auth/unauthorized", replace: true });
       return;
@@ -169,12 +233,23 @@ export function RequireAuth({
     if (permission && !hasPermission(me.role, permission)) {
       navigate({ to: "/auth/unauthorized", replace: true });
     }
-  }, [session, sessionLoading, me, meLoading, navigate, signOut, handlingInactive, permission]);
+  }, [
+    session,
+    sessionLoading,
+    me,
+    meLoading,
+    meError,
+    navigate,
+    signOut,
+    handlingInactive,
+    permission,
+  ]);
 
   const ready =
     !sessionLoading &&
     !!session &&
     !meLoading &&
+    !meError &&
     !!me &&
     me.hasProfile &&
     !!me.role &&
