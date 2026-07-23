@@ -17,7 +17,7 @@ export const Route = createFileRoute("/")({
 });
 
 function IndexRedirect() {
-  const { session, sessionLoading, me, meLoading, signOut } = useAuth();
+  const { session, sessionLoading, me, meLoading, meError, signOut } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -26,7 +26,7 @@ function IndexRedirect() {
       navigate({ to: "/auth/login", replace: true });
       return;
     }
-    if (meLoading || !me) return;
+    if (meLoading || meError || !me) return;
     if (!me.hasProfile || !me.role) {
       navigate({ to: "/auth/unauthorized", replace: true });
       return;
@@ -40,7 +40,7 @@ function IndexRedirect() {
       return;
     }
     navigate({ to: "/dashboard", replace: true });
-  }, [session, sessionLoading, me, meLoading, navigate, signOut]);
+  }, [session, sessionLoading, me, meLoading, meError, navigate, signOut]);
 
   return (
     <div
