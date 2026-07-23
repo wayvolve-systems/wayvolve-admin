@@ -1,3 +1,4 @@
+import type { RecognizedRole } from "../src/lib/auth";
 import {
   PERMISSIONS,
   ROLE_PERMISSIONS,
@@ -42,7 +43,7 @@ assert(
 );
 
 assert(
-  !hasPermission("unknown_role" as any, "dashboard.view"),
+  !hasPermission("unknown_role" as unknown as RecognizedRole, "dashboard.view"),
   "unknown roles have no permissions",
 );
 
