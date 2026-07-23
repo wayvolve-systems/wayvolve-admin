@@ -1,18 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import {
-  LayoutDashboard,
-  Users,
-  MessageSquareQuote,
-  BookMarked,
-  HelpCircle,
-  Bot,
-  Tags,
-  Mic,
-  Settings,
-  ShieldCheck,
-  ScrollText,
-  Workflow,
-} from "lucide-react";
+import { LayoutDashboard, Workflow } from "lucide-react";
 import type { ComponentType, SVGProps } from "react";
 
 import { cn } from "@/lib/utils";
