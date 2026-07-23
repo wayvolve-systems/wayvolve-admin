@@ -48,6 +48,17 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    label: "Operations",
+    items: [
+      {
+        label: "Leads",
+        href: "/admin/leads",
+        icon: Users,
+        permission: "leads.view",
+      },
+    ],
+  },
+  {
     label: "Administration",
     items: [
       {
