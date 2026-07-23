@@ -1,7 +1,8 @@
-import { Menu, Search } from "lucide-react";
+import { LogOut, Menu, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/lib/auth";
 
 export function TopHeader({
   onOpenMobileNav,
@@ -10,6 +11,9 @@ export function TopHeader({
   onOpenMobileNav?: () => void;
   className?: string;
 }) {
+  const { me, signOut } = useAuth();
+  const initial = (me?.fullName || me?.email || "?").trim().charAt(0).toUpperCase() || "?";
+
   return (
     <header
       className={cn(
@@ -39,20 +43,40 @@ export function TopHeader({
           id="global-search"
           type="search"
           placeholder="Search leads, content, users…"
-          className="h-10 w-full rounded-full border border-border bg-surface pl-9 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          disabled
+          className="h-10 w-full rounded-full border border-border bg-surface pl-9 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed"
         />
       </div>
 
       <div className="ml-auto flex items-center gap-2">
-        <span className="hidden rounded-full border border-border px-3 py-1 text-xs text-muted-foreground sm:inline-flex">
-          Preview environment
-        </span>
+        {me ? (
+          <div className="hidden items-center gap-2 sm:flex">
+            <div className="min-w-0 text-right">
+              <p className="truncate text-xs font-medium text-foreground">
+                {me.fullName || me.email}
+              </p>
+              <p className="truncate text-[11px] uppercase tracking-wide text-muted-foreground">
+                {me.role ?? "—"}
+              </p>
+            </div>
+          </div>
+        ) : null}
         <div
           aria-hidden
           className="grid h-9 w-9 place-items-center rounded-full border border-border bg-surface text-xs font-semibold text-foreground"
         >
-          W
+          {initial}
         </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="rounded-full"
+          onClick={() => void signOut("/auth/login")}
+          aria-label="Sign out"
+        >
+          <LogOut className="h-4 w-4" aria-hidden />
+          <span className="hidden sm:inline">Sign out</span>
+        </Button>
       </div>
     </header>
   );

@@ -1,55 +1,54 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
+
+import { isRecognizedRole, useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/")({
+  ssr: false,
   head: () => ({
     meta: [
       { title: "WAYVOLVE ADMIN — Internal console" },
-      {
-        name: "description",
-        content:
-          "Sign in to the WAYVOLVE administration console.",
-      },
+      { name: "description", content: "Sign in to the WAYVOLVE administration console." },
       { property: "og:title", content: "WAYVOLVE ADMIN" },
-      {
-        property: "og:description",
-        content: "Internal WAYVOLVE administration console.",
-      },
+      { property: "og:description", content: "Internal WAYVOLVE administration console." },
     ],
   }),
-  component: LandingPage,
+  component: IndexRedirect,
 });
 
-function LandingPage() {
+function IndexRedirect() {
+  const { session, sessionLoading, me, meLoading, signOut } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (sessionLoading) return;
+    if (!session) {
+      navigate({ to: "/auth/login", replace: true });
+      return;
+    }
+    if (meLoading || !me) return;
+    if (!me.hasProfile || !me.role) {
+      navigate({ to: "/auth/unauthorized", replace: true });
+      return;
+    }
+    if (!me.isActive) {
+      void signOut("/auth/inactive");
+      return;
+    }
+    if (!isRecognizedRole(me.role)) {
+      navigate({ to: "/auth/unauthorized", replace: true });
+      return;
+    }
+    navigate({ to: "/dashboard", replace: true });
+  }, [session, sessionLoading, me, meLoading, navigate, signOut]);
+
   return (
-    <div className="relative flex min-h-screen flex-col bg-background text-foreground">
-      <a
-        href="#landing-main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground"
-      >
-        Skip to content
-      </a>
-
-      <main
-        id="landing-main"
-        tabIndex={-1}
-        className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-6 pb-16 text-center focus:outline-none"
-      >
-        <span className="text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground">
-          INTERNAL CONSOLE
-        </span>
-        <div className="mt-5">
-          <Link
-            to="/auth/login"
-            className="inline-flex h-11 items-center justify-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            SIGN IN
-          </Link>
-        </div>
-      </main>
-
-      <footer className="mx-auto w-full max-w-6xl px-6 pb-8 text-center text-xs uppercase tracking-wide text-muted-foreground">
-        WAYVOLVE ADMIN · INTERNAL USE ONLY
-      </footer>
+    <div
+      role="status"
+      aria-live="polite"
+      className="grid min-h-screen place-items-center bg-background text-sm text-muted-foreground"
+    >
+      Loading…
     </div>
   );
 }
