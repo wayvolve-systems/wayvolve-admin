@@ -1,5 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Users } from "lucide-react";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { ArrowRight, Users } from "lucide-react";
 
 import { AppShell } from "@/components/admin/AppShell";
 import {
@@ -10,6 +10,7 @@ import {
   StatusBadge,
 } from "@/components/admin/primitives";
 import { RequireAuth, useAuth } from "@/lib/auth";
+import { usePermissions } from "@/lib/permission-gate";
 
 export const Route = createFileRoute("/dashboard")({
   ssr: false,
