@@ -347,9 +347,40 @@ function LeadVolumeCard({ userId }: { userId: string }) {
 
   // Reduce X-axis tick density for wide daily ranges.
   const tickInterval = range === "daily_30" ? 3 : range === "daily_15" ? 1 : 0;
+  const isWeekly = range.startsWith("weekly_");
+  const isMonthly = range.startsWith("monthly_");
+
+  // Per-bucket horizontal space by range family.
+  const pxPerBucket = isWeekly
+    ? range === "weekly_4m" || range === "weekly_5m" || range === "weekly_6m"
+      ? 110
+      : 96
+    : isMonthly
+      ? 80
+      : range === "daily_30"
+        ? 40
+        : range === "daily_15"
+          ? 44
+          : 48;
 
   // Horizontal-scroll min width when there are many bars.
-  const minWidthPx = Math.max(320, buckets.length * (range.startsWith("monthly_") ? 80 : 44));
+  const minWidthPx = Math.max(320, buckets.length * pxPerBucket);
+
+  // For weekly ranges show every label horizontally; other ranges keep prior behaviour.
+  const xAxisInterval: number = isWeekly ? 0 : tickInterval;
+  const xAxisHeight = isWeekly ? 48 : 30;
+  const xAxisTickMargin = isWeekly ? 10 : 6;
+
+  // Scroll the internal container to the far right when the latest weekly buckets should be visible.
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const shouldPinRight = isWeekly && (range === "weekly_4m" || range === "weekly_5m" || range === "weekly_6m");
+  useEffect(() => {
+    if (!shouldPinRight) return;
+    const el = scrollRef.current;
+    if (!el) return;
+    // Non-animated jump to the far right after render.
+    el.scrollLeft = el.scrollWidth;
+  }, [shouldPinRight, range, buckets.length]);
 
   return (
     <SectionCard
