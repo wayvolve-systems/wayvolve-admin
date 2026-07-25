@@ -650,6 +650,7 @@ function LeadNotesSection({ leadId }: { leadId: string }) {
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["lead-notes", leadId] });
+    queryClient.invalidateQueries({ queryKey: ["lead-activity", leadId] });
   };
 
   return (
