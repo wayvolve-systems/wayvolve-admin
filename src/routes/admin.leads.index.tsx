@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Inbox, RefreshCw, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Inbox, RefreshCw, Users } from "lucide-react";
 
 import { AppShell } from "@/components/admin/AppShell";
 import {
@@ -19,9 +19,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { RequireAuth } from "@/lib/auth";
 import {
+  exportLeadsCsv,
   LEAD_PRIORITIES,
   LEAD_STATUSES,
   listLeads,
+  type LeadExportResult,
   type LeadListResult,
 } from "@/lib/leads.functions";
 
