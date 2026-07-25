@@ -14,7 +14,7 @@ import {
   StatusBadge,
   type StatusTone,
 } from "@/components/admin/primitives";
-import { TestimonialForm, type TestimonialFormValues } from "@/components/admin/TestimonialForm";
+import { TestimonialForm } from "@/components/admin/TestimonialForm";
 import { Button } from "@/components/ui/button";
 import { RequireAuth, useAuth } from "@/lib/auth";
 import { CanView } from "@/lib/permission-gate";
