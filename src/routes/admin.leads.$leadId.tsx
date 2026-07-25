@@ -48,6 +48,7 @@ import {
   type TaskDeleteResult,
   type TaskMutationResult,
 } from "@/lib/lead-tasks.functions";
+import { LeadActivityTimeline } from "@/components/admin/LeadActivityTimeline";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NOT_FOUND_MESSAGE = "Lead not found or you do not have access.";
@@ -201,6 +202,7 @@ function LeadDetailPage() {
               onLeadUpdated={(next) => {
                 queryClient.setQueryData(["lead", leadId], next);
                 queryClient.invalidateQueries({ queryKey: ["leads"] });
+                queryClient.invalidateQueries({ queryKey: ["lead-activity", leadId] });
               }}
             />
             <div className="mt-6">
@@ -208,6 +210,9 @@ function LeadDetailPage() {
             </div>
             <div className="mt-6">
               <LeadTasksSection leadId={leadId} />
+            </div>
+            <div className="mt-6">
+              <LeadActivityTimeline leadId={leadId} />
             </div>
           </>
         )}
@@ -645,6 +650,7 @@ function LeadNotesSection({ leadId }: { leadId: string }) {
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["lead-notes", leadId] });
+    queryClient.invalidateQueries({ queryKey: ["lead-activity", leadId] });
   };
 
   return (
@@ -965,6 +971,7 @@ function LeadTasksSection({ leadId }: { leadId: string }) {
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["lead-tasks", leadId] });
+    queryClient.invalidateQueries({ queryKey: ["lead-activity", leadId] });
   };
 
   const tasks = sortTasks(tasksQuery.data ?? []);
