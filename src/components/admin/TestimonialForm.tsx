@@ -103,6 +103,95 @@ export function TestimonialForm({
   const slugNormalized = useMemo(() => normalizeSlug(slug), [slug]);
   const slugOk = slugNormalized.length > 0;
 
+  // Persist unfinished values so route/tab navigation never loses them.
+  const draftValues: TestimonialDraft = useMemo(
+    () => ({
+      clientName,
+      clientRole: clientRole || null,
+      companyName: companyName || null,
+      category,
+      quote,
+      slug,
+      featured,
+      displayOrder,
+      consentConfirmed,
+      internalNotes: internalNotes || null,
+      slugTouched,
+    }),
+    [
+      clientName,
+      clientRole,
+      companyName,
+      category,
+      quote,
+      slug,
+      featured,
+      displayOrder,
+      consentConfirmed,
+      internalNotes,
+      slugTouched,
+    ],
+  );
+
+  // Only start autosaving once the user actually edits something so the
+  // initial mount doesn't overwrite an existing draft with fresh initial values.
+  const isDirty = useMemo(() => {
+    if (!initial) return draftValues.clientName.trim().length > 0 || draftValues.quote.trim().length > 0 || draftValues.slug.length > 0;
+    return (
+      (initial.clientName ?? "") !== clientName ||
+      (initial.clientRole ?? "") !== clientRole ||
+      (initial.companyName ?? "") !== companyName ||
+      (initial.category ?? TESTIMONIAL_CATEGORIES[0]) !== category ||
+      (initial.quote ?? "") !== quote ||
+      (initial.slug ?? "") !== slug ||
+      !!initial.featured !== featured ||
+      (initial.displayOrder ?? 0) !== displayOrder ||
+      !!initial.consentConfirmed !== consentConfirmed ||
+      (initial.internalNotes ?? "") !== internalNotes
+    );
+  }, [
+    initial,
+    clientName,
+    clientRole,
+    companyName,
+    category,
+    quote,
+    slug,
+    featured,
+    displayOrder,
+    consentConfirmed,
+    internalNotes,
+    draftValues,
+  ]);
+
+  useAutosaveDraft<TestimonialDraft>(draftKey, draftValues, {
+    version: TESTIMONIAL_DRAFT_VERSION,
+    skip: !isDirty,
+    onSaved: () => {
+      setRestored(false);
+      setSavedFlash(true);
+    },
+  });
+
+  function discardDraft() {
+    clearDraft(draftKey);
+    setRestored(false);
+    setSavedFlash(false);
+    setClientName(initial?.clientName ?? "");
+    setClientRole(initial?.clientRole ?? "");
+    setCompanyName(initial?.companyName ?? "");
+    setCategory(initial?.category ?? TESTIMONIAL_CATEGORIES[0]);
+    setQuote(initial?.quote ?? "");
+    setSlug(initial?.slug ?? "");
+    setSlugTouched(!!initial?.slug);
+    setFeatured(!!initial?.featured);
+    setDisplayOrder(initial?.displayOrder ?? 0);
+    setConsentConfirmed(!!initial?.consentConfirmed);
+    setInternalNotes(initial?.internalNotes ?? "");
+    setClientErr({});
+  }
+
+
   function validate(): boolean {
     const errs: Record<string, string> = {};
     if (!clientName.trim()) errs.clientName = "Client name is required.";
