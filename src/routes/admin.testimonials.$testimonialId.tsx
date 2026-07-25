@@ -344,6 +344,7 @@ function TestimonialDetailPage() {
             submitting={saveMutation.isPending}
             errorMessage={errorMessage}
             slugConflict={slugConflict}
+            draftKey={draftKey}
             initial={{
               clientName: testimonial.client_name,
               clientRole: testimonial.client_role,
