@@ -609,14 +609,6 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
     await authorizeCaller(supabase, userId, "leads.view");
     const { search, status, priority } = sanitizeInput(data);
 
-    const applyFilters = <T extends { eq: Function; or: Function }>(q: T): T => {
-      let out = q;
-      if (status) out = (out as any).eq("status", status);
-      if (priority) out = (out as any).eq("priority", priority);
-      if (search) out = (out as any).or(buildIlikeOrExpression(search, SEARCH_COLUMNS));
-      return out;
-    };
-
     const all: ExportRow[] = [];
     let offset = 0;
 
@@ -628,15 +620,17 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
     while (offset < LEAD_EXPORT_MAX_ROWS) {
       const remaining = LEAD_EXPORT_MAX_ROWS - offset;
       const size = Math.min(LEAD_EXPORT_BATCH_SIZE, remaining);
-      const base = supabase
+      let q = supabase
         .from("leads")
         .select(EXPORT_COLUMNS)
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
-        .range(offset, offset + size - 1)
-        .returns<ExportRow[]>();
+        .range(offset, offset + size - 1);
+      if (status) q = q.eq("status", status);
+      if (priority) q = q.eq("priority", priority);
+      if (search) q = q.or(buildIlikeOrExpression(search, SEARCH_COLUMNS));
 
-      const { data: rows, error } = await applyFilters(base);
+      const { data: rows, error } = await q.returns<ExportRow[]>();
       if (error) throw new Error("EXPORT_FAILED");
       const batch = rows ?? [];
       all.push(...batch);
@@ -647,13 +641,16 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
     if (all.length >= LEAD_EXPORT_MAX_ROWS) {
       // Probe for row 10,001 using identical filters, ordering and the
       // same authenticated (RLS-scoped) client.
-      const probeBase = supabase
+      let probeQ = supabase
         .from("leads")
         .select("id")
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .range(LEAD_EXPORT_MAX_ROWS, LEAD_EXPORT_MAX_ROWS);
-      const { data: probe, error: probeErr } = await applyFilters(probeBase);
+      if (status) probeQ = probeQ.eq("status", status);
+      if (priority) probeQ = probeQ.eq("priority", priority);
+      if (search) probeQ = probeQ.or(buildIlikeOrExpression(search, SEARCH_COLUMNS));
+      const { data: probe, error: probeErr } = await probeQ;
       if (probeErr) throw new Error("EXPORT_FAILED");
       if ((probe ?? []).length > 0) {
         return {
@@ -663,6 +660,7 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
         };
       }
     }
+
 
     // Resolve assignee names via a single batched profile fetch (same pattern
     // as the Leads list). Hidden profiles fall back to "Unavailable".
