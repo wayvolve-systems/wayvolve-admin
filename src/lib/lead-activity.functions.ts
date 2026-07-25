@@ -63,7 +63,12 @@ async function decorateActivity(
     const metadata: ActivityMetadata = {};
     if (r.metadata && typeof r.metadata === "object" && !Array.isArray(r.metadata)) {
       for (const [k, v] of Object.entries(r.metadata as Record<string, unknown>)) {
-        if (v === null || typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
+        if (
+          v === null ||
+          typeof v === "string" ||
+          typeof v === "number" ||
+          typeof v === "boolean"
+        ) {
           metadata[k] = v;
         }
       }
