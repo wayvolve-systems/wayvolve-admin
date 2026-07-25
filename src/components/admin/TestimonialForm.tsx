@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import {
   QUOTE_MAX_LENGTH,
   QUOTE_MIN_LENGTH,
@@ -9,12 +10,21 @@ import {
   normalizeSlug,
   type TestimonialWriteInput,
 } from "@/lib/testimonials.functions";
+import {
+  clearDraft,
+  readDraft,
+  useAutosaveDraft,
+} from "@/lib/session-form-draft";
 
 export type TestimonialFormValues = TestimonialWriteInput;
 
 export type TestimonialFormInitial = Partial<TestimonialFormValues> & {
   isPublished?: boolean;
 };
+
+const TESTIMONIAL_DRAFT_VERSION = 1;
+
+type TestimonialDraft = TestimonialFormValues & { slugTouched: boolean };
 
 export function TestimonialForm({
   initial,
