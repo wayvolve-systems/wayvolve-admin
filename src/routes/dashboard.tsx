@@ -445,7 +445,9 @@ function LeadVolumeCard({ userId }: { userId: string }) {
         />
       ) : (
         <div className="flex flex-col gap-3">
+          <style>{`.lead-volume-scroll{scrollbar-width:thin;scrollbar-color:#525252 transparent}.lead-volume-scroll::-webkit-scrollbar{height:6px}.lead-volume-scroll::-webkit-scrollbar-track{background:transparent}.lead-volume-scroll::-webkit-scrollbar-thumb{background:#525252;border-radius:9999px}.lead-volume-scroll::-webkit-scrollbar-thumb:hover{background:#737373}`}</style>
           <div
+
             ref={scrollRef}
             className="lead-volume-scroll overflow-x-auto pb-2"
             role="group"
