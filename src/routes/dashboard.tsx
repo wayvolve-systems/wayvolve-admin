@@ -1,8 +1,53 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  LabelList,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { AlertTriangle, ArrowRight, CalendarClock, Inbox, RefreshCw } from "lucide-react";
+
+const BAR_FILL = "#f5f5f4";
+const BAR_ACTIVE_FILL = "#ffffff";
+const AXIS_TICK = "#a8a29e";
+const AXIS_LINE = "#404040";
+const GRID_LINE = "#292524";
+
+type LeadVolumeBucket = { key: string; label: string; count: number };
+
+function LeadVolumeTooltip({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: Array<{ payload: LeadVolumeBucket }>;
+}) {
+  if (!active || !payload || payload.length === 0) return null;
+  const bucket = payload[0]?.payload;
+  if (!bucket) return null;
+  return (
+    <div
+      className="rounded-md border shadow-lg"
+      style={{
+        background: "#171717",
+        borderColor: "#404040",
+        padding: "8px 10px",
+        minWidth: 96,
+      }}
+    >
+      <div style={{ color: "#fafafa", fontSize: 12, fontWeight: 600 }}>{bucket.label}</div>
+      <div style={{ color: "#d6d3d1", fontSize: 11, marginTop: 2 }}>
+        {bucket.count} {bucket.count === 1 ? "lead" : "leads"}
+      </div>
+    </div>
+  );
+}
 
 import { AppShell } from "@/components/admin/AppShell";
 import {
