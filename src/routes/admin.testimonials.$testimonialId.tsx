@@ -162,6 +162,7 @@ function TestimonialDetailPage() {
         setErrorMessage("Couldn't delete this testimonial.");
         return;
       }
+      clearDraft(draftKey);
       queryClient.invalidateQueries({ queryKey: ["testimonials"] });
       navigate({ to: "/admin/testimonials" });
     },
