@@ -421,43 +421,44 @@ function LeadVolumeCard({ userId }: { userId: string }) {
           >
             <div style={{ minWidth: minWidthPx }} className="h-64">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={buckets} margin={{ top: 12, right: 12, left: 0, bottom: 8 }}>
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    stroke="hsl(var(--border))"
-                    vertical={false}
-                  />
+                <BarChart data={buckets} margin={{ top: 24, right: 12, left: 0, bottom: 8 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={GRID_LINE} vertical={false} />
                   <XAxis
                     dataKey="label"
                     interval={tickInterval}
-                    tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }}
-                    tickLine={false}
-                    axisLine={{ stroke: "hsl(var(--border))" }}
+                    tick={{ fill: AXIS_TICK, fontSize: 11 }}
+                    tickLine={{ stroke: AXIS_LINE }}
+                    axisLine={{ stroke: AXIS_LINE }}
                   />
                   <YAxis
                     allowDecimals={false}
-                    tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }}
-                    tickLine={false}
-                    axisLine={{ stroke: "hsl(var(--border))" }}
+                    domain={[0, "auto"]}
+                    tick={{ fill: AXIS_TICK, fontSize: 11 }}
+                    tickLine={{ stroke: AXIS_LINE }}
+                    axisLine={{ stroke: AXIS_LINE }}
                     width={32}
                   />
                   <Tooltip
-                    cursor={{ fill: "hsl(var(--surface-2))" }}
-                    contentStyle={{
-                      background: "hsl(var(--surface))",
-                      border: "1px solid hsl(var(--border))",
-                      borderRadius: 8,
-                      fontSize: 12,
-                    }}
-                    labelStyle={{ color: "hsl(var(--foreground))" }}
-                    formatter={(v: number) => [String(v), "Leads"]}
+                    cursor={false}
+                    content={<LeadVolumeTooltip />}
+                    isAnimationActive={false}
+                    wrapperStyle={{ outline: "none" }}
                   />
                   <Bar
                     dataKey="count"
-                    fill="hsl(var(--foreground))"
+                    fill={BAR_FILL}
+                    activeBar={{ fill: BAR_ACTIVE_FILL }}
                     radius={[4, 4, 0, 0]}
                     isAnimationActive={false}
-                  />
+                  >
+                    <LabelList
+                      dataKey="count"
+                      position="top"
+                      fill="#fafafa"
+                      fontSize={11}
+                      formatter={(value: number) => (value > 0 ? String(value) : "")}
+                    />
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
