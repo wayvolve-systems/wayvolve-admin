@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -347,9 +347,40 @@ function LeadVolumeCard({ userId }: { userId: string }) {
 
   // Reduce X-axis tick density for wide daily ranges.
   const tickInterval = range === "daily_30" ? 3 : range === "daily_15" ? 1 : 0;
+  const isWeekly = range.startsWith("weekly_");
+  const isMonthly = range.startsWith("monthly_");
+
+  // Per-bucket horizontal space by range family.
+  const pxPerBucket = isWeekly
+    ? range === "weekly_4m" || range === "weekly_5m" || range === "weekly_6m"
+      ? 110
+      : 96
+    : isMonthly
+      ? 80
+      : range === "daily_30"
+        ? 40
+        : range === "daily_15"
+          ? 44
+          : 48;
 
   // Horizontal-scroll min width when there are many bars.
-  const minWidthPx = Math.max(320, buckets.length * (range.startsWith("monthly_") ? 80 : 44));
+  const minWidthPx = Math.max(320, buckets.length * pxPerBucket);
+
+  // For weekly ranges show every label horizontally; other ranges keep prior behaviour.
+  const xAxisInterval: number = isWeekly ? 0 : tickInterval;
+  const xAxisHeight = isWeekly ? 48 : 30;
+  const xAxisTickMargin = isWeekly ? 10 : 6;
+
+  // Scroll the internal container to the far right when the latest weekly buckets should be visible.
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const shouldPinRight = isWeekly && (range === "weekly_4m" || range === "weekly_5m" || range === "weekly_6m");
+  useEffect(() => {
+    if (!shouldPinRight) return;
+    const el = scrollRef.current;
+    if (!el) return;
+    // Non-animated jump to the far right after render.
+    el.scrollLeft = el.scrollWidth;
+  }, [shouldPinRight, range, buckets.length]);
 
   return (
     <SectionCard
@@ -414,22 +445,28 @@ function LeadVolumeCard({ userId }: { userId: string }) {
         />
       ) : (
         <div className="flex flex-col gap-3">
+          <style>{`.lead-volume-scroll{scrollbar-width:thin;scrollbar-color:#525252 transparent}.lead-volume-scroll::-webkit-scrollbar{height:6px}.lead-volume-scroll::-webkit-scrollbar-track{background:transparent}.lead-volume-scroll::-webkit-scrollbar-thumb{background:#525252;border-radius:9999px}.lead-volume-scroll::-webkit-scrollbar-thumb:hover{background:#737373}`}</style>
           <div
-            className="overflow-x-auto"
+
+            ref={scrollRef}
+            className="lead-volume-scroll overflow-x-auto pb-2"
             role="group"
             aria-label={`Lead volume: ${RANGE_LABELS[range]}`}
           >
-            <div style={{ minWidth: minWidthPx }} className="h-64">
+            <div style={{ minWidth: minWidthPx }} className={isWeekly ? "h-72" : "h-64"}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={buckets} margin={{ top: 24, right: 12, left: 0, bottom: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke={GRID_LINE} vertical={false} />
                   <XAxis
                     dataKey="label"
-                    interval={tickInterval}
+                    interval={xAxisInterval}
+                    height={xAxisHeight}
+                    tickMargin={xAxisTickMargin}
                     tick={{ fill: AXIS_TICK, fontSize: 11 }}
                     tickLine={{ stroke: AXIS_LINE }}
                     axisLine={{ stroke: AXIS_LINE }}
                   />
+
                   <YAxis
                     allowDecimals={false}
                     domain={[0, "auto"]}
