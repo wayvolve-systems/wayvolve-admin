@@ -203,6 +203,7 @@ function LeadDetailPage() {
                 queryClient.setQueryData(["lead", leadId], next);
                 queryClient.invalidateQueries({ queryKey: ["leads"] });
                 queryClient.invalidateQueries({ queryKey: ["lead-activity", leadId] });
+                queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
               }}
             />
             <div className="mt-6">
