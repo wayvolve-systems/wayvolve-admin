@@ -59,6 +59,17 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    label: "Content",
+    items: [
+      {
+        label: "Testimonials",
+        href: "/admin/testimonials",
+        icon: MessageSquareQuote,
+        permission: "content.view",
+      },
+    ],
+  },
+  {
     label: "Administration",
     items: [
       {
