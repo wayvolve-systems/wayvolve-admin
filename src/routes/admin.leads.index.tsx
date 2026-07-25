@@ -379,6 +379,10 @@ function ExportCsvButton({
         },
       }),
     onSuccess: (result) => {
+      if (result.status === "too_many") {
+        setErrorMsg(result.message);
+        return;
+      }
       setErrorMsg(null);
       try {
         const blob = new Blob(["\uFEFF" + result.csv], {
