@@ -1,12 +1,13 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { AppShell } from "@/components/admin/AppShell";
 import { Breadcrumbs, PageHeader, SectionCard } from "@/components/admin/primitives";
 import { TestimonialForm, type TestimonialFormValues } from "@/components/admin/TestimonialForm";
-import { RequireAuth } from "@/lib/auth";
+import { RequireAuth, useAuth } from "@/lib/auth";
 import { createTestimonial } from "@/lib/testimonials.functions";
+import { buildDraftKey, clearDraft } from "@/lib/session-form-draft";
 
 export const Route = createFileRoute("/admin/testimonials/new")({
   ssr: false,
