@@ -117,6 +117,7 @@ function TestimonialDetailPage() {
       }
       clearBanners();
       setNotice("Changes saved.");
+      clearDraft(draftKey);
       invalidate();
     },
     onError: () => setErrorMessage("Couldn't save. Please try again."),
