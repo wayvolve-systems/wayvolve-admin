@@ -163,12 +163,11 @@ export function LeadActivityTimeline({ leadId }: { leadId: string }) {
     staleTime: 15_000,
   });
 
-  // Persist each successfully-loaded page so Load more failures don't wipe them.
-  if (query.data && pages[currentOffset] !== query.data) {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    // (setState in render is safe here because the guard prevents loops)
-    setPages((prev) => ({ ...prev, [currentOffset]: query.data as LeadActivityPage }));
-  }
+  useEffect(() => {
+    if (query.data && pages[currentOffset] !== query.data) {
+      setPages((prev) => ({ ...prev, [currentOffset]: query.data as LeadActivityPage }));
+    }
+  }, [query.data, currentOffset, pages]);
 
   const items = useMemo(() => {
     const seen = new Set<string>();
