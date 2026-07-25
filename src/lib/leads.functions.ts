@@ -529,3 +529,186 @@ export const deleteLeadNote = createServerFn({ method: "POST" })
     if (!deleted) return { ok: false, reason: "not_updatable" };
     return { ok: true, leadId: deleted.lead_id };
   });
+
+// ---------------------------------------------------------------------------
+// Filtered CSV export
+// ---------------------------------------------------------------------------
+
+export const LEAD_EXPORT_MAX_ROWS = 10_000;
+const LEAD_EXPORT_BATCH_SIZE = 1_000;
+
+const EXPORT_COLUMNS = [
+  "name",
+  "email",
+  "phone_country_code",
+  "phone_number",
+  "business_name",
+  "website",
+  "industry",
+  "services",
+  "biggest_challenge",
+  "status",
+  "priority",
+  "assigned_to",
+  "source_page",
+  "created_at",
+].join(", ");
+
+type ExportRow = {
+  name: string;
+  email: string;
+  phone_country_code: string | null;
+  phone_number: string | null;
+  business_name: string;
+  website: string | null;
+  industry: string | null;
+  services: string[] | null;
+  biggest_challenge: string | null;
+  status: string;
+  priority: string;
+  assigned_to: string | null;
+  source_page: string | null;
+  created_at: string;
+};
+
+export type LeadExportResult = {
+  filename: string;
+  csv: string;
+  rowCount: number;
+  truncated: boolean;
+};
+
+function csvEscapeCell(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  let s = typeof value === "string" ? value : String(value);
+  // Formula injection defense: if, after leading whitespace, the value starts
+  // with =, +, -, or @, prefix with a single quote so spreadsheets treat it
+  // as text rather than a formula.
+  const leading = s.match(/^\s*/)?.[0] ?? "";
+  const rest = s.slice(leading.length);
+  if (rest.length > 0 && /[=+\-@]/.test(rest[0]!)) {
+    s = `'${s}`;
+  }
+  if (/[",\r\n]/.test(s)) {
+    s = `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+
+function formatCreatedDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  // YYYY-MM-DD in UTC — stable, spreadsheet-friendly, no locale surprises.
+  return d.toISOString().slice(0, 10);
+}
+
+export const exportLeadsCsv = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: LeadListInput | undefined) => input ?? {})
+  .handler(async ({ data, context }): Promise<LeadExportResult> => {
+    const { supabase, userId } = context;
+    await authorizeCaller(supabase, userId, "leads.view");
+    const { search, status, priority } = sanitizeInput(data);
+
+    const all: ExportRow[] = [];
+    let offset = 0;
+    let truncated = false;
+
+    // Batched retrieval respects Supabase's default 1k row cap per request
+    // and puts an upper bound on memory. RLS applies to every batch.
+    while (offset < LEAD_EXPORT_MAX_ROWS) {
+      const remaining = LEAD_EXPORT_MAX_ROWS - offset;
+      const size = Math.min(LEAD_EXPORT_BATCH_SIZE, remaining);
+      let q = supabase
+        .from("leads")
+        .select(EXPORT_COLUMNS)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(offset, offset + size - 1);
+      if (status) q = q.eq("status", status);
+      if (priority) q = q.eq("priority", priority);
+      if (search) q = q.or(buildIlikeOrExpression(search, SEARCH_COLUMNS));
+
+      const { data: rows, error } = await q;
+      if (error) throw new Error("EXPORT_FAILED");
+      const batch = (rows ?? []) as unknown as ExportRow[];
+      all.push(...batch);
+      if (batch.length < size) break;
+      offset += size;
+      if (offset >= LEAD_EXPORT_MAX_ROWS && batch.length === size) {
+        truncated = true;
+      }
+    }
+
+    // Resolve assignee names via a single batched profile fetch (same pattern
+    // as the Leads list). Hidden profiles fall back to "Unavailable".
+    const assigneeIds = Array.from(
+      new Set(all.map((r) => r.assigned_to).filter((v): v is string => !!v)),
+    );
+    let nameById = new Map<string, string | null>();
+    if (assigneeIds.length > 0) {
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id, full_name, email")
+        .in("id", assigneeIds);
+      nameById = new Map(
+        (profiles ?? []).map((p) => [p.id, p.full_name ?? p.email ?? null]),
+      );
+    }
+
+    const header = [
+      "Name",
+      "Email",
+      "Phone",
+      "Business",
+      "Website",
+      "Industry",
+      "Selected Services",
+      "Biggest Challenge",
+      "Status",
+      "Priority",
+      "Assigned Employee",
+      "Source",
+      "Created Date",
+    ];
+
+    const lines: string[] = [header.map(csvEscapeCell).join(",")];
+    for (const r of all) {
+      const phone =
+        r.phone_country_code && r.phone_number
+          ? `${r.phone_country_code} ${r.phone_number}`
+          : (r.phone_number ?? "");
+      const assignee = r.assigned_to
+        ? (nameById.get(r.assigned_to) ?? "Unavailable")
+        : "";
+      const services = Array.isArray(r.services) ? r.services.join("; ") : "";
+      lines.push(
+        [
+          r.name,
+          r.email,
+          phone,
+          r.business_name,
+          r.website ?? "",
+          r.industry ?? "",
+          services,
+          r.biggest_challenge ?? "",
+          r.status,
+          r.priority,
+          assignee,
+          r.source_page ?? "",
+          formatCreatedDate(r.created_at),
+        ]
+          .map(csvEscapeCell)
+          .join(","),
+      );
+    }
+
+    const csv = lines.join("\r\n") + "\r\n";
+    const today = new Date().toISOString().slice(0, 10);
+    return {
+      filename: `wayvolve-leads-${today}.csv`,
+      csv,
+      rowCount: all.length,
+      truncated,
+    };
+  });
