@@ -873,6 +873,7 @@ function NoteItem({ note, onChanged }: { note: LeadNote; onChanged: () => void }
                 className="rounded-full"
                 onClick={() => {
                   setDraft(note.body);
+                  clearDraft(draftKey);
                   setEditing(false);
                 }}
                 disabled={updateMutation.isPending}
