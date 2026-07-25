@@ -16,8 +16,9 @@ import {
 } from "@/components/admin/primitives";
 import { TestimonialForm, type TestimonialFormValues } from "@/components/admin/TestimonialForm";
 import { Button } from "@/components/ui/button";
-import { RequireAuth } from "@/lib/auth";
+import { RequireAuth, useAuth } from "@/lib/auth";
 import { CanView } from "@/lib/permission-gate";
+import { buildDraftKey, clearDraft } from "@/lib/session-form-draft";
 import {
   deleteTestimonial,
   getTestimonialById,
