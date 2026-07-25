@@ -147,9 +147,12 @@ function LeadsPage() {
             />
           }
           actions={
-            <span className="text-xs text-muted-foreground" aria-live="polite">
-              {rangeLabel}
-            </span>
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-muted-foreground" aria-live="polite">
+                {rangeLabel}
+              </span>
+              <ExportCsvButton search={search} status={status} priority={priority} />
+            </div>
           }
         />
 
