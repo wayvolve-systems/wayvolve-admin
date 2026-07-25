@@ -35,6 +35,7 @@ export function TestimonialForm({
   errorMessage,
   slugConflict,
   canEditConsent = true,
+  draftKey = null,
 }: {
   initial?: TestimonialFormInitial;
   submitLabel: string;
@@ -44,18 +45,50 @@ export function TestimonialForm({
   errorMessage?: string | null;
   slugConflict?: boolean;
   canEditConsent?: boolean;
+  /** When provided, the form persists unfinished values to sessionStorage. */
+  draftKey?: string | null;
 }) {
-  const [clientName, setClientName] = useState(initial?.clientName ?? "");
-  const [clientRole, setClientRole] = useState(initial?.clientRole ?? "");
-  const [companyName, setCompanyName] = useState(initial?.companyName ?? "");
-  const [category, setCategory] = useState<string>(initial?.category ?? TESTIMONIAL_CATEGORIES[0]);
-  const [quote, setQuote] = useState(initial?.quote ?? "");
-  const [slug, setSlug] = useState(initial?.slug ?? "");
-  const [slugTouched, setSlugTouched] = useState(!!initial?.slug);
-  const [featured, setFeatured] = useState(!!initial?.featured);
-  const [displayOrder, setDisplayOrder] = useState<number>(initial?.displayOrder ?? 0);
-  const [consentConfirmed, setConsentConfirmed] = useState(!!initial?.consentConfirmed);
-  const [internalNotes, setInternalNotes] = useState(initial?.internalNotes ?? "");
+  // Read once on mount so the initial values reflect any previous draft.
+  const initialDraft = useMemo<TestimonialDraft | null>(
+    () => (draftKey ? readDraft<TestimonialDraft>(draftKey, TESTIMONIAL_DRAFT_VERSION) : null),
+    // draftKey is stable for the lifetime of one mount; reading once is intentional.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  const [restored, setRestored] = useState<boolean>(!!initialDraft);
+  const [savedFlash, setSavedFlash] = useState<boolean>(false);
+
+  const pick = <K extends keyof TestimonialFormValues>(
+    key: K,
+    fallback: TestimonialFormValues[K],
+  ): TestimonialFormValues[K] =>
+    initialDraft && key in initialDraft ? (initialDraft[key] as TestimonialFormValues[K]) : fallback;
+
+  const [clientName, setClientName] = useState<string>(pick("clientName", initial?.clientName ?? ""));
+  const [clientRole, setClientRole] = useState<string>(
+    pick("clientRole", initial?.clientRole ?? "") ?? "",
+  );
+  const [companyName, setCompanyName] = useState<string>(
+    pick("companyName", initial?.companyName ?? "") ?? "",
+  );
+  const [category, setCategory] = useState<string>(
+    pick("category", initial?.category ?? TESTIMONIAL_CATEGORIES[0]),
+  );
+  const [quote, setQuote] = useState<string>(pick("quote", initial?.quote ?? ""));
+  const [slug, setSlug] = useState<string>(pick("slug", initial?.slug ?? ""));
+  const [slugTouched, setSlugTouched] = useState<boolean>(
+    initialDraft?.slugTouched ?? !!initial?.slug,
+  );
+  const [featured, setFeatured] = useState<boolean>(pick("featured", !!initial?.featured));
+  const [displayOrder, setDisplayOrder] = useState<number>(
+    pick("displayOrder", initial?.displayOrder ?? 0),
+  );
+  const [consentConfirmed, setConsentConfirmed] = useState<boolean>(
+    pick("consentConfirmed", !!initial?.consentConfirmed),
+  );
+  const [internalNotes, setInternalNotes] = useState<string>(
+    pick("internalNotes", initial?.internalNotes ?? "") ?? "",
+  );
   const [clientErr, setClientErr] = useState<Record<string, string>>({});
 
   // Auto-suggest slug from client + company while user hasn't touched slug.
