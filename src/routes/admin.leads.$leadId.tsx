@@ -789,16 +789,32 @@ function NoteItem({ note, onChanged }: { note: LeadNote; onChanged: () => void }
   const editable = canEditNote(role, currentUserId, note);
   const deletable = canDeleteNote(role);
 
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(note.body);
-  useEffect(() => setDraft(note.body), [note.body]);
+  const draftKey = useMemo(
+    () => (currentUserId ? buildDraftKey(["lead-note", note.id, "edit", currentUserId]) : null),
+    [currentUserId, note.id],
+  );
+  const savedDraft = useMemo<string | null>(
+    () => (draftKey ? (readDraft<{ body: string }>(draftKey)?.body ?? null) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  const [editing, setEditing] = useState<boolean>(savedDraft !== null && savedDraft !== note.body);
+  const [draft, setDraft] = useState(savedDraft ?? note.body);
+  useEffect(() => {
+    // If the server body changes and we have no local edits, sync.
+    if (!editing) setDraft(note.body);
+  }, [note.body, editing]);
   const { feedback, setFeedback } = useMutationFeedback();
+
+  useAutosaveDraft(draftKey, { body: draft }, { skip: !editing || draft === note.body });
 
   const updateMutation = useMutation<NoteMutationResult, Error, string>({
     mutationFn: (body) => updateLeadNote({ data: { noteId: note.id, body } }),
     onSuccess: (result) => {
       if (result.ok) {
         setEditing(false);
+        clearDraft(draftKey);
         onChanged();
         setFeedback({ tone: "success", message: "Note updated." });
       } else {
@@ -812,6 +828,7 @@ function NoteItem({ note, onChanged }: { note: LeadNote; onChanged: () => void }
     mutationFn: () => deleteLeadNote({ data: { noteId: note.id } }),
     onSuccess: (result) => {
       if (result.ok) {
+        clearDraft(draftKey);
         onChanged();
       } else {
         setFeedback({ tone: "error", message: UPDATE_UNAVAILABLE_MESSAGE });
@@ -819,6 +836,7 @@ function NoteItem({ note, onChanged }: { note: LeadNote; onChanged: () => void }
     },
     onError: () => setFeedback({ tone: "error", message: GENERIC_ERROR_MESSAGE }),
   });
+
 
   const trimmed = draft.trim();
   const dirty = trimmed !== note.body;
