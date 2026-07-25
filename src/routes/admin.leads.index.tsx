@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Inbox, RefreshCw, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Inbox, RefreshCw, Users } from "lucide-react";
 
 import { AppShell } from "@/components/admin/AppShell";
 import {
@@ -19,9 +19,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { RequireAuth } from "@/lib/auth";
 import {
+  exportLeadsCsv,
   LEAD_PRIORITIES,
   LEAD_STATUSES,
   listLeads,
+  type LeadExportResult,
   type LeadListResult,
 } from "@/lib/leads.functions";
 
@@ -145,9 +147,12 @@ function LeadsPage() {
             />
           }
           actions={
-            <span className="text-xs text-muted-foreground" aria-live="polite">
-              {rangeLabel}
-            </span>
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-muted-foreground" aria-live="polite">
+                {rangeLabel}
+              </span>
+              <ExportCsvButton search={search} status={status} priority={priority} />
+            </div>
           }
         />
 
@@ -351,5 +356,80 @@ function LeadsPage() {
         </p>
       </div>
     </AppShell>
+  );
+}
+
+function ExportCsvButton({
+  search,
+  status,
+  priority,
+}: {
+  search: string;
+  status: string;
+  priority: string;
+}) {
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const mutation = useMutation<LeadExportResult>({
+    mutationFn: () =>
+      exportLeadsCsv({
+        data: {
+          search: search || undefined,
+          status: status || null,
+          priority: priority || null,
+        },
+      }),
+    onSuccess: (result) => {
+      setErrorMsg(null);
+      try {
+        const blob = new Blob(["\uFEFF" + result.csv], {
+          type: "text/csv;charset=utf-8;",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = result.filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      } catch {
+        setErrorMsg("Couldn't save the CSV file. Please try again.");
+      }
+    },
+    onError: () => {
+      setErrorMsg("Export failed. Please try again in a moment.");
+    },
+  });
+
+  const isLoading = mutation.isPending;
+
+  return (
+    <div className="flex items-center gap-2">
+      {errorMsg ? (
+        <span role="alert" className="text-xs text-destructive">
+          {errorMsg}
+        </span>
+      ) : null}
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="rounded-full"
+        onClick={() => {
+          if (isLoading) return;
+          setErrorMsg(null);
+          mutation.mutate();
+        }}
+        disabled={isLoading}
+        aria-busy={isLoading}
+      >
+        {isLoading ? (
+          <RefreshCw className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+        ) : (
+          <Download className="mr-2 h-4 w-4" aria-hidden />
+        )}
+        {isLoading ? "Preparing…" : "Export CSV"}
+      </Button>
+    </div>
   );
 }
