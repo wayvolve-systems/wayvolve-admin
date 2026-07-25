@@ -49,6 +49,7 @@ import {
   type TaskMutationResult,
 } from "@/lib/lead-tasks.functions";
 import { LeadActivityTimeline } from "@/components/admin/LeadActivityTimeline";
+import { buildDraftKey, clearDraft, readDraft, useAutosaveDraft } from "@/lib/session-form-draft";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NOT_FOUND_MESSAGE = "Lead not found or you do not have access.";
