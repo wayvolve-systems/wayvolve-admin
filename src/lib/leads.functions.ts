@@ -537,7 +537,6 @@ export const deleteLeadNote = createServerFn({ method: "POST" })
 // ---------------------------------------------------------------------------
 
 export const LEAD_EXPORT_MAX_ROWS = 10_000;
-export const LEAD_EXPORT_MAX_ROWS = 10_000;
 const LEAD_EXPORT_BATCH_SIZE = 1_000;
 
 const EXPORT_COLUMN_LIST = [
