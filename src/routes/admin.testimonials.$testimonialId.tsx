@@ -72,6 +72,12 @@ function TestimonialDetailPage() {
   const { testimonialId } = Route.useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { me } = useAuth();
+  const userId = me?.userId ?? null;
+  const draftKey = useMemo(
+    () => (userId ? buildDraftKey(["testimonial", "edit", userId, testimonialId]) : null),
+    [userId, testimonialId],
+  );
 
   const [slugConflict, setSlugConflict] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
