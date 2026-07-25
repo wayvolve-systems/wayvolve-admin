@@ -973,6 +973,7 @@ function LeadTasksSection({ leadId }: { leadId: string }) {
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["lead-tasks", leadId] });
     queryClient.invalidateQueries({ queryKey: ["lead-activity", leadId] });
+    queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
   };
 
   const tasks = sortTasks(tasksQuery.data ?? []);
