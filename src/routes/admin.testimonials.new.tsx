@@ -29,6 +29,12 @@ export const Route = createFileRoute("/admin/testimonials/new")({
 function NewTestimonialPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { me } = useAuth();
+  const userId = me?.userId ?? null;
+  const draftKey = useMemo(
+    () => (userId ? buildDraftKey(["testimonial", "create", userId]) : null),
+    [userId],
+  );
   const [slugConflict, setSlugConflict] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -46,6 +52,7 @@ function NewTestimonialPage() {
       }
       setSlugConflict(false);
       setErrorMessage(null);
+      clearDraft(draftKey);
       queryClient.invalidateQueries({ queryKey: ["testimonials"] });
       navigate({
         to: "/admin/testimonials/$testimonialId",
@@ -79,6 +86,7 @@ function NewTestimonialPage() {
             submitting={mutation.isPending}
             errorMessage={errorMessage}
             slugConflict={slugConflict}
+            draftKey={draftKey}
             onCancel={() => navigate({ to: "/admin/testimonials" })}
             onSubmit={(values) => {
               setSlugConflict(false);
