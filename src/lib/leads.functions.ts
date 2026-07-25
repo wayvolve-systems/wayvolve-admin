@@ -537,9 +537,10 @@ export const deleteLeadNote = createServerFn({ method: "POST" })
 // ---------------------------------------------------------------------------
 
 export const LEAD_EXPORT_MAX_ROWS = 10_000;
+export const LEAD_EXPORT_MAX_ROWS = 10_000;
 const LEAD_EXPORT_BATCH_SIZE = 1_000;
 
-const EXPORT_COLUMNS = [
+const EXPORT_COLUMN_LIST = [
   "name",
   "email",
   "phone_country_code",
@@ -554,41 +555,38 @@ const EXPORT_COLUMNS = [
   "assigned_to",
   "source_page",
   "created_at",
-].join(", ");
+] as const;
+const EXPORT_COLUMNS = EXPORT_COLUMN_LIST.join(", ");
 
-type ExportRow = {
-  name: string;
-  email: string;
-  phone_country_code: string | null;
-  phone_number: string | null;
-  business_name: string;
-  website: string | null;
-  industry: string | null;
-  services: string[] | null;
-  biggest_challenge: string | null;
-  status: string;
-  priority: string;
-  assigned_to: string | null;
-  source_page: string | null;
-  created_at: string;
-};
+type LeadRow = Database["public"]["Tables"]["leads"]["Row"];
+type ExportRow = Pick<LeadRow, (typeof EXPORT_COLUMN_LIST)[number]>;
 
-export type LeadExportResult = {
-  filename: string;
-  csv: string;
-  rowCount: number;
-  truncated: boolean;
-};
+export const LEAD_EXPORT_TOO_MANY_MESSAGE =
+  "More than 10,000 leads match. Narrow your search or filters and try again.";
+
+export type LeadExportResult =
+  | {
+      status: "ok";
+      filename: string;
+      csv: string;
+      rowCount: number;
+    }
+  | {
+      status: "too_many";
+      limit: number;
+      message: string;
+    };
 
 function csvEscapeCell(value: unknown): string {
   if (value === null || value === undefined) return "";
   let s = typeof value === "string" ? value : String(value);
-  // Formula injection defense: if, after leading whitespace, the value starts
-  // with =, +, -, or @, prefix with a single quote so spreadsheets treat it
-  // as text rather than a formula.
-  const leading = s.match(/^\s*/)?.[0] ?? "";
-  const rest = s.slice(leading.length);
-  if (rest.length > 0 && /[=+\-@]/.test(rest[0]!)) {
+  // Formula-injection defense — inspect the first non-whitespace character
+  // via a temporary trimmed copy, but keep the ORIGINAL leading whitespace
+  // in the exported cell. Prepending the apostrophe here (before quote /
+  // comma / newline escaping below) neutralizes formula interpretation in
+  // spreadsheet apps without silently mutating user data.
+  const probe = s.trimStart();
+  if (probe.length > 0 && /^[=+\-@]/.test(probe)) {
     s = `'${s}`;
   }
   if (/[",\r\n]/.test(s)) {
@@ -612,33 +610,58 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
     await authorizeCaller(supabase, userId, "leads.view");
     const { search, status, priority } = sanitizeInput(data);
 
+    const applyFilters = <T extends { eq: Function; or: Function }>(q: T): T => {
+      let out = q;
+      if (status) out = (out as any).eq("status", status);
+      if (priority) out = (out as any).eq("priority", priority);
+      if (search) out = (out as any).or(buildIlikeOrExpression(search, SEARCH_COLUMNS));
+      return out;
+    };
+
     const all: ExportRow[] = [];
     let offset = 0;
-    let truncated = false;
 
     // Batched retrieval respects Supabase's default 1k row cap per request
     // and puts an upper bound on memory. RLS applies to every batch.
+    // We fetch up to LEAD_EXPORT_MAX_ROWS (indices 0..MAX-1) and, only if
+    // the cap is fully hit, probe for a single additional row to
+    // distinguish "exactly MAX matching rows" from "more than MAX".
     while (offset < LEAD_EXPORT_MAX_ROWS) {
       const remaining = LEAD_EXPORT_MAX_ROWS - offset;
       const size = Math.min(LEAD_EXPORT_BATCH_SIZE, remaining);
-      let q = supabase
+      const base = supabase
         .from("leads")
         .select(EXPORT_COLUMNS)
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
-        .range(offset, offset + size - 1);
-      if (status) q = q.eq("status", status);
-      if (priority) q = q.eq("priority", priority);
-      if (search) q = q.or(buildIlikeOrExpression(search, SEARCH_COLUMNS));
+        .range(offset, offset + size - 1)
+        .returns<ExportRow[]>();
 
-      const { data: rows, error } = await q;
+      const { data: rows, error } = await applyFilters(base);
       if (error) throw new Error("EXPORT_FAILED");
-      const batch = (rows ?? []) as unknown as ExportRow[];
+      const batch = rows ?? [];
       all.push(...batch);
       if (batch.length < size) break;
       offset += size;
-      if (offset >= LEAD_EXPORT_MAX_ROWS && batch.length === size) {
-        truncated = true;
+    }
+
+    if (all.length >= LEAD_EXPORT_MAX_ROWS) {
+      // Probe for row 10,001 using identical filters, ordering and the
+      // same authenticated (RLS-scoped) client.
+      const probeBase = supabase
+        .from("leads")
+        .select("id")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(LEAD_EXPORT_MAX_ROWS, LEAD_EXPORT_MAX_ROWS);
+      const { data: probe, error: probeErr } = await applyFilters(probeBase);
+      if (probeErr) throw new Error("EXPORT_FAILED");
+      if ((probe ?? []).length > 0) {
+        return {
+          status: "too_many",
+          limit: LEAD_EXPORT_MAX_ROWS,
+          message: LEAD_EXPORT_TOO_MANY_MESSAGE,
+        };
       }
     }
 
@@ -653,9 +676,7 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
         .from("profiles")
         .select("id, full_name, email")
         .in("id", assigneeIds);
-      nameById = new Map(
-        (profiles ?? []).map((p) => [p.id, p.full_name ?? p.email ?? null]),
-      );
+      nameById = new Map((profiles ?? []).map((p) => [p.id, p.full_name ?? p.email ?? null]));
     }
 
     const header = [
@@ -680,9 +701,7 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
         r.phone_country_code && r.phone_number
           ? `${r.phone_country_code} ${r.phone_number}`
           : (r.phone_number ?? "");
-      const assignee = r.assigned_to
-        ? (nameById.get(r.assigned_to) ?? "Unavailable")
-        : "";
+      const assignee = r.assigned_to ? (nameById.get(r.assigned_to) ?? "Unavailable") : "";
       const services = Array.isArray(r.services) ? r.services.join("; ") : "";
       lines.push(
         [
@@ -708,9 +727,10 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
     const csv = lines.join("\r\n") + "\r\n";
     const today = new Date().toISOString().slice(0, 10);
     return {
+      status: "ok",
       filename: `wayvolve-leads-${today}.csv`,
       csv,
       rowCount: all.length,
-      truncated,
     };
   });
+
