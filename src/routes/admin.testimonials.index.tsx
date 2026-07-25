@@ -1,0 +1,343 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, MessageSquareQuote, Plus, RefreshCw, Star } from "lucide-react";
+
+import { AppShell } from "@/components/admin/AppShell";
+import {
+  Breadcrumbs,
+  DataTableShell,
+  EmptyState,
+  ErrorState,
+  FilterBar,
+  PageHeader,
+  SectionCard,
+  SkeletonRows,
+  StatusBadge,
+  type StatusTone,
+} from "@/components/admin/primitives";
+import { Button } from "@/components/ui/button";
+import { RequireAuth } from "@/lib/auth";
+import { CanView } from "@/lib/permission-gate";
+import {
+  listTestimonials,
+  TESTIMONIAL_CATEGORIES,
+  TESTIMONIAL_STATUSES,
+  type TestimonialListResult,
+} from "@/lib/testimonials.functions";
+
+export const Route = createFileRoute("/admin/testimonials/")({
+  ssr: false,
+  head: () => ({
+    meta: [
+      { title: "Testimonials · Wayvolve Admin" },
+      { name: "description", content: "Manage client testimonials." },
+      { property: "og:title", content: "Testimonials · Wayvolve Admin" },
+      { property: "og:description", content: "Manage client testimonials." },
+    ],
+  }),
+  component: () => (
+    <RequireAuth permission="content.view">
+      <TestimonialsListPage />
+    </RequireAuth>
+  ),
+});
+
+const PAGE_SIZE = 20;
+
+function statusTone(status: string): StatusTone {
+  switch (status) {
+    case "Published":
+      return "success";
+    case "Draft":
+      return "warning";
+    case "Unpublished":
+      return "neutral";
+    default:
+      return "neutral";
+  }
+}
+
+function formatDate(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  try {
+    return new Date(iso).toLocaleDateString(undefined, {
+      year: "numeric",
+      month: "short",
+      day: "2-digit",
+    });
+  } catch {
+    return iso ?? "—";
+  }
+}
+
+function TestimonialsListPage() {
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<string>("");
+  const [category, setCategory] = useState<string>("");
+  const [page, setPage] = useState(1);
+
+  const query = useQuery<TestimonialListResult>({
+    queryKey: ["testimonials", { search, status, category, page }],
+    queryFn: () =>
+      listTestimonials({
+        data: {
+          page,
+          pageSize: PAGE_SIZE,
+          search: search || undefined,
+          status: status || null,
+          category: category || null,
+        },
+      }),
+    placeholderData: keepPreviousData,
+    staleTime: 15_000,
+  });
+
+  const rows = query.data?.rows ?? [];
+  const total = query.data?.total ?? null;
+  const from = rows.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const to = rows.length === 0 ? 0 : from + rows.length - 1;
+  const hasNext = total != null ? to < total : rows.length === PAGE_SIZE;
+  const hasPrev = page > 1;
+
+  const rangeLabel = useMemo(() => {
+    if (rows.length === 0) return "0 testimonials";
+    if (total != null) return `${from}–${to} of ${total}`;
+    return `${from}–${to}`;
+  }, [rows.length, from, to, total]);
+
+  const onFilterChange = (fn: () => void) => {
+    setPage(1);
+    fn();
+  };
+
+  return (
+    <AppShell>
+      <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
+        <PageHeader
+          eyebrow="Content"
+          title="Testimonials"
+          description="Client testimonials visible to your role."
+          breadcrumbs={
+            <Breadcrumbs
+              items={[{ label: "Home", href: "/" }, { label: "Content" }, { label: "Testimonials" }]}
+            />
+          }
+          actions={
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-muted-foreground" aria-live="polite">
+                {rangeLabel}
+              </span>
+              <CanView permission="content.create">
+                <Link
+                  to="/admin/testimonials/new"
+                  className="inline-flex h-9 items-center rounded-full bg-primary px-4 text-xs font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Plus className="mr-1.5 h-4 w-4" aria-hidden />
+                  New testimonial
+                </Link>
+              </CanView>
+            </div>
+          }
+        />
+
+        <SectionCard
+          title="All testimonials"
+          description="Filtering, search and pagination run server-side under Supabase RLS."
+        >
+          <FilterBar className="mb-4">
+            <input
+              type="search"
+              aria-label="Search testimonials"
+              placeholder="Search client, company, quote, slug…"
+              value={search}
+              maxLength={100}
+              onChange={(e) => onFilterChange(() => setSearch(e.target.value.slice(0, 100)))}
+              className="h-10 min-w-0 flex-1 rounded-full border border-border bg-surface px-4 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:max-w-md"
+            />
+            <select
+              aria-label="Filter by status"
+              value={status}
+              onChange={(e) => onFilterChange(() => setStatus(e.target.value))}
+              className="h-10 rounded-full border border-border bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <option value="">All statuses</option>
+              {TESTIMONIAL_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Filter by category"
+              value={category}
+              onChange={(e) => onFilterChange(() => setCategory(e.target.value))}
+              className="h-10 rounded-full border border-border bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <option value="">All categories</option>
+              {TESTIMONIAL_CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </FilterBar>
+
+          {query.isError ? (
+            <ErrorState
+              title="Couldn't load testimonials"
+              description="Please try again in a moment."
+              action={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => query.refetch()}
+                  className="rounded-full"
+                >
+                  <RefreshCw className="mr-2 h-4 w-4" aria-hidden />
+                  Retry
+                </Button>
+              }
+            />
+          ) : query.isPending ? (
+            <SkeletonRows rows={6} />
+          ) : rows.length === 0 ? (
+            <EmptyState
+              icon={MessageSquareQuote}
+              title="No testimonials match"
+              description="Try clearing filters or adjust your search."
+            />
+          ) : (
+            <div className="hidden md:block">
+              <DataTableShell
+                caption="Testimonials"
+                columns={[
+                  "Client",
+                  "Company",
+                  "Category",
+                  "Status",
+                  "Featured",
+                  "Order",
+                  "Published",
+                  "Updated",
+                  "",
+                ]}
+              >
+                {rows.map((r) => (
+                  <tr key={r.id} className="border-b border-border last:border-b-0">
+                    <td className="px-4 py-3 text-sm text-foreground">
+                      <Link
+                        to="/admin/testimonials/$testimonialId"
+                        params={{ testimonialId: r.id }}
+                        className="font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                      >
+                        {r.client_name}
+                      </Link>
+                      {r.client_role ? (
+                        <div className="text-xs text-muted-foreground">{r.client_role}</div>
+                      ) : null}
+                    </td>
+                    <td className="px-4 py-3 text-sm text-muted-foreground">
+                      {r.company_name ?? "—"}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground">{r.category}</td>
+                    <td className="px-4 py-3">
+                      <StatusBadge tone={statusTone(r.status)}>{r.status}</StatusBadge>
+                    </td>
+                    <td className="px-4 py-3 text-xs">
+                      {r.featured ? (
+                        <span className="inline-flex items-center gap-1 text-warning">
+                          <Star className="h-3.5 w-3.5" aria-hidden />
+                          Yes
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">No</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground">{r.display_order}</td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground">
+                      {formatDate(r.published_at)}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground">
+                      {formatDate(r.updated_at)}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <Link
+                        to="/admin/testimonials/$testimonialId"
+                        params={{ testimonialId: r.id }}
+                        className="inline-flex h-8 items-center rounded-full border border-border bg-surface-2 px-3 text-xs font-medium text-foreground hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        Open
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </DataTableShell>
+            </div>
+          )}
+
+          {rows.length > 0 && (
+            <ul className="flex flex-col gap-3 md:hidden">
+              {rows.map((r) => (
+                <li key={r.id}>
+                  <Link
+                    to="/admin/testimonials/$testimonialId"
+                    params={{ testimonialId: r.id }}
+                    className="block rounded-2xl border border-border bg-surface p-4 text-sm hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="truncate font-medium text-foreground">{r.client_name}</div>
+                        <div className="truncate text-xs text-muted-foreground">
+                          {r.company_name ?? "—"}
+                        </div>
+                      </div>
+                      <StatusBadge tone={statusTone(r.status)}>{r.status}</StatusBadge>
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
+                      <span>{r.category}</span>
+                      <span>·</span>
+                      <span>Order {r.display_order}</span>
+                      {r.featured ? (
+                        <>
+                          <span>·</span>
+                          <span className="text-warning">Featured</span>
+                        </>
+                      ) : null}
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <span className="text-xs text-muted-foreground">{rangeLabel}</span>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-full"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={!hasPrev || query.isFetching}
+              >
+                <ChevronLeft className="mr-1 h-4 w-4" aria-hidden />
+                Previous
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-full"
+                onClick={() => setPage((p) => p + 1)}
+                disabled={!hasNext || query.isFetching}
+              >
+                Next
+                <ChevronRight className="ml-1 h-4 w-4" aria-hidden />
+              </Button>
+            </div>
+          </div>
+        </SectionCard>
+      </div>
+    </AppShell>
+  );
+}

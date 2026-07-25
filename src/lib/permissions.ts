@@ -16,6 +16,7 @@ export const PERMISSIONS = [
   "content.view",
   "content.create",
   "content.update",
+  "content.publish",
   "content.delete",
   "automation.view",
   "settings.view",
@@ -37,6 +38,7 @@ const ADMINISTRATOR_PERMISSIONS: readonly Permission[] = [
   "content.view",
   "content.create",
   "content.update",
+  "content.publish",
   "content.delete",
   "automation.view",
   "settings.view",
@@ -53,6 +55,7 @@ const CONTENT_EDITOR_PERMISSIONS: readonly Permission[] = [
 ];
 
 const VIEWER_PERMISSIONS: readonly Permission[] = ["dashboard.view", "content.view"];
+
 
 export const ROLE_PERMISSIONS: Record<RecognizedRole, readonly Permission[]> = {
   owner: OWNER_PERMISSIONS,

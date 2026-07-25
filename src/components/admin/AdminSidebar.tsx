@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { LayoutDashboard, LogOut, Users, Workflow } from "lucide-react";
+import { LayoutDashboard, LogOut, MessageSquareQuote, Users, Workflow } from "lucide-react";
 import type { ComponentType, SVGProps } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -55,6 +55,17 @@ export const NAV_GROUPS: NavGroup[] = [
         href: "/admin/leads",
         icon: Users,
         permission: "leads.view",
+      },
+    ],
+  },
+  {
+    label: "Content",
+    items: [
+      {
+        label: "Testimonials",
+        href: "/admin/testimonials",
+        icon: MessageSquareQuote,
+        permission: "content.view",
       },
     ],
   },
