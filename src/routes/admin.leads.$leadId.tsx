@@ -1354,6 +1354,7 @@ function TaskItem({
     mutationFn: () => deleteLeadTask({ data: { taskId: task.id } }),
     onSuccess: (result) => {
       if (result.ok) {
+        clearDraft(draftKey);
         onChanged();
       } else {
         setFeedback({ tone: "error", message: UPDATE_UNAVAILABLE_MESSAGE });
