@@ -712,14 +712,28 @@ function LeadNotesSection({ leadId }: { leadId: string }) {
 }
 
 function NoteComposer({ leadId, onCreated }: { leadId: string; onCreated: () => void }) {
-  const [body, setBody] = useState("");
+  const { me } = useAuth();
+  const userId = me?.userId ?? null;
+  const draftKey = useMemo(
+    () => (userId ? buildDraftKey(["lead", leadId, "note", "new", userId]) : null),
+    [userId, leadId],
+  );
+  const initialBody = useMemo<string>(
+    () => (draftKey ? (readDraft<{ body: string }>(draftKey)?.body ?? "") : ""),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  const [body, setBody] = useState(initialBody);
   const { feedback, setFeedback } = useMutationFeedback();
+
+  useAutosaveDraft(draftKey, { body }, { skip: body.trim().length === 0 });
 
   const mutation = useMutation<NoteMutationResult, Error, string>({
     mutationFn: (b) => createLeadNote({ data: { leadId, body: b } }),
     onSuccess: (result) => {
       if (result.ok) {
         setBody("");
+        clearDraft(draftKey);
         onCreated();
         setFeedback({ tone: "success", message: "Note added." });
       } else {
@@ -732,6 +746,7 @@ function NoteComposer({ leadId, onCreated }: { leadId: string; onCreated: () => 
   const trimmed = body.trim();
   const disabled =
     trimmed.length < 1 || trimmed.length > LEAD_NOTE_MAX_LENGTH || mutation.isPending;
+
 
   return (
     <div className="grid gap-2">
