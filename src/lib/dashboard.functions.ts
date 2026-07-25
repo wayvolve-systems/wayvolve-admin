@@ -32,7 +32,20 @@ function addMonths(y: number, m: number, delta: number) {
   return { y: Math.floor(total / 12), m: ((total % 12) + 12) % 12 };
 }
 
-const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTH_SHORT = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 function pad2(n: number) {
   return n < 10 ? `0${n}` : `${n}`;
 }
@@ -237,14 +250,7 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
 
     const nowIso = new Date().toISOString();
 
-    const [
-      totalRes,
-      newRes,
-      meetingRes,
-      overdueRes,
-      recentRes,
-      pendingRes,
-    ] = await Promise.all([
+    const [totalRes, newRes, meetingRes, overdueRes, recentRes, pendingRes] = await Promise.all([
       supabase.from("leads").select("id", { count: "exact", head: true }),
       supabase.from("leads").select("id", { count: "exact", head: true }).eq("status", "New"),
       supabase
@@ -308,10 +314,7 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
     let leadNameById = new Map<string, string>();
     if (pickedTasks.length > 0) {
       const leadIds = Array.from(new Set(pickedTasks.map((t) => t.lead_id)));
-      const { data: leadRows } = await supabase
-        .from("leads")
-        .select("id, name")
-        .in("id", leadIds);
+      const { data: leadRows } = await supabase.from("leads").select("id, name").in("id", leadIds);
       leadNameById = new Map(
         (leadRows ?? []).map((r) => [r.id as string, (r.name as string) ?? ""]),
       );

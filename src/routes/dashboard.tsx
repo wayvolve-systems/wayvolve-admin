@@ -1,15 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AlertTriangle, ArrowRight, CalendarClock, Inbox, RefreshCw } from "lucide-react";
 
 import { AppShell } from "@/components/admin/AppShell";
@@ -238,15 +230,7 @@ function DashboardBody({
 }
 
 /* -------------------------------- metrics -------------------------------- */
-function MetricCard({
-  label,
-  value,
-  hint,
-}: {
-  label: string;
-  value: number;
-  hint?: string;
-}) {
+function MetricCard({ label, value, hint }: { label: string; value: number; hint?: string }) {
   return (
     <div className="rounded-2xl border border-border bg-surface p-5">
       <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -309,14 +293,12 @@ function LeadVolumeCard({ userId }: { userId: string }) {
     placeholderData: keepPreviousData,
   });
 
-  const buckets =
-    query.data && query.data.permitted ? query.data.buckets : [];
+  const buckets = query.data && query.data.permitted ? query.data.buckets : [];
   const total = useMemo(() => buckets.reduce((s, b) => s + b.count, 0), [buckets]);
   const isPermissionDenied = query.data && query.data.permitted === false;
 
   // Reduce X-axis tick density for wide daily ranges.
-  const tickInterval =
-    range === "daily_30" ? 3 : range === "daily_15" ? 1 : 0;
+  const tickInterval = range === "daily_30" ? 3 : range === "daily_15" ? 1 : 0;
 
   // Horizontal-scroll min width when there are many bars.
   const minWidthPx = Math.max(320, buckets.length * (range.startsWith("monthly_") ? 80 : 44));
@@ -376,12 +358,7 @@ function LeadVolumeCard({ userId }: { userId: string }) {
           title="Couldn't load chart"
           description="Please retry."
           action={
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => query.refetch()}
-              className="gap-1.5"
-            >
+            <Button variant="outline" size="sm" onClick={() => query.refetch()} className="gap-1.5">
               <RefreshCw className="h-3.5 w-3.5" aria-hidden />
               Retry
             </Button>
@@ -396,10 +373,7 @@ function LeadVolumeCard({ userId }: { userId: string }) {
           >
             <div style={{ minWidth: minWidthPx }} className="h-64">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={buckets}
-                  margin={{ top: 12, right: 12, left: 0, bottom: 8 }}
-                >
+                <BarChart data={buckets} margin={{ top: 12, right: 12, left: 0, bottom: 8 }}>
                   <CartesianGrid
                     strokeDasharray="3 3"
                     stroke="hsl(var(--border))"
@@ -547,9 +521,7 @@ function PendingTasksCard({
                   className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 hover:bg-surface-2/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-medium text-foreground">
-                      {task.title}
-                    </div>
+                    <div className="truncate text-sm font-medium text-foreground">{task.title}</div>
                     <div className="mt-0.5 truncate text-xs text-muted-foreground">
                       {task.lead_name ?? "Unavailable lead"}
                       <span className="mx-1.5" aria-hidden>
