@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import {
   QUOTE_MAX_LENGTH,
   QUOTE_MIN_LENGTH,
@@ -9,12 +10,21 @@ import {
   normalizeSlug,
   type TestimonialWriteInput,
 } from "@/lib/testimonials.functions";
+import {
+  clearDraft,
+  readDraft,
+  useAutosaveDraft,
+} from "@/lib/session-form-draft";
 
 export type TestimonialFormValues = TestimonialWriteInput;
 
 export type TestimonialFormInitial = Partial<TestimonialFormValues> & {
   isPublished?: boolean;
 };
+
+const TESTIMONIAL_DRAFT_VERSION = 1;
+
+type TestimonialDraft = TestimonialFormValues & { slugTouched: boolean };
 
 export function TestimonialForm({
   initial,
@@ -25,6 +35,7 @@ export function TestimonialForm({
   errorMessage,
   slugConflict,
   canEditConsent = true,
+  draftKey = null,
 }: {
   initial?: TestimonialFormInitial;
   submitLabel: string;
@@ -34,18 +45,50 @@ export function TestimonialForm({
   errorMessage?: string | null;
   slugConflict?: boolean;
   canEditConsent?: boolean;
+  /** When provided, the form persists unfinished values to sessionStorage. */
+  draftKey?: string | null;
 }) {
-  const [clientName, setClientName] = useState(initial?.clientName ?? "");
-  const [clientRole, setClientRole] = useState(initial?.clientRole ?? "");
-  const [companyName, setCompanyName] = useState(initial?.companyName ?? "");
-  const [category, setCategory] = useState<string>(initial?.category ?? TESTIMONIAL_CATEGORIES[0]);
-  const [quote, setQuote] = useState(initial?.quote ?? "");
-  const [slug, setSlug] = useState(initial?.slug ?? "");
-  const [slugTouched, setSlugTouched] = useState(!!initial?.slug);
-  const [featured, setFeatured] = useState(!!initial?.featured);
-  const [displayOrder, setDisplayOrder] = useState<number>(initial?.displayOrder ?? 0);
-  const [consentConfirmed, setConsentConfirmed] = useState(!!initial?.consentConfirmed);
-  const [internalNotes, setInternalNotes] = useState(initial?.internalNotes ?? "");
+  // Read once on mount so the initial values reflect any previous draft.
+  const initialDraft = useMemo<TestimonialDraft | null>(
+    () => (draftKey ? readDraft<TestimonialDraft>(draftKey, TESTIMONIAL_DRAFT_VERSION) : null),
+    // draftKey is stable for the lifetime of one mount; reading once is intentional.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  const [restored, setRestored] = useState<boolean>(!!initialDraft);
+  const [savedFlash, setSavedFlash] = useState<boolean>(false);
+
+  const pick = <K extends keyof TestimonialFormValues>(
+    key: K,
+    fallback: TestimonialFormValues[K],
+  ): TestimonialFormValues[K] =>
+    initialDraft && key in initialDraft ? (initialDraft[key] as TestimonialFormValues[K]) : fallback;
+
+  const [clientName, setClientName] = useState<string>(pick("clientName", initial?.clientName ?? ""));
+  const [clientRole, setClientRole] = useState<string>(
+    pick("clientRole", initial?.clientRole ?? "") ?? "",
+  );
+  const [companyName, setCompanyName] = useState<string>(
+    pick("companyName", initial?.companyName ?? "") ?? "",
+  );
+  const [category, setCategory] = useState<string>(
+    pick("category", initial?.category ?? TESTIMONIAL_CATEGORIES[0]),
+  );
+  const [quote, setQuote] = useState<string>(pick("quote", initial?.quote ?? ""));
+  const [slug, setSlug] = useState<string>(pick("slug", initial?.slug ?? ""));
+  const [slugTouched, setSlugTouched] = useState<boolean>(
+    initialDraft?.slugTouched ?? !!initial?.slug,
+  );
+  const [featured, setFeatured] = useState<boolean>(pick("featured", !!initial?.featured));
+  const [displayOrder, setDisplayOrder] = useState<number>(
+    pick("displayOrder", initial?.displayOrder ?? 0),
+  );
+  const [consentConfirmed, setConsentConfirmed] = useState<boolean>(
+    pick("consentConfirmed", !!initial?.consentConfirmed),
+  );
+  const [internalNotes, setInternalNotes] = useState<string>(
+    pick("internalNotes", initial?.internalNotes ?? "") ?? "",
+  );
   const [clientErr, setClientErr] = useState<Record<string, string>>({});
 
   // Auto-suggest slug from client + company while user hasn't touched slug.
@@ -59,6 +102,95 @@ export function TestimonialForm({
   const quoteOk = quoteTrimmedLen >= QUOTE_MIN_LENGTH && quoteTrimmedLen <= QUOTE_MAX_LENGTH;
   const slugNormalized = useMemo(() => normalizeSlug(slug), [slug]);
   const slugOk = slugNormalized.length > 0;
+
+  // Persist unfinished values so route/tab navigation never loses them.
+  const draftValues: TestimonialDraft = useMemo(
+    () => ({
+      clientName,
+      clientRole: clientRole || null,
+      companyName: companyName || null,
+      category,
+      quote,
+      slug,
+      featured,
+      displayOrder,
+      consentConfirmed,
+      internalNotes: internalNotes || null,
+      slugTouched,
+    }),
+    [
+      clientName,
+      clientRole,
+      companyName,
+      category,
+      quote,
+      slug,
+      featured,
+      displayOrder,
+      consentConfirmed,
+      internalNotes,
+      slugTouched,
+    ],
+  );
+
+  // Only start autosaving once the user actually edits something so the
+  // initial mount doesn't overwrite an existing draft with fresh initial values.
+  const isDirty = useMemo(() => {
+    if (!initial) return draftValues.clientName.trim().length > 0 || draftValues.quote.trim().length > 0 || draftValues.slug.length > 0;
+    return (
+      (initial.clientName ?? "") !== clientName ||
+      (initial.clientRole ?? "") !== clientRole ||
+      (initial.companyName ?? "") !== companyName ||
+      (initial.category ?? TESTIMONIAL_CATEGORIES[0]) !== category ||
+      (initial.quote ?? "") !== quote ||
+      (initial.slug ?? "") !== slug ||
+      !!initial.featured !== featured ||
+      (initial.displayOrder ?? 0) !== displayOrder ||
+      !!initial.consentConfirmed !== consentConfirmed ||
+      (initial.internalNotes ?? "") !== internalNotes
+    );
+  }, [
+    initial,
+    clientName,
+    clientRole,
+    companyName,
+    category,
+    quote,
+    slug,
+    featured,
+    displayOrder,
+    consentConfirmed,
+    internalNotes,
+    draftValues,
+  ]);
+
+  useAutosaveDraft<TestimonialDraft>(draftKey, draftValues, {
+    version: TESTIMONIAL_DRAFT_VERSION,
+    skip: !isDirty,
+    onSaved: () => {
+      setRestored(false);
+      setSavedFlash(true);
+    },
+  });
+
+  function discardDraft() {
+    clearDraft(draftKey);
+    setRestored(false);
+    setSavedFlash(false);
+    setClientName(initial?.clientName ?? "");
+    setClientRole(initial?.clientRole ?? "");
+    setCompanyName(initial?.companyName ?? "");
+    setCategory(initial?.category ?? TESTIMONIAL_CATEGORIES[0]);
+    setQuote(initial?.quote ?? "");
+    setSlug(initial?.slug ?? "");
+    setSlugTouched(!!initial?.slug);
+    setFeatured(!!initial?.featured);
+    setDisplayOrder(initial?.displayOrder ?? 0);
+    setConsentConfirmed(!!initial?.consentConfirmed);
+    setInternalNotes(initial?.internalNotes ?? "");
+    setClientErr({});
+  }
+
 
   function validate(): boolean {
     const errs: Record<string, string> = {};
@@ -260,23 +392,51 @@ export function TestimonialForm({
         />
       </label>
 
-      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
-        {onCancel ? (
-          <Button
-            type="button"
-            variant="outline"
-            className="rounded-full"
-            onClick={onCancel}
-            disabled={submitting}
-          >
-            Cancel
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+        <div className="flex items-center gap-3 text-[11px] text-muted-foreground" aria-live="polite">
+          {restored ? (
+            <span>Unsaved draft restored.</span>
+          ) : savedFlash && draftKey ? (
+            <span>Draft saved in this browser.</span>
+          ) : null}
+          {draftKey && (restored || savedFlash) ? (
+            <ConfirmDialog
+              trigger={
+                <button
+                  type="button"
+                  className="rounded-full border border-border bg-surface px-2 py-0.5 text-[11px] text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  disabled={submitting}
+                >
+                  Discard draft
+                </button>
+              }
+              title="Discard unsaved draft?"
+              description="Your unsaved changes will be removed from this browser."
+              confirmLabel="Discard"
+              destructive
+              onConfirm={discardDraft}
+            />
+          ) : null}
+        </div>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {onCancel ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-full"
+              onClick={onCancel}
+              disabled={submitting}
+            >
+              Cancel
+            </Button>
+          ) : null}
+          <Button type="submit" className="rounded-full" disabled={submitting}>
+            {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
+            {submitLabel}
           </Button>
-        ) : null}
-        <Button type="submit" className="rounded-full" disabled={submitting}>
-          {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
-          {submitLabel}
-        </Button>
+        </div>
       </div>
+
     </form>
   );
 }

@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowLeft, EyeOff, Loader2, Send, Trash2 } from "lucide-react";
 
 import { AppShell } from "@/components/admin/AppShell";
@@ -14,10 +14,11 @@ import {
   StatusBadge,
   type StatusTone,
 } from "@/components/admin/primitives";
-import { TestimonialForm, type TestimonialFormValues } from "@/components/admin/TestimonialForm";
+import { TestimonialForm } from "@/components/admin/TestimonialForm";
 import { Button } from "@/components/ui/button";
-import { RequireAuth } from "@/lib/auth";
+import { RequireAuth, useAuth } from "@/lib/auth";
 import { CanView } from "@/lib/permission-gate";
+import { buildDraftKey, clearDraft } from "@/lib/session-form-draft";
 import {
   deleteTestimonial,
   getTestimonialById,
@@ -71,6 +72,12 @@ function TestimonialDetailPage() {
   const { testimonialId } = Route.useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { me } = useAuth();
+  const userId = me?.userId ?? null;
+  const draftKey = useMemo(
+    () => (userId ? buildDraftKey(["testimonial", "edit", userId, testimonialId]) : null),
+    [userId, testimonialId],
+  );
 
   const [slugConflict, setSlugConflict] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -110,6 +117,7 @@ function TestimonialDetailPage() {
       }
       clearBanners();
       setNotice("Changes saved.");
+      clearDraft(draftKey);
       invalidate();
     },
     onError: () => setErrorMessage("Couldn't save. Please try again."),
@@ -154,6 +162,7 @@ function TestimonialDetailPage() {
         setErrorMessage("Couldn't delete this testimonial.");
         return;
       }
+      clearDraft(draftKey);
       queryClient.invalidateQueries({ queryKey: ["testimonials"] });
       navigate({ to: "/admin/testimonials" });
     },
@@ -335,6 +344,7 @@ function TestimonialDetailPage() {
             submitting={saveMutation.isPending}
             errorMessage={errorMessage}
             slugConflict={slugConflict}
+            draftKey={draftKey}
             initial={{
               clientName: testimonial.client_name,
               clientRole: testimonial.client_role,

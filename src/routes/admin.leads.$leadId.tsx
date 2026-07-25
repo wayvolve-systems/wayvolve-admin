@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, RefreshCw } from "lucide-react";
 
 import { AppShell } from "@/components/admin/AppShell";
@@ -49,6 +49,7 @@ import {
   type TaskMutationResult,
 } from "@/lib/lead-tasks.functions";
 import { LeadActivityTimeline } from "@/components/admin/LeadActivityTimeline";
+import { buildDraftKey, clearDraft, readDraft, useAutosaveDraft } from "@/lib/session-form-draft";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NOT_FOUND_MESSAGE = "Lead not found or you do not have access.";
@@ -711,14 +712,28 @@ function LeadNotesSection({ leadId }: { leadId: string }) {
 }
 
 function NoteComposer({ leadId, onCreated }: { leadId: string; onCreated: () => void }) {
-  const [body, setBody] = useState("");
+  const { me } = useAuth();
+  const userId = me?.userId ?? null;
+  const draftKey = useMemo(
+    () => (userId ? buildDraftKey(["lead", leadId, "note", "new", userId]) : null),
+    [userId, leadId],
+  );
+  const initialBody = useMemo<string>(
+    () => (draftKey ? (readDraft<{ body: string }>(draftKey)?.body ?? "") : ""),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  const [body, setBody] = useState(initialBody);
   const { feedback, setFeedback } = useMutationFeedback();
+
+  useAutosaveDraft(draftKey, { body }, { skip: body.trim().length === 0 });
 
   const mutation = useMutation<NoteMutationResult, Error, string>({
     mutationFn: (b) => createLeadNote({ data: { leadId, body: b } }),
     onSuccess: (result) => {
       if (result.ok) {
         setBody("");
+        clearDraft(draftKey);
         onCreated();
         setFeedback({ tone: "success", message: "Note added." });
       } else {
@@ -731,6 +746,7 @@ function NoteComposer({ leadId, onCreated }: { leadId: string; onCreated: () => 
   const trimmed = body.trim();
   const disabled =
     trimmed.length < 1 || trimmed.length > LEAD_NOTE_MAX_LENGTH || mutation.isPending;
+
 
   return (
     <div className="grid gap-2">
@@ -773,16 +789,32 @@ function NoteItem({ note, onChanged }: { note: LeadNote; onChanged: () => void }
   const editable = canEditNote(role, currentUserId, note);
   const deletable = canDeleteNote(role);
 
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(note.body);
-  useEffect(() => setDraft(note.body), [note.body]);
+  const draftKey = useMemo(
+    () => (currentUserId ? buildDraftKey(["lead-note", note.id, "edit", currentUserId]) : null),
+    [currentUserId, note.id],
+  );
+  const savedDraft = useMemo<string | null>(
+    () => (draftKey ? (readDraft<{ body: string }>(draftKey)?.body ?? null) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  const [editing, setEditing] = useState<boolean>(savedDraft !== null && savedDraft !== note.body);
+  const [draft, setDraft] = useState(savedDraft ?? note.body);
+  useEffect(() => {
+    // If the server body changes and we have no local edits, sync.
+    if (!editing) setDraft(note.body);
+  }, [note.body, editing]);
   const { feedback, setFeedback } = useMutationFeedback();
+
+  useAutosaveDraft(draftKey, { body: draft }, { skip: !editing || draft === note.body });
 
   const updateMutation = useMutation<NoteMutationResult, Error, string>({
     mutationFn: (body) => updateLeadNote({ data: { noteId: note.id, body } }),
     onSuccess: (result) => {
       if (result.ok) {
         setEditing(false);
+        clearDraft(draftKey);
         onChanged();
         setFeedback({ tone: "success", message: "Note updated." });
       } else {
@@ -796,6 +828,7 @@ function NoteItem({ note, onChanged }: { note: LeadNote; onChanged: () => void }
     mutationFn: () => deleteLeadNote({ data: { noteId: note.id } }),
     onSuccess: (result) => {
       if (result.ok) {
+        clearDraft(draftKey);
         onChanged();
       } else {
         setFeedback({ tone: "error", message: UPDATE_UNAVAILABLE_MESSAGE });
@@ -803,6 +836,7 @@ function NoteItem({ note, onChanged }: { note: LeadNote; onChanged: () => void }
     },
     onError: () => setFeedback({ tone: "error", message: GENERIC_ERROR_MESSAGE }),
   });
+
 
   const trimmed = draft.trim();
   const dirty = trimmed !== note.body;
@@ -839,6 +873,7 @@ function NoteItem({ note, onChanged }: { note: LeadNote; onChanged: () => void }
                 className="rounded-full"
                 onClick={() => {
                   setDraft(note.body);
+                  clearDraft(draftKey);
                   setEditing(false);
                 }}
                 disabled={updateMutation.isPending}
@@ -1047,10 +1082,22 @@ function TaskComposer({
   assignees: AssignableUser[];
   onCreated: () => void;
 }) {
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [dueAt, setDueAt] = useState("");
-  const [assignedTo, setAssignedTo] = useState("");
+  const { me } = useAuth();
+  const userId = me?.userId ?? null;
+  const draftKey = useMemo(
+    () => (userId ? buildDraftKey(["lead", leadId, "task", "new", userId]) : null),
+    [userId, leadId],
+  );
+  type TaskDraft = { title: string; description: string; dueAt: string; assignedTo: string };
+  const initialDraft = useMemo<TaskDraft | null>(
+    () => (draftKey ? readDraft<TaskDraft>(draftKey) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  const [title, setTitle] = useState(initialDraft?.title ?? "");
+  const [description, setDescription] = useState(initialDraft?.description ?? "");
+  const [dueAt, setDueAt] = useState(initialDraft?.dueAt ?? "");
+  const [assignedTo, setAssignedTo] = useState(initialDraft?.assignedTo ?? "");
   const { feedback, setFeedback } = useMutationFeedback();
 
   const reset = () => {
@@ -1059,6 +1106,12 @@ function TaskComposer({
     setDueAt("");
     setAssignedTo("");
   };
+
+  useAutosaveDraft<TaskDraft>(
+    draftKey,
+    { title, description, dueAt, assignedTo },
+    { skip: title.trim().length === 0 && description.trim().length === 0 && !dueAt && !assignedTo },
+  );
 
   const mutation = useMutation<TaskMutationResult, Error, void>({
     mutationFn: () =>
@@ -1074,6 +1127,7 @@ function TaskComposer({
     onSuccess: (result) => {
       if (result.ok) {
         reset();
+        clearDraft(draftKey);
         onCreated();
         setFeedback({ tone: "success", message: "Task added." });
       } else {
@@ -1082,6 +1136,7 @@ function TaskComposer({
     },
     onError: () => setFeedback({ tone: "error", message: GENERIC_ERROR_MESSAGE }),
   });
+
 
   const trimmed = title.trim();
   const invalid =
@@ -1202,22 +1257,61 @@ function TaskItem({
 }) {
   const { me } = useAuth();
   const role = me?.role ?? null;
+  const currentUserId = me?.userId ?? null;
   const { can } = usePermissions();
   const canEdit = can("leads.update");
   const deletable = canDeleteTask(role);
 
-  const [editing, setEditing] = useState(false);
-  const [title, setTitle] = useState(task.title);
-  const [description, setDescription] = useState(task.description ?? "");
-  const [dueAt, setDueAt] = useState(toLocalInputValue(task.due_at));
-  const [assignedTo, setAssignedTo] = useState(task.assigned_to ?? "");
+  const draftKey = useMemo(
+    () => (currentUserId ? buildDraftKey(["lead-task", task.id, "edit", currentUserId]) : null),
+    [currentUserId, task.id],
+  );
+  type TaskDraft = { title: string; description: string; dueAt: string; assignedTo: string };
+  const savedDraft = useMemo<TaskDraft | null>(
+    () => (draftKey ? readDraft<TaskDraft>(draftKey) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  const serverSnapshot: TaskDraft = {
+    title: task.title,
+    description: task.description ?? "",
+    dueAt: toLocalInputValue(task.due_at),
+    assignedTo: task.assigned_to ?? "",
+  };
+  const draftDiffers =
+    savedDraft !== null &&
+    (savedDraft.title !== serverSnapshot.title ||
+      savedDraft.description !== serverSnapshot.description ||
+      savedDraft.dueAt !== serverSnapshot.dueAt ||
+      savedDraft.assignedTo !== serverSnapshot.assignedTo);
+
+  const [editing, setEditing] = useState<boolean>(draftDiffers);
+  const [title, setTitle] = useState(savedDraft?.title ?? task.title);
+  const [description, setDescription] = useState(savedDraft?.description ?? (task.description ?? ""));
+  const [dueAt, setDueAt] = useState(savedDraft?.dueAt ?? toLocalInputValue(task.due_at));
+  const [assignedTo, setAssignedTo] = useState(savedDraft?.assignedTo ?? (task.assigned_to ?? ""));
   useEffect(() => {
+    if (editing) return;
     setTitle(task.title);
     setDescription(task.description ?? "");
     setDueAt(toLocalInputValue(task.due_at));
     setAssignedTo(task.assigned_to ?? "");
-  }, [task.title, task.description, task.due_at, task.assigned_to]);
+  }, [task.title, task.description, task.due_at, task.assigned_to, editing]);
   const { feedback, setFeedback } = useMutationFeedback();
+
+  useAutosaveDraft<TaskDraft>(
+    draftKey,
+    { title, description, dueAt, assignedTo },
+    {
+      skip:
+        !editing ||
+        (title === serverSnapshot.title &&
+          description === serverSnapshot.description &&
+          dueAt === serverSnapshot.dueAt &&
+          assignedTo === serverSnapshot.assignedTo),
+    },
+  );
 
   const updateMutation = useMutation<TaskMutationResult, Error, void>({
     mutationFn: () =>
@@ -1233,6 +1327,7 @@ function TaskItem({
     onSuccess: (result) => {
       if (result.ok) {
         setEditing(false);
+        clearDraft(draftKey);
         onChanged();
         setFeedback({ tone: "success", message: "Task updated." });
       } else {
@@ -1241,6 +1336,7 @@ function TaskItem({
     },
     onError: () => setFeedback({ tone: "error", message: GENERIC_ERROR_MESSAGE }),
   });
+
 
   const completionMutation = useMutation<TaskMutationResult, Error, boolean>({
     mutationFn: (completed) => setLeadTaskCompletion({ data: { taskId: task.id, completed } }),
@@ -1258,6 +1354,7 @@ function TaskItem({
     mutationFn: () => deleteLeadTask({ data: { taskId: task.id } }),
     onSuccess: (result) => {
       if (result.ok) {
+        clearDraft(draftKey);
         onChanged();
       } else {
         setFeedback({ tone: "error", message: UPDATE_UNAVAILABLE_MESSAGE });
@@ -1359,6 +1456,7 @@ function TaskItem({
                 setDescription(task.description ?? "");
                 setDueAt(toLocalInputValue(task.due_at));
                 setAssignedTo(task.assigned_to ?? "");
+                clearDraft(draftKey);
                 setEditing(false);
               }}
             >
