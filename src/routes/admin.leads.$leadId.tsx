@@ -202,6 +202,7 @@ function LeadDetailPage() {
               onLeadUpdated={(next) => {
                 queryClient.setQueryData(["lead", leadId], next);
                 queryClient.invalidateQueries({ queryKey: ["leads"] });
+                queryClient.invalidateQueries({ queryKey: ["lead-activity", leadId] });
               }}
             />
             <div className="mt-6">
@@ -209,6 +210,9 @@ function LeadDetailPage() {
             </div>
             <div className="mt-6">
               <LeadTasksSection leadId={leadId} />
+            </div>
+            <div className="mt-6">
+              <LeadActivityTimeline leadId={leadId} />
             </div>
           </>
         )}
