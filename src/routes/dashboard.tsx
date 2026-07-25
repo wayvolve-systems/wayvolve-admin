@@ -446,21 +446,25 @@ function LeadVolumeCard({ userId }: { userId: string }) {
       ) : (
         <div className="flex flex-col gap-3">
           <div
-            className="overflow-x-auto"
+            ref={scrollRef}
+            className="lead-volume-scroll overflow-x-auto pb-2"
             role="group"
             aria-label={`Lead volume: ${RANGE_LABELS[range]}`}
           >
-            <div style={{ minWidth: minWidthPx }} className="h-64">
+            <div style={{ minWidth: minWidthPx }} className={isWeekly ? "h-72" : "h-64"}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={buckets} margin={{ top: 24, right: 12, left: 0, bottom: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke={GRID_LINE} vertical={false} />
                   <XAxis
                     dataKey="label"
-                    interval={tickInterval}
+                    interval={xAxisInterval}
+                    height={xAxisHeight}
+                    tickMargin={xAxisTickMargin}
                     tick={{ fill: AXIS_TICK, fontSize: 11 }}
                     tickLine={{ stroke: AXIS_LINE }}
                     axisLine={{ stroke: AXIS_LINE }}
                   />
+
                   <YAxis
                     allowDecimals={false}
                     domain={[0, "auto"]}
