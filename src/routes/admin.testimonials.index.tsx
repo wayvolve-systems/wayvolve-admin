@@ -120,7 +120,11 @@ function TestimonialsListPage() {
           description="Client testimonials visible to your role."
           breadcrumbs={
             <Breadcrumbs
-              items={[{ label: "Home", href: "/" }, { label: "Content" }, { label: "Testimonials" }]}
+              items={[
+                { label: "Home", href: "/" },
+                { label: "Content" },
+                { label: "Testimonials" },
+              ]}
             />
           }
           actions={
@@ -202,11 +206,34 @@ function TestimonialsListPage() {
           ) : query.isPending ? (
             <SkeletonRows rows={6} />
           ) : rows.length === 0 ? (
-            <EmptyState
-              icon={MessageSquareQuote}
-              title="No testimonials match"
-              description="Try clearing filters or adjust your search."
-            />
+            (() => {
+              const filtersActive = !!(search || status || category);
+              const isTrulyEmpty = !filtersActive && total === 0;
+              return isTrulyEmpty ? (
+                <EmptyState
+                  icon={MessageSquareQuote}
+                  title="No testimonials yet"
+                  description="Create your first testimonial to get started."
+                  action={
+                    <CanView permission="content.create">
+                      <Link
+                        to="/admin/testimonials/new"
+                        className="inline-flex h-9 items-center rounded-full bg-primary px-4 text-xs font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <Plus className="mr-1.5 h-4 w-4" aria-hidden />
+                        New testimonial
+                      </Link>
+                    </CanView>
+                  }
+                />
+              ) : (
+                <EmptyState
+                  icon={MessageSquareQuote}
+                  title="No testimonials match"
+                  description="Try clearing your filters or adjusting your search."
+                />
+              );
+            })()
           ) : (
             <div className="hidden md:block">
               <DataTableShell
