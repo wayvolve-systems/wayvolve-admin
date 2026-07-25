@@ -1,7 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { Database } from "@/integrations/supabase/types";
 import { authorizeCaller } from "./server-authorization";
+
 
 export const LEAD_STATUSES = [
   "New",
