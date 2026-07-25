@@ -23,6 +23,8 @@ import { Route as AdminTestimonialsIndexRouteImport } from './routes/admin.testi
 import { Route as AdminLeadsIndexRouteImport } from './routes/admin.leads.index'
 import { Route as AuthMfaEnrollRouteImport } from './routes/auth.mfa.enroll'
 import { Route as AuthMfaChallengeRouteImport } from './routes/auth.mfa.challenge'
+import { Route as AdminTestimonialsNewRouteImport } from './routes/admin.testimonials.new'
+import { Route as AdminTestimonialsTestimonialIdRouteImport } from './routes/admin.testimonials.$testimonialId'
 import { Route as AdminLeadsLeadIdRouteImport } from './routes/admin.leads.$leadId'
 
 const DashboardRoute = DashboardRouteImport.update({
@@ -95,6 +97,17 @@ const AuthMfaChallengeRoute = AuthMfaChallengeRouteImport.update({
   path: '/auth/mfa/challenge',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminTestimonialsNewRoute = AdminTestimonialsNewRouteImport.update({
+  id: '/admin/testimonials/new',
+  path: '/admin/testimonials/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminTestimonialsTestimonialIdRoute =
+  AdminTestimonialsTestimonialIdRouteImport.update({
+    id: '/admin/testimonials/$testimonialId',
+    path: '/admin/testimonials/$testimonialId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AdminLeadsLeadIdRoute = AdminLeadsLeadIdRouteImport.update({
   id: '/admin/leads/$leadId',
   path: '/admin/leads/$leadId',
@@ -113,6 +126,8 @@ export interface FileRoutesByFullPath {
   '/auth/session-expired': typeof AuthSessionExpiredRoute
   '/auth/unauthorized': typeof AuthUnauthorizedRoute
   '/admin/leads/$leadId': typeof AdminLeadsLeadIdRoute
+  '/admin/testimonials/$testimonialId': typeof AdminTestimonialsTestimonialIdRoute
+  '/admin/testimonials/new': typeof AdminTestimonialsNewRoute
   '/auth/mfa/challenge': typeof AuthMfaChallengeRoute
   '/auth/mfa/enroll': typeof AuthMfaEnrollRoute
   '/admin/leads/': typeof AdminLeadsIndexRoute
@@ -130,6 +145,8 @@ export interface FileRoutesByTo {
   '/auth/session-expired': typeof AuthSessionExpiredRoute
   '/auth/unauthorized': typeof AuthUnauthorizedRoute
   '/admin/leads/$leadId': typeof AdminLeadsLeadIdRoute
+  '/admin/testimonials/$testimonialId': typeof AdminTestimonialsTestimonialIdRoute
+  '/admin/testimonials/new': typeof AdminTestimonialsNewRoute
   '/auth/mfa/challenge': typeof AuthMfaChallengeRoute
   '/auth/mfa/enroll': typeof AuthMfaEnrollRoute
   '/admin/leads': typeof AdminLeadsIndexRoute
@@ -148,6 +165,8 @@ export interface FileRoutesById {
   '/auth/session-expired': typeof AuthSessionExpiredRoute
   '/auth/unauthorized': typeof AuthUnauthorizedRoute
   '/admin/leads/$leadId': typeof AdminLeadsLeadIdRoute
+  '/admin/testimonials/$testimonialId': typeof AdminTestimonialsTestimonialIdRoute
+  '/admin/testimonials/new': typeof AdminTestimonialsNewRoute
   '/auth/mfa/challenge': typeof AuthMfaChallengeRoute
   '/auth/mfa/enroll': typeof AuthMfaEnrollRoute
   '/admin/leads/': typeof AdminLeadsIndexRoute
@@ -167,6 +186,8 @@ export interface FileRouteTypes {
     | '/auth/session-expired'
     | '/auth/unauthorized'
     | '/admin/leads/$leadId'
+    | '/admin/testimonials/$testimonialId'
+    | '/admin/testimonials/new'
     | '/auth/mfa/challenge'
     | '/auth/mfa/enroll'
     | '/admin/leads/'
@@ -184,6 +205,8 @@ export interface FileRouteTypes {
     | '/auth/session-expired'
     | '/auth/unauthorized'
     | '/admin/leads/$leadId'
+    | '/admin/testimonials/$testimonialId'
+    | '/admin/testimonials/new'
     | '/auth/mfa/challenge'
     | '/auth/mfa/enroll'
     | '/admin/leads'
@@ -201,6 +224,8 @@ export interface FileRouteTypes {
     | '/auth/session-expired'
     | '/auth/unauthorized'
     | '/admin/leads/$leadId'
+    | '/admin/testimonials/$testimonialId'
+    | '/admin/testimonials/new'
     | '/auth/mfa/challenge'
     | '/auth/mfa/enroll'
     | '/admin/leads/'
@@ -219,6 +244,8 @@ export interface RootRouteChildren {
   AuthSessionExpiredRoute: typeof AuthSessionExpiredRoute
   AuthUnauthorizedRoute: typeof AuthUnauthorizedRoute
   AdminLeadsLeadIdRoute: typeof AdminLeadsLeadIdRoute
+  AdminTestimonialsTestimonialIdRoute: typeof AdminTestimonialsTestimonialIdRoute
+  AdminTestimonialsNewRoute: typeof AdminTestimonialsNewRoute
   AuthMfaChallengeRoute: typeof AuthMfaChallengeRoute
   AuthMfaEnrollRoute: typeof AuthMfaEnrollRoute
   AdminLeadsIndexRoute: typeof AdminLeadsIndexRoute
@@ -325,6 +352,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthMfaChallengeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/testimonials/new': {
+      id: '/admin/testimonials/new'
+      path: '/admin/testimonials/new'
+      fullPath: '/admin/testimonials/new'
+      preLoaderRoute: typeof AdminTestimonialsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/testimonials/$testimonialId': {
+      id: '/admin/testimonials/$testimonialId'
+      path: '/admin/testimonials/$testimonialId'
+      fullPath: '/admin/testimonials/$testimonialId'
+      preLoaderRoute: typeof AdminTestimonialsTestimonialIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/leads/$leadId': {
       id: '/admin/leads/$leadId'
       path: '/admin/leads/$leadId'
@@ -347,6 +388,8 @@ const rootRouteChildren: RootRouteChildren = {
   AuthSessionExpiredRoute: AuthSessionExpiredRoute,
   AuthUnauthorizedRoute: AuthUnauthorizedRoute,
   AdminLeadsLeadIdRoute: AdminLeadsLeadIdRoute,
+  AdminTestimonialsTestimonialIdRoute: AdminTestimonialsTestimonialIdRoute,
+  AdminTestimonialsNewRoute: AdminTestimonialsNewRoute,
   AuthMfaChallengeRoute: AuthMfaChallengeRoute,
   AuthMfaEnrollRoute: AuthMfaEnrollRoute,
   AdminLeadsIndexRoute: AdminLeadsIndexRoute,
@@ -355,13 +398,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
