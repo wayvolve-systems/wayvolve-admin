@@ -120,7 +120,11 @@ function TestimonialsListPage() {
           description="Client testimonials visible to your role."
           breadcrumbs={
             <Breadcrumbs
-              items={[{ label: "Home", href: "/" }, { label: "Content" }, { label: "Testimonials" }]}
+              items={[
+                { label: "Home", href: "/" },
+                { label: "Content" },
+                { label: "Testimonials" },
+              ]}
             />
           }
           actions={
@@ -230,7 +234,6 @@ function TestimonialsListPage() {
                 />
               );
             })()
-
           ) : (
             <div className="hidden md:block">
               <DataTableShell
