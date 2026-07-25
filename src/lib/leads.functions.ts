@@ -4,7 +4,6 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import { authorizeCaller } from "./server-authorization";
 
-
 export const LEAD_STATUSES = [
   "New",
   "Contacted",
@@ -661,7 +660,6 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
       }
     }
 
-
     // Resolve assignee names via a single batched profile fetch (same pattern
     // as the Leads list). Hidden profiles fall back to "Unavailable".
     const assigneeIds = Array.from(
@@ -730,4 +728,3 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
       rowCount: all.length,
     };
   });
-
