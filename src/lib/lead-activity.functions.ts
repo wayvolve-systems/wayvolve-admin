@@ -60,10 +60,14 @@ async function decorateActivity(
   }
   return rows.map((r) => {
     const p = r.actor_id ? profileById.get(r.actor_id) : undefined;
-    const metadata =
-      r.metadata && typeof r.metadata === "object" && !Array.isArray(r.metadata)
-        ? (r.metadata as Record<string, unknown>)
-        : {};
+    const metadata: ActivityMetadata = {};
+    if (r.metadata && typeof r.metadata === "object" && !Array.isArray(r.metadata)) {
+      for (const [k, v] of Object.entries(r.metadata as Record<string, unknown>)) {
+        if (v === null || typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
+          metadata[k] = v;
+        }
+      }
+    }
     return {
       id: r.id,
       lead_id: r.lead_id,
