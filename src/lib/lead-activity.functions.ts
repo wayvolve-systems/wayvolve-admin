@@ -13,13 +13,16 @@ function assertUuid(value: unknown): string {
 
 export const ACTIVITY_PAGE_SIZE = 25;
 
+export type ActivityMetadataValue = string | number | boolean | null;
+export type ActivityMetadata = Record<string, ActivityMetadataValue>;
+
 export type LeadActivityRecord = {
   id: string;
   lead_id: string;
   actor_id: string | null;
   event_type: string;
   summary: string;
-  metadata: Record<string, unknown>;
+  metadata: ActivityMetadata;
   created_at: string;
   actor_full_name: string | null;
   actor_email: string | null;
