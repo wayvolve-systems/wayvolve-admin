@@ -293,7 +293,10 @@ function LeadVolumeCard({ userId }: { userId: string }) {
     placeholderData: keepPreviousData,
   });
 
-  const buckets = query.data && query.data.permitted ? query.data.buckets : [];
+  const buckets = useMemo(
+    () => (query.data && query.data.permitted ? query.data.buckets : []),
+    [query.data],
+  );
   const total = useMemo(() => buckets.reduce((s, b) => s + b.count, 0), [buckets]);
   const isPermissionDenied = query.data && query.data.permitted === false;
 
