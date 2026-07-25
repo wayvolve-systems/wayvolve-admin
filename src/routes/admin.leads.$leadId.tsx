@@ -1455,6 +1455,7 @@ function TaskItem({
                 setDescription(task.description ?? "");
                 setDueAt(toLocalInputValue(task.due_at));
                 setAssignedTo(task.assigned_to ?? "");
+                clearDraft(draftKey);
                 setEditing(false);
               }}
             >
