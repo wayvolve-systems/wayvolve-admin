@@ -1082,10 +1082,22 @@ function TaskComposer({
   assignees: AssignableUser[];
   onCreated: () => void;
 }) {
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [dueAt, setDueAt] = useState("");
-  const [assignedTo, setAssignedTo] = useState("");
+  const { me } = useAuth();
+  const userId = me?.userId ?? null;
+  const draftKey = useMemo(
+    () => (userId ? buildDraftKey(["lead", leadId, "task", "new", userId]) : null),
+    [userId, leadId],
+  );
+  type TaskDraft = { title: string; description: string; dueAt: string; assignedTo: string };
+  const initialDraft = useMemo<TaskDraft | null>(
+    () => (draftKey ? readDraft<TaskDraft>(draftKey) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  const [title, setTitle] = useState(initialDraft?.title ?? "");
+  const [description, setDescription] = useState(initialDraft?.description ?? "");
+  const [dueAt, setDueAt] = useState(initialDraft?.dueAt ?? "");
+  const [assignedTo, setAssignedTo] = useState(initialDraft?.assignedTo ?? "");
   const { feedback, setFeedback } = useMutationFeedback();
 
   const reset = () => {
@@ -1094,6 +1106,12 @@ function TaskComposer({
     setDueAt("");
     setAssignedTo("");
   };
+
+  useAutosaveDraft<TaskDraft>(
+    draftKey,
+    { title, description, dueAt, assignedTo },
+    { skip: title.trim().length === 0 && description.trim().length === 0 && !dueAt && !assignedTo },
+  );
 
   const mutation = useMutation<TaskMutationResult, Error, void>({
     mutationFn: () =>
@@ -1109,6 +1127,7 @@ function TaskComposer({
     onSuccess: (result) => {
       if (result.ok) {
         reset();
+        clearDraft(draftKey);
         onCreated();
         setFeedback({ tone: "success", message: "Task added." });
       } else {
@@ -1117,6 +1136,7 @@ function TaskComposer({
     },
     onError: () => setFeedback({ tone: "error", message: GENERIC_ERROR_MESSAGE }),
   });
+
 
   const trimmed = title.trim();
   const invalid =
