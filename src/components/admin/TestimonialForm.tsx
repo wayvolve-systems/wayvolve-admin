@@ -392,23 +392,51 @@ export function TestimonialForm({
         />
       </label>
 
-      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
-        {onCancel ? (
-          <Button
-            type="button"
-            variant="outline"
-            className="rounded-full"
-            onClick={onCancel}
-            disabled={submitting}
-          >
-            Cancel
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+        <div className="flex items-center gap-3 text-[11px] text-muted-foreground" aria-live="polite">
+          {restored ? (
+            <span>Unsaved draft restored.</span>
+          ) : savedFlash && draftKey ? (
+            <span>Draft saved in this browser.</span>
+          ) : null}
+          {draftKey && (restored || savedFlash) ? (
+            <ConfirmDialog
+              trigger={
+                <button
+                  type="button"
+                  className="rounded-full border border-border bg-surface px-2 py-0.5 text-[11px] text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  disabled={submitting}
+                >
+                  Discard draft
+                </button>
+              }
+              title="Discard unsaved draft?"
+              description="Your unsaved changes will be removed from this browser."
+              confirmLabel="Discard"
+              destructive
+              onConfirm={discardDraft}
+            />
+          ) : null}
+        </div>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {onCancel ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-full"
+              onClick={onCancel}
+              disabled={submitting}
+            >
+              Cancel
+            </Button>
+          ) : null}
+          <Button type="submit" className="rounded-full" disabled={submitting}>
+            {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
+            {submitLabel}
           </Button>
-        ) : null}
-        <Button type="submit" className="rounded-full" disabled={submitting}>
-          {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
-          {submitLabel}
-        </Button>
+        </div>
       </div>
+
     </form>
   );
 }
