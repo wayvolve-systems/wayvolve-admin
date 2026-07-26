@@ -395,8 +395,7 @@ export function TestimonialForm({
       category,
       quote: quote.trim(),
       slug: slugNormalized,
-      showOnHome:
-        category === "general" || category === "ai-systems" ? true : showOnHome,
+      showOnHome: category === "general" || category === "ai-systems" ? true : showOnHome,
       displayOrder,
       consentConfirmed,
       internalNotes: internalNotes.trim() || null,
@@ -491,7 +490,18 @@ export function TestimonialForm({
             <select
               className={inputCls}
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                // Switching to ai-voice-agents from an auto-home category must not
+                // silently inherit true — reset the optional checkbox to unchecked.
+                if (
+                  next === "ai-voice-agents" &&
+                  (category === "general" || category === "ai-systems")
+                ) {
+                  setShowOnHome(false);
+                }
+                setCategory(next);
+              }}
             >
               {TESTIMONIAL_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -917,6 +927,16 @@ export function TestimonialForm({
                 {[clientRole, companyName].filter(Boolean).join(" · ") || "Role · Company"}
               </div>
             </div>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+            <span className="uppercase tracking-wide">Placement:</span>
+            <span className="rounded-full border border-border bg-surface px-2 py-0.5 text-foreground">
+              {category === "general" || category === "ai-systems"
+                ? "Home"
+                : showOnHome
+                  ? "Home · AI Voice Agents"
+                  : "AI Voice Agents"}
+            </span>
           </div>
         </div>
       </section>
