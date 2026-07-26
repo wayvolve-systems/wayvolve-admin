@@ -37,8 +37,28 @@ import {
   type TestimonialListResult,
 } from "@/lib/testimonials.functions";
 
+type TestimonialsSearch = {
+  q?: string;
+  status?: string;
+  category?: string;
+  page?: number;
+};
+
+const VALID_STATUSES = new Set<string>(TESTIMONIAL_STATUSES);
+const VALID_CATEGORIES = new Set<string>(TESTIMONIAL_CATEGORIES);
+
 export const Route = createFileRoute("/admin/testimonials/")({
   ssr: false,
+  validateSearch: (raw: Record<string, unknown>): TestimonialsSearch => {
+    const out: TestimonialsSearch = {};
+    if (typeof raw.q === "string" && raw.q.length > 0) out.q = raw.q.slice(0, 100);
+    if (typeof raw.status === "string" && VALID_STATUSES.has(raw.status)) out.status = raw.status;
+    if (typeof raw.category === "string" && VALID_CATEGORIES.has(raw.category))
+      out.category = raw.category;
+    const pageNum = typeof raw.page === "number" ? raw.page : Number(raw.page);
+    if (Number.isFinite(pageNum) && pageNum > 1) out.page = Math.floor(pageNum);
+    return out;
+  },
   head: () => ({
     meta: [
       { title: "Testimonials · Wayvolve Admin" },
@@ -53,6 +73,7 @@ export const Route = createFileRoute("/admin/testimonials/")({
     </RequireAuth>
   ),
 });
+
 
 const PAGE_SIZE = 20;
 
