@@ -179,7 +179,6 @@ export function TestimonialForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [logoFile, savedLogoPath, removeLogo]);
 
-
   const quoteTrimmedLen = useMemo(() => quote.trim().length, [quote]);
   const quoteOk = quoteTrimmedLen >= QUOTE_MIN_LENGTH && quoteTrimmedLen <= QUOTE_MAX_LENGTH;
   const slugNormalized = useMemo(() => normalizeSlug(slug), [slug]);

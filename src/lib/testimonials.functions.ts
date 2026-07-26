@@ -481,7 +481,6 @@ export const updateTestimonial = createServerFn({ method: "POST" })
     // publish time (see publishTestimonial). updateTestimonialMedia preserves
     // the existing display type when no new value is supplied.
 
-
     let consent_confirmed_at: string | null = existing.consent_confirmed_at;
     if (data.consent_confirmed) {
       if (!consent_confirmed_at) consent_confirmed_at = new Date().toISOString();
