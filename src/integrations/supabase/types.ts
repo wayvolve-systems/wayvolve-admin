@@ -674,6 +674,7 @@ export type Database = {
           client_name: string
           client_photo_path: string | null
           client_role: string | null
+          company_logo_display_type: string
           company_logo_path: string | null
           company_name: string | null
           consent_confirmed: boolean
@@ -684,10 +685,15 @@ export type Database = {
           featured: boolean
           id: string
           internal_notes: string | null
+          metric_1_label: string | null
+          metric_1_value: string | null
+          metric_2_label: string | null
+          metric_2_value: string | null
           metrics: Json
           published_at: string | null
           published_by: string | null
           quote: string
+          show_on_home: boolean
           slug: string
           status: string
           updated_at: string
@@ -698,6 +704,7 @@ export type Database = {
           client_name: string
           client_photo_path?: string | null
           client_role?: string | null
+          company_logo_display_type?: string
           company_logo_path?: string | null
           company_name?: string | null
           consent_confirmed?: boolean
@@ -708,10 +715,15 @@ export type Database = {
           featured?: boolean
           id?: string
           internal_notes?: string | null
+          metric_1_label?: string | null
+          metric_1_value?: string | null
+          metric_2_label?: string | null
+          metric_2_value?: string | null
           metrics?: Json
           published_at?: string | null
           published_by?: string | null
           quote: string
+          show_on_home?: boolean
           slug: string
           status?: string
           updated_at?: string
@@ -722,6 +734,7 @@ export type Database = {
           client_name?: string
           client_photo_path?: string | null
           client_role?: string | null
+          company_logo_display_type?: string
           company_logo_path?: string | null
           company_name?: string | null
           consent_confirmed?: boolean
@@ -732,10 +745,15 @@ export type Database = {
           featured?: boolean
           id?: string
           internal_notes?: string | null
+          metric_1_label?: string | null
+          metric_1_value?: string | null
+          metric_2_label?: string | null
+          metric_2_value?: string | null
           metrics?: Json
           published_at?: string | null
           published_by?: string | null
           quote?: string
+          show_on_home?: boolean
           slug?: string
           status?: string
           updated_at?: string
