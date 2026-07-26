@@ -240,15 +240,15 @@ function TestimonialsListPage() {
               type="search"
               aria-label="Search testimonials"
               placeholder="Search client, company, quote, slug…"
-              value={search}
+              value={searchInput}
               maxLength={100}
-              onChange={(e) => onFilterChange(() => setSearch(e.target.value.slice(0, 100)))}
+              onChange={(e) => setSearchInput(e.target.value.slice(0, 100))}
               className="h-10 min-w-0 flex-1 rounded-full border border-border bg-surface px-4 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:max-w-md"
             />
             <select
               aria-label="Filter by status"
               value={status}
-              onChange={(e) => onFilterChange(() => setStatus(e.target.value))}
+              onChange={(e) => setStatus(e.target.value)}
               className="h-10 rounded-full border border-border bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="">All statuses</option>
@@ -261,8 +261,9 @@ function TestimonialsListPage() {
             <select
               aria-label="Filter by category"
               value={category}
-              onChange={(e) => onFilterChange(() => setCategory(e.target.value))}
+              onChange={(e) => setCategory(e.target.value)}
               className="h-10 rounded-full border border-border bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            
             >
               <option value="">All categories</option>
               {TESTIMONIAL_CATEGORIES.map((c) => (
