@@ -798,21 +798,30 @@ export function TestimonialForm({
             {fieldErr(clientErr.displayOrder)}
           </label>
         </div>
-        <label className="flex items-start gap-2 text-sm text-foreground">
-          <input
-            type="checkbox"
-            className="mt-0.5 h-4 w-4 rounded border-border bg-surface"
-            checked={showOnHome}
-            onChange={(e) => setShowOnHome(e.target.checked)}
-          />
-          <span>
-            Show on Home page
-            <span className="mt-1 block text-xs text-muted-foreground">
-              Published testimonials with this enabled can appear in the Home page testimonial
-              carousel.
+        {category === "ai-voice-agents" ? (
+          <label className="flex items-start gap-2 text-sm text-foreground">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-4 w-4 rounded border-border bg-surface"
+              checked={showOnHome}
+              onChange={(e) => setShowOnHome(e.target.checked)}
+            />
+            <span>
+              Also show on Home page
+              <span className="mt-1 block text-xs text-muted-foreground">
+                When enabled, this testimonial will appear on both the Home page and the AI Voice
+                Agents page after publishing.
+              </span>
             </span>
-          </span>
-        </label>
+          </label>
+        ) : (
+          <div className="rounded-lg border border-border bg-surface p-3 text-sm">
+            <div className="font-medium text-foreground">Home page placement</div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              This testimonial will automatically appear on the Home page when published.
+            </p>
+          </div>
+        )}
       </section>
 
       {/* 7. Publishing consent */}
