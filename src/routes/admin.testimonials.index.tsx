@@ -22,6 +22,7 @@ import { CanView } from "@/lib/permission-gate";
 import {
   listTestimonials,
   TESTIMONIAL_CATEGORIES,
+  TESTIMONIAL_CATEGORY_LABELS,
   TESTIMONIAL_STATUSES,
   type TestimonialListResult,
 } from "@/lib/testimonials.functions";
@@ -181,7 +182,7 @@ function TestimonialsListPage() {
               <option value="">All categories</option>
               {TESTIMONIAL_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
-                  {c}
+                  {TESTIMONIAL_CATEGORY_LABELS[c]}
                 </option>
               ))}
             </select>
