@@ -589,7 +589,6 @@ export function TestimonialForm({
             aria-label={activeLogoUrl ? "Current company logo" : "No company logo"}
           >
             {activeLogoUrl ? (
-              // eslint-disable-next-line jsx-a11y/img-redundant-alt
               <img
                 src={activeLogoUrl}
                 alt="Company logo preview"
@@ -693,7 +692,6 @@ export function TestimonialForm({
             aria-label={activePhotoUrl ? "Current client photograph" : "No client photograph"}
           >
             {activePhotoUrl ? (
-              // eslint-disable-next-line jsx-a11y/img-redundant-alt
               <img
                 src={activePhotoUrl}
                 alt={`Client photograph preview${clientName ? ` of ${clientName}` : ""}`}
@@ -862,7 +860,6 @@ export function TestimonialForm({
         <div className="rounded-2xl border border-border bg-surface-2/40 p-5">
           <div className="mb-3 flex items-center gap-3">
             {activeLogoUrl ? (
-              // eslint-disable-next-line jsx-a11y/img-redundant-alt
               <img src={activeLogoUrl} alt="" className="h-8 max-w-[140px] object-contain" />
             ) : null}
             {activeShowsCompanyName && companyName ? (
