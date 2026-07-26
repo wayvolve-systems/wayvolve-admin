@@ -395,7 +395,8 @@ export function TestimonialForm({
       category,
       quote: quote.trim(),
       slug: slugNormalized,
-      showOnHome,
+      showOnHome:
+        category === "general" || category === "ai-systems" ? true : showOnHome,
       displayOrder,
       consentConfirmed,
       internalNotes: internalNotes.trim() || null,
