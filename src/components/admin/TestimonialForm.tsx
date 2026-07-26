@@ -395,8 +395,7 @@ export function TestimonialForm({
       category,
       quote: quote.trim(),
       slug: slugNormalized,
-      showOnHome:
-        category === "general" || category === "ai-systems" ? true : showOnHome,
+      showOnHome: category === "general" || category === "ai-systems" ? true : showOnHome,
       displayOrder,
       consentConfirmed,
       internalNotes: internalNotes.trim() || null,
@@ -512,7 +511,6 @@ export function TestimonialForm({
             </select>
             {fieldErr(clientErr.category)}
           </label>
-
         </div>
       </section>
 
@@ -942,7 +940,6 @@ export function TestimonialForm({
           </div>
         </div>
       </section>
-
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
         <div
