@@ -4,9 +4,21 @@ import { useMemo, useState } from "react";
 
 import { AppShell } from "@/components/admin/AppShell";
 import { Breadcrumbs, PageHeader, SectionCard } from "@/components/admin/primitives";
-import { TestimonialForm, type TestimonialFormValues } from "@/components/admin/TestimonialForm";
+import {
+  TestimonialForm,
+  type TestimonialFormMediaChange,
+  type TestimonialFormValues,
+} from "@/components/admin/TestimonialForm";
 import { RequireAuth, useAuth } from "@/lib/auth";
-import { createTestimonial } from "@/lib/testimonials.functions";
+import {
+  createTestimonial,
+  updateTestimonialMedia,
+  type TestimonialMutationResult,
+} from "@/lib/testimonials.functions";
+import {
+  tryDeleteTestimonialMedia,
+  uploadTestimonialMedia,
+} from "@/lib/testimonial-media";
 import { buildDraftKey, clearDraft } from "@/lib/session-form-draft";
 
 export const Route = createFileRoute("/admin/testimonials/new")({
@@ -38,26 +50,94 @@ function NewTestimonialPage() {
   const [slugConflict, setSlugConflict] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  function mapMutationError(result: Extract<TestimonialMutationResult, { ok: false }>): string {
+    switch (result.reason) {
+      case "duplicate_slug":
+        return "A testimonial with this slug already exists.";
+      case "invalid_metrics":
+        return "Metric pairs are incomplete. Enter both value and label, or clear both.";
+      case "invalid_logo_type":
+        return "Choose a logo type (wordmark or symbol).";
+      default:
+        return "Couldn't create the testimonial. Please try again.";
+    }
+  }
+
   const mutation = useMutation({
-    mutationFn: (values: TestimonialFormValues) => createTestimonial({ data: values }),
-    onSuccess: (result) => {
-      if (!result.ok) {
-        if (result.reason === "duplicate_slug") {
-          setSlugConflict(true);
-          setErrorMessage("A testimonial with this slug already exists.");
-        } else {
-          setErrorMessage("Couldn't create the testimonial. Please try again.");
+    mutationFn: async ({
+      values,
+      media,
+    }: {
+      values: TestimonialFormValues;
+      media: TestimonialFormMediaChange;
+    }) => {
+      const created = await createTestimonial({ data: values });
+      if (!created.ok) return { phase: "create" as const, created, mediaError: null };
+
+      let mediaError: string | null = null;
+      let logoPath: string | null = null;
+      let photoPath: string | null = null;
+      try {
+        if (media.companyLogoFile) {
+          logoPath = await uploadTestimonialMedia(
+            created.testimonial.id,
+            "company-logo",
+            media.companyLogoFile,
+          );
         }
+      } catch (err) {
+        mediaError = err instanceof Error ? err.message : "Company logo upload failed.";
+      }
+      try {
+        if (media.clientPhotoFile) {
+          photoPath = await uploadTestimonialMedia(
+            created.testimonial.id,
+            "client-photo",
+            media.clientPhotoFile,
+          );
+        }
+      } catch (err) {
+        mediaError = err instanceof Error ? err.message : "Client photo upload failed.";
+      }
+
+      if (logoPath || photoPath) {
+        const persisted = await updateTestimonialMedia({
+          data: {
+            testimonialId: created.testimonial.id,
+            companyLogoPath: logoPath,
+            clientPhotoPath: photoPath,
+            companyLogoDisplayType: logoPath ? values.companyLogoDisplayType : null,
+          },
+        });
+        if (!persisted.ok) {
+          // Roll back orphaned objects
+          await Promise.all([
+            logoPath ? tryDeleteTestimonialMedia(logoPath) : Promise.resolve(),
+            photoPath ? tryDeleteTestimonialMedia(photoPath) : Promise.resolve(),
+          ]);
+          mediaError = "Couldn't attach uploaded media. You can retry from the edit page.";
+        }
+      }
+
+      return { phase: "created" as const, created, mediaError };
+    },
+    onSuccess: (result) => {
+      if (result.phase === "create" && !result.created.ok) {
+        if (result.created.reason === "duplicate_slug") setSlugConflict(true);
+        setErrorMessage(mapMutationError(result.created));
         return;
       }
       setSlugConflict(false);
       setErrorMessage(null);
       clearDraft(draftKey);
       queryClient.invalidateQueries({ queryKey: ["testimonials"] });
-      navigate({
-        to: "/admin/testimonials/$testimonialId",
-        params: { testimonialId: result.testimonial.id },
-      });
+      if (result.phase === "created") {
+        navigate({
+          to: "/admin/testimonials/$testimonialId",
+          params: { testimonialId: result.created.testimonial.id },
+          search: result.mediaError ? { notice: "media_failed" } : undefined,
+        });
+      }
     },
     onError: () => setErrorMessage("Couldn't create the testimonial. Please try again."),
   });
@@ -88,10 +168,10 @@ function NewTestimonialPage() {
             slugConflict={slugConflict}
             draftKey={draftKey}
             onCancel={() => navigate({ to: "/admin/testimonials" })}
-            onSubmit={(values) => {
+            onSubmit={(values, media) => {
               setSlugConflict(false);
               setErrorMessage(null);
-              mutation.mutate(values);
+              mutation.mutate({ values, media });
             }}
           />
         </SectionCard>

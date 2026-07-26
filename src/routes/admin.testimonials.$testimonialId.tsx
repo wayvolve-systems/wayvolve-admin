@@ -14,7 +14,10 @@ import {
   StatusBadge,
   type StatusTone,
 } from "@/components/admin/primitives";
-import { TestimonialForm } from "@/components/admin/TestimonialForm";
+import {
+  TestimonialForm,
+  type TestimonialFormMediaChange,
+} from "@/components/admin/TestimonialForm";
 import { Button } from "@/components/ui/button";
 import { RequireAuth, useAuth } from "@/lib/auth";
 import { CanView } from "@/lib/permission-gate";
@@ -25,9 +28,16 @@ import {
   publishTestimonial,
   unpublishTestimonial,
   updateTestimonial,
+  updateTestimonialMedia,
+  type LogoDisplayType,
   type TestimonialDetail,
+  type TestimonialMutationResult,
   type TestimonialWriteInput,
 } from "@/lib/testimonials.functions";
+import {
+  tryDeleteTestimonialMedia,
+  uploadTestimonialMedia,
+} from "@/lib/testimonial-media";
 
 export const Route = createFileRoute("/admin/testimonials/$testimonialId")({
   ssr: false,
@@ -38,6 +48,9 @@ export const Route = createFileRoute("/admin/testimonials/$testimonialId")({
       { property: "og:title", content: "Testimonial · Wayvolve Admin" },
       { property: "og:description", content: "Edit a client testimonial." },
     ],
+  }),
+  validateSearch: (search: Record<string, unknown>): { notice?: string } => ({
+    notice: typeof search?.notice === "string" ? search.notice : undefined,
   }),
   component: () => (
     <RequireAuth permission="content.view">
@@ -68,8 +81,24 @@ function formatDateTime(iso: string | null | undefined): string {
   }
 }
 
+function mapWriteError(reason: Extract<TestimonialMutationResult, { ok: false }>["reason"]): string {
+  switch (reason) {
+    case "duplicate_slug":
+      return "A testimonial with this slug already exists.";
+    case "consent_required":
+      return "Consent is required while this testimonial is Published.";
+    case "invalid_metrics":
+      return "Metric pairs are incomplete. Enter both value and label, or clear both.";
+    case "invalid_logo_type":
+      return "Choose a logo type (wordmark or symbol).";
+    default:
+      return "Couldn't save. You may not have permission for this change.";
+  }
+}
+
 function TestimonialDetailPage() {
   const { testimonialId } = Route.useParams();
+  const search = Route.useSearch();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { me } = useAuth();
@@ -81,7 +110,11 @@ function TestimonialDetailPage() {
 
   const [slugConflict, setSlugConflict] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(
+    search.notice === "media_failed"
+      ? "The testimonial draft was created, but attaching uploaded media failed. Try uploading again below."
+      : null,
+  );
 
   const query = useQuery<TestimonialDetail | null>({
     queryKey: ["testimonial", testimonialId],
@@ -101,17 +134,96 @@ function TestimonialDetailPage() {
   };
 
   const saveMutation = useMutation({
-    mutationFn: (values: TestimonialWriteInput) =>
-      updateTestimonial({ data: { testimonialId, ...values } }),
-    onSuccess: (result) => {
-      if (!result.ok) {
-        if (result.reason === "duplicate_slug") {
-          setSlugConflict(true);
-          setErrorMessage("A testimonial with this slug already exists.");
-        } else if (result.reason === "consent_required") {
-          setErrorMessage("Consent is required while this testimonial is Published.");
-        } else {
-          setErrorMessage("Couldn't save. You may not have permission for this change.");
+    mutationFn: async ({
+      values,
+      media,
+    }: {
+      values: TestimonialWriteInput;
+      media: TestimonialFormMediaChange;
+    }) => {
+      const previousLogo = query.data?.company_logo_path ?? null;
+      const previousPhoto = query.data?.client_photo_path ?? null;
+
+      // 1) Upload any new media first — if these fail we haven't touched the row yet.
+      let newLogoPath: string | null = null;
+      let newPhotoPath: string | null = null;
+      if (media.companyLogoFile) {
+        newLogoPath = await uploadTestimonialMedia(
+          testimonialId,
+          "company-logo",
+          media.companyLogoFile,
+        );
+      }
+      if (media.clientPhotoFile) {
+        newPhotoPath = await uploadTestimonialMedia(
+          testimonialId,
+          "client-photo",
+          media.clientPhotoFile,
+        );
+      }
+
+      // 2) Persist text fields.
+      const updated = await updateTestimonial({ data: { testimonialId, ...values } });
+      if (!updated.ok) {
+        // Roll back any freshly-uploaded orphans since the row didn't accept the change.
+        await Promise.all([
+          newLogoPath ? tryDeleteTestimonialMedia(newLogoPath) : Promise.resolve(),
+          newPhotoPath ? tryDeleteTestimonialMedia(newPhotoPath) : Promise.resolve(),
+        ]);
+        return { phase: "text" as const, result: updated };
+      }
+
+      // 3) Persist media pointers + display type when anything changed.
+      const mediaChanged =
+        !!newLogoPath ||
+        !!newPhotoPath ||
+        media.removeCompanyLogo ||
+        media.removeClientPhoto ||
+        (values.companyLogoDisplayType ?? null) !==
+          (query.data?.company_logo_display_type as LogoDisplayType | null);
+
+      if (mediaChanged) {
+        const persisted = await updateTestimonialMedia({
+          data: {
+            testimonialId,
+            companyLogoPath: newLogoPath,
+            clientPhotoPath: newPhotoPath,
+            clearCompanyLogo: media.removeCompanyLogo && !newLogoPath,
+            clearClientPhoto: media.removeClientPhoto && !newPhotoPath,
+            companyLogoDisplayType: values.companyLogoDisplayType,
+          },
+        });
+        if (!persisted.ok) {
+          await Promise.all([
+            newLogoPath ? tryDeleteTestimonialMedia(newLogoPath) : Promise.resolve(),
+            newPhotoPath ? tryDeleteTestimonialMedia(newPhotoPath) : Promise.resolve(),
+          ]);
+          return { phase: "media" as const, result: persisted };
+        }
+
+        // 4) Best-effort deletion of replaced/removed objects (only after row success).
+        if (newLogoPath && previousLogo && previousLogo !== newLogoPath) {
+          await tryDeleteTestimonialMedia(previousLogo);
+        }
+        if ((media.removeCompanyLogo || newLogoPath) && previousLogo && !newLogoPath && media.removeCompanyLogo) {
+          await tryDeleteTestimonialMedia(previousLogo);
+        }
+        if (newPhotoPath && previousPhoto && previousPhoto !== newPhotoPath) {
+          await tryDeleteTestimonialMedia(previousPhoto);
+        }
+        if (media.removeClientPhoto && !newPhotoPath && previousPhoto) {
+          await tryDeleteTestimonialMedia(previousPhoto);
+        }
+      }
+
+      return { phase: "done" as const, result: updated };
+    },
+    onSuccess: (outcome) => {
+      if (outcome.phase === "text" || outcome.phase === "media") {
+        const result = outcome.result;
+        if (!result.ok) {
+          if (result.reason === "duplicate_slug") setSlugConflict(true);
+          setErrorMessage(mapWriteError(result.reason));
         }
         return;
       }
@@ -120,7 +232,8 @@ function TestimonialDetailPage() {
       clearDraft(draftKey);
       invalidate();
     },
-    onError: () => setErrorMessage("Couldn't save. Please try again."),
+    onError: (err) =>
+      setErrorMessage(err instanceof Error ? err.message : "Couldn't save. Please try again."),
   });
 
   const publishMutation = useMutation({
@@ -130,7 +243,9 @@ function TestimonialDetailPage() {
         setErrorMessage(
           result.reason === "consent_required"
             ? "Confirm client consent before publishing."
-            : "Couldn't publish. Please try again.",
+            : result.reason === "invalid_logo_type"
+              ? "Choose a logo type (wordmark or symbol) before publishing."
+              : "Couldn't publish. Please try again.",
         );
         return;
       }
@@ -156,7 +271,18 @@ function TestimonialDetailPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: () => deleteTestimonial({ data: { testimonialId } }),
+    mutationFn: async () => {
+      const logo = query.data?.company_logo_path ?? null;
+      const photo = query.data?.client_photo_path ?? null;
+      const result = await deleteTestimonial({ data: { testimonialId } });
+      if (result.ok) {
+        await Promise.all([
+          tryDeleteTestimonialMedia(logo),
+          tryDeleteTestimonialMedia(photo),
+        ]);
+      }
+      return result;
+    },
     onSuccess: (result) => {
       if (!result.ok) {
         setErrorMessage("Couldn't delete this testimonial.");
@@ -352,16 +478,25 @@ function TestimonialDetailPage() {
               category: testimonial.category,
               quote: testimonial.quote,
               slug: testimonial.slug,
-              featured: testimonial.featured,
+              showOnHome: testimonial.show_on_home,
               displayOrder: testimonial.display_order,
               consentConfirmed: testimonial.consent_confirmed,
               internalNotes: testimonial.internal_notes,
+              metric1Value: testimonial.metric_1_value,
+              metric1Label: testimonial.metric_1_label,
+              metric2Value: testimonial.metric_2_value,
+              metric2Label: testimonial.metric_2_label,
+              companyLogoDisplayType: testimonial.company_logo_path
+                ? (testimonial.company_logo_display_type as LogoDisplayType)
+                : null,
+              companyLogoPath: testimonial.company_logo_path,
+              clientPhotoPath: testimonial.client_photo_path,
               isPublished,
             }}
             onCancel={() => navigate({ to: "/admin/testimonials" })}
-            onSubmit={(values) => {
+            onSubmit={(values, media) => {
               clearBanners();
-              saveMutation.mutate(values);
+              saveMutation.mutate({ values, media });
             }}
           />
         </SectionCard>

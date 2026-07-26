@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, MessageSquareQuote, Plus, RefreshCw, Star } from "lucide-react";
+import { ChevronLeft, ChevronRight, Home, Image as ImageIcon, MessageSquareQuote, Plus, RefreshCw, User } from "lucide-react";
 
 import { AppShell } from "@/components/admin/AppShell";
 import {
