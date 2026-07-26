@@ -75,6 +75,74 @@ export const Route = createFileRoute("/admin/testimonials/")({
 });
 
 const PAGE_SIZE = 20;
+const TESTIMONIALS_LIST_STATE_KEY = "wayvolve:admin:testimonials:list-state";
+
+function normalizeTestimonialsSearch(input: TestimonialsSearch): TestimonialsSearch {
+  const out: TestimonialsSearch = {};
+  if (typeof input.q === "string" && input.q.length > 0) out.q = input.q.slice(0, 100);
+  if (typeof input.status === "string" && VALID_STATUSES.has(input.status)) {
+    out.status = input.status;
+  }
+  if (typeof input.category === "string" && VALID_CATEGORIES.has(input.category)) {
+    out.category = input.category;
+  }
+  const pageNum = typeof input.page === "number" ? input.page : Number(input.page);
+  if (Number.isFinite(pageNum) && pageNum > 1) out.page = Math.floor(pageNum);
+  return out;
+}
+
+function hasTestimonialsListState(state: TestimonialsSearch): boolean {
+  return Boolean(state.q || state.status || state.category || (state.page && state.page > 1));
+}
+
+function canUseSessionStorage(): boolean {
+  return typeof window !== "undefined" && typeof window.sessionStorage !== "undefined";
+}
+
+function clearTestimonialsListState(): void {
+  if (!canUseSessionStorage()) return;
+  try {
+    window.sessionStorage.removeItem(TESTIMONIALS_LIST_STATE_KEY);
+  } catch {
+    /* ignore unavailable storage */
+  }
+}
+
+function readTestimonialsListState(): TestimonialsSearch | null {
+  if (!canUseSessionStorage()) return null;
+  try {
+    const raw = window.sessionStorage.getItem(TESTIMONIALS_LIST_STATE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      clearTestimonialsListState();
+      return null;
+    }
+    const normalized = normalizeTestimonialsSearch(parsed as TestimonialsSearch);
+    if (!hasTestimonialsListState(normalized)) {
+      clearTestimonialsListState();
+      return null;
+    }
+    return normalized;
+  } catch {
+    clearTestimonialsListState();
+    return null;
+  }
+}
+
+function writeTestimonialsListState(state: TestimonialsSearch): void {
+  const normalized = normalizeTestimonialsSearch(state);
+  if (!hasTestimonialsListState(normalized)) {
+    clearTestimonialsListState();
+    return;
+  }
+  if (!canUseSessionStorage()) return;
+  try {
+    window.sessionStorage.setItem(TESTIMONIALS_LIST_STATE_KEY, JSON.stringify(normalized));
+  } catch {
+    /* ignore unavailable storage */
+  }
+}
 
 function statusTone(status: string): StatusTone {
   switch (status) {
@@ -105,6 +173,12 @@ function formatDate(iso: string | null | undefined): string {
 function TestimonialsListPage() {
   const urlSearch = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
+  const urlHasListState = hasTestimonialsListState(urlSearch);
+  const [listStateReady, setListStateReady] = useState(
+    () => urlHasListState || readTestimonialsListState() === null,
+  );
+  const initialRestoreCheckedRef = useRef(false);
+  const intentionalCleanRef = useRef(false);
 
   const search = urlSearch.q ?? "";
   const status = urlSearch.status ?? "";
@@ -114,6 +188,46 @@ function TestimonialsListPage() {
   // Local search input state (kept responsive while debouncing writes to URL).
   const [searchInput, setSearchInput] = useState(search);
   const lastUrlSearchRef = useRef(search);
+
+  useEffect(() => {
+    if (initialRestoreCheckedRef.current) return;
+    initialRestoreCheckedRef.current = true;
+    if (urlHasListState) {
+      setListStateReady(true);
+      return;
+    }
+    const savedState = readTestimonialsListState();
+    if (!savedState) {
+      setListStateReady(true);
+      return;
+    }
+    void navigate({ search: savedState, replace: true }).finally(() => setListStateReady(true));
+  }, [navigate, urlHasListState]);
+
+  useEffect(() => {
+    if (!listStateReady) return;
+    const normalized = normalizeTestimonialsSearch({
+      q: search || undefined,
+      status: status || undefined,
+      category: category || undefined,
+      page,
+    });
+    if (hasTestimonialsListState(normalized)) {
+      intentionalCleanRef.current = false;
+      writeTestimonialsListState(normalized);
+      return;
+    }
+    if (intentionalCleanRef.current) {
+      intentionalCleanRef.current = false;
+      clearTestimonialsListState();
+    }
+  }, [category, listStateReady, page, search, status]);
+
+  const rememberIntentionalClean = (nextState: TestimonialsSearch) => {
+    if (hasTestimonialsListState(nextState)) return;
+    intentionalCleanRef.current = true;
+    clearTestimonialsListState();
+  };
 
   // Sync local input when the URL changes externally (back/forward, clear, etc.).
   useEffect(() => {
@@ -128,40 +242,76 @@ function TestimonialsListPage() {
     if (searchInput === search) return;
     const handle = setTimeout(() => {
       lastUrlSearchRef.current = searchInput;
-      navigate({
-        search: (prev: TestimonialsSearch) => ({
-          ...prev,
+      rememberIntentionalClean(
+        normalizeTestimonialsSearch({
           q: searchInput ? searchInput : undefined,
+          status: status || undefined,
+          category: category || undefined,
           page: undefined,
         }),
+      );
+      navigate({
+        search: (prev: TestimonialsSearch) =>
+          normalizeTestimonialsSearch({
+            ...prev,
+            q: searchInput ? searchInput : undefined,
+            page: undefined,
+          }),
         replace: true,
       });
     }, 300);
     return () => clearTimeout(handle);
-  }, [searchInput, search, navigate]);
+  }, [category, navigate, search, searchInput, status]);
 
   const setStatus = (value: string) => {
-    navigate({
-      search: (prev: TestimonialsSearch) => ({
-        ...prev,
+    rememberIntentionalClean(
+      normalizeTestimonialsSearch({
+        q: search || undefined,
         status: value || undefined,
+        category: category || undefined,
         page: undefined,
       }),
+    );
+    navigate({
+      search: (prev: TestimonialsSearch) =>
+        normalizeTestimonialsSearch({
+          ...prev,
+          status: value || undefined,
+          page: undefined,
+        }),
     });
   };
   const setCategory = (value: string) => {
-    navigate({
-      search: (prev: TestimonialsSearch) => ({
-        ...prev,
+    rememberIntentionalClean(
+      normalizeTestimonialsSearch({
+        q: search || undefined,
+        status: status || undefined,
         category: value || undefined,
         page: undefined,
       }),
+    );
+    navigate({
+      search: (prev: TestimonialsSearch) =>
+        normalizeTestimonialsSearch({
+          ...prev,
+          category: value || undefined,
+          page: undefined,
+        }),
     });
   };
   const setPage = (updater: (p: number) => number) => {
     const next = Math.max(1, updater(page));
+    rememberIntentionalClean(
+      normalizeTestimonialsSearch({
+        q: search || undefined,
+        status: status || undefined,
+        category: category || undefined,
+        page: next > 1 ? next : undefined,
+      }),
+    );
     navigate({
-      search: (prev: TestimonialsSearch) => ({ ...prev, page: next > 1 ? next : undefined }),
+      search: (prev: TestimonialsSearch) =>
+        normalizeTestimonialsSearch({ ...prev, page: next > 1 ? next : undefined }),
     });
   };
 
@@ -179,18 +329,28 @@ function TestimonialsListPage() {
       }),
     placeholderData: keepPreviousData,
     staleTime: 15_000,
+    enabled: listStateReady,
   });
 
   // If the current page is out of range for a filtered result set, fall back to page 1.
   useEffect(() => {
     if (!query.data) return;
     if (page > 1 && query.data.rows.length === 0) {
+      rememberIntentionalClean(
+        normalizeTestimonialsSearch({
+          q: search || undefined,
+          status: status || undefined,
+          category: category || undefined,
+          page: undefined,
+        }),
+      );
       navigate({
-        search: (prev: TestimonialsSearch) => ({ ...prev, page: undefined }),
+        search: (prev: TestimonialsSearch) =>
+          normalizeTestimonialsSearch({ ...prev, page: undefined }),
         replace: true,
       });
     }
-  }, [query.data, page, navigate]);
+  }, [category, navigate, page, query.data, search, status]);
 
   const rows = query.data?.rows ?? [];
   const total = query.data?.total ?? null;
