@@ -930,8 +930,19 @@ export function TestimonialForm({
               </div>
             </div>
           </div>
+          <div className="mt-4 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+            <span className="uppercase tracking-wide">Placement:</span>
+            <span className="rounded-full border border-border bg-surface px-2 py-0.5 text-foreground">
+              {category === "general" || category === "ai-systems"
+                ? "Home"
+                : showOnHome
+                  ? "Home · AI Voice Agents"
+                  : "AI Voice Agents"}
+            </span>
+          </div>
         </div>
       </section>
+
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
         <div
