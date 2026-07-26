@@ -262,6 +262,12 @@ type SanitizedWrite = {
   company_logo_display_type: LogoDisplayType | null;
 };
 
+export function resolveShowOnHome(category: string, input: unknown): boolean {
+  if (category === "general" || category === "ai-systems") return true;
+  if (category === "ai-voice-agents") return Boolean(input);
+  return Boolean(input);
+}
+
 function sanitizeWriteInput(input: TestimonialWriteInput): SanitizedWrite {
   const m1 = sanitizeMetric(input?.metric1Value, input?.metric1Label, 1);
   const m2 = sanitizeMetric(input?.metric2Value, input?.metric2Label, 2);
