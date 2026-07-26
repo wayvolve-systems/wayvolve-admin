@@ -28,8 +28,29 @@ import {
   type LeadListResult,
 } from "@/lib/leads.functions";
 
+type LeadsSearch = {
+  q?: string;
+  status?: string;
+  priority?: string;
+  page?: number;
+};
+
+const VALID_LEAD_STATUSES = new Set<string>(LEAD_STATUSES);
+const VALID_LEAD_PRIORITIES = new Set<string>(LEAD_PRIORITIES);
+
 export const Route = createFileRoute("/admin/leads/")({
   ssr: false,
+  validateSearch: (raw: Record<string, unknown>): LeadsSearch => {
+    const out: LeadsSearch = {};
+    if (typeof raw.q === "string" && raw.q.length > 0) out.q = raw.q.slice(0, 100);
+    if (typeof raw.status === "string" && VALID_LEAD_STATUSES.has(raw.status))
+      out.status = raw.status;
+    if (typeof raw.priority === "string" && VALID_LEAD_PRIORITIES.has(raw.priority))
+      out.priority = raw.priority;
+    const pageNum = typeof raw.page === "number" ? raw.page : Number(raw.page);
+    if (Number.isFinite(pageNum) && pageNum > 1) out.page = Math.floor(pageNum);
+    return out;
+  },
   head: () => ({
     meta: [
       { title: "Leads · Wayvolve Admin" },
@@ -44,6 +65,7 @@ export const Route = createFileRoute("/admin/leads/")({
     </RequireAuth>
   ),
 });
+
 
 const PAGE_SIZE = 20;
 
