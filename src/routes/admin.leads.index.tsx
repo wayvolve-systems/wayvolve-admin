@@ -118,10 +118,56 @@ function formatDate(iso: string): string {
 }
 
 function LeadsPage() {
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<string>("");
-  const [priority, setPriority] = useState<string>("");
-  const [page, setPage] = useState(1);
+  const urlSearch = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
+
+  const search = urlSearch.q ?? "";
+  const status = urlSearch.status ?? "";
+  const priority = urlSearch.priority ?? "";
+  const page = urlSearch.page ?? 1;
+
+  const [searchInput, setSearchInput] = useState(search);
+  const lastUrlSearchRef = useRef(search);
+
+  useEffect(() => {
+    if (search !== lastUrlSearchRef.current) {
+      lastUrlSearchRef.current = search;
+      setSearchInput(search);
+    }
+  }, [search]);
+
+  useEffect(() => {
+    if (searchInput === search) return;
+    const handle = setTimeout(() => {
+      lastUrlSearchRef.current = searchInput;
+      navigate({
+        search: (prev: LeadsSearch) => ({
+          ...prev,
+          q: searchInput ? searchInput : undefined,
+          page: undefined,
+        }),
+        replace: true,
+      });
+    }, 300);
+    return () => clearTimeout(handle);
+  }, [searchInput, search, navigate]);
+
+  const setStatus = (value: string) => {
+    navigate({
+      search: (prev: LeadsSearch) => ({ ...prev, status: value || undefined, page: undefined }),
+    });
+  };
+  const setPriority = (value: string) => {
+    navigate({
+      search: (prev: LeadsSearch) => ({ ...prev, priority: value || undefined, page: undefined }),
+    });
+  };
+  const setPage = (updater: (p: number) => number) => {
+    const next = Math.max(1, updater(page));
+    navigate({
+      search: (prev: LeadsSearch) => ({ ...prev, page: next > 1 ? next : undefined }),
+    });
+  };
 
   const query = useQuery<LeadListResult>({
     queryKey: ["leads", { search, status, priority, page }],
@@ -139,6 +185,16 @@ function LeadsPage() {
     staleTime: 15_000,
   });
 
+  useEffect(() => {
+    if (!query.data) return;
+    if (page > 1 && query.data.rows.length === 0) {
+      navigate({
+        search: (prev: LeadsSearch) => ({ ...prev, page: undefined }),
+        replace: true,
+      });
+    }
+  }, [query.data, page, navigate]);
+
   const rows = query.data?.rows ?? [];
   const total = query.data?.total ?? null;
   const from = rows.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
@@ -152,10 +208,7 @@ function LeadsPage() {
     return `${from}–${to}`;
   }, [rows.length, from, to, total]);
 
-  const onFilterChange = (fn: () => void) => {
-    setPage(1);
-    fn();
-  };
+
 
   return (
     <AppShell>
