@@ -130,7 +130,7 @@ function TestimonialsListPage() {
     const handle = setTimeout(() => {
       lastUrlSearchRef.current = searchInput;
       navigate({
-        search: (prev) => ({
+        search: (prev: TestimonialsSearch) => ({
           ...prev,
           q: searchInput ? searchInput : undefined,
           page: undefined,
@@ -143,18 +143,18 @@ function TestimonialsListPage() {
 
   const setStatus = (value: string) => {
     navigate({
-      search: (prev) => ({ ...prev, status: value || undefined, page: undefined }),
+      search: (prev: TestimonialsSearch) => ({ ...prev, status: value || undefined, page: undefined }),
     });
   };
   const setCategory = (value: string) => {
     navigate({
-      search: (prev) => ({ ...prev, category: value || undefined, page: undefined }),
+      search: (prev: TestimonialsSearch) => ({ ...prev, category: value || undefined, page: undefined }),
     });
   };
   const setPage = (updater: (p: number) => number) => {
     const next = Math.max(1, updater(page));
     navigate({
-      search: (prev) => ({ ...prev, page: next > 1 ? next : undefined }),
+      search: (prev: TestimonialsSearch) => ({ ...prev, page: next > 1 ? next : undefined }),
     });
   };
 
@@ -178,7 +178,7 @@ function TestimonialsListPage() {
   useEffect(() => {
     if (!query.data) return;
     if (page > 1 && query.data.rows.length === 0) {
-      navigate({ search: (prev) => ({ ...prev, page: undefined }), replace: true });
+      navigate({ search: (prev: TestimonialsSearch) => ({ ...prev, page: undefined }), replace: true });
     }
   }, [query.data, page, navigate]);
 
