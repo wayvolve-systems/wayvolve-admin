@@ -286,7 +286,7 @@ function sanitizeWriteInput(input: TestimonialWriteInput): SanitizedWrite {
     category: sanitizeCategory(input?.category),
     quote: sanitizeQuote(input?.quote),
     slug: sanitizeSlug(input?.slug),
-    show_on_home: !!input?.showOnHome,
+    show_on_home: resolveShowOnHome(sanitizeCategory(input?.category), input?.showOnHome),
     display_order: sanitizeDisplayOrder(input?.displayOrder),
     consent_confirmed: !!input?.consentConfirmed,
     internal_notes: sanitizeString(input?.internalNotes, {
