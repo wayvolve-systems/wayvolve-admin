@@ -491,7 +491,18 @@ export function TestimonialForm({
             <select
               className={inputCls}
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                // Switching to ai-voice-agents from an auto-home category must not
+                // silently inherit true — reset the optional checkbox to unchecked.
+                if (
+                  next === "ai-voice-agents" &&
+                  (category === "general" || category === "ai-systems")
+                ) {
+                  setShowOnHome(false);
+                }
+                setCategory(next);
+              }}
             >
               {TESTIMONIAL_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -501,6 +512,7 @@ export function TestimonialForm({
             </select>
             {fieldErr(clientErr.category)}
           </label>
+
         </div>
       </section>
 
