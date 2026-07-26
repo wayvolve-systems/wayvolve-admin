@@ -10,12 +10,7 @@ export const LOGO_MIME_TYPES = [
   "image/svg+xml",
 ] as const;
 
-export const PHOTO_MIME_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/avif",
-] as const;
+export const PHOTO_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"] as const;
 
 export const LOGO_MAX_BYTES = 5 * 1024 * 1024;
 export const PHOTO_MAX_BYTES = 8 * 1024 * 1024;

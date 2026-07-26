@@ -34,10 +34,7 @@ import {
   type TestimonialMutationResult,
   type TestimonialWriteInput,
 } from "@/lib/testimonials.functions";
-import {
-  tryDeleteTestimonialMedia,
-  uploadTestimonialMedia,
-} from "@/lib/testimonial-media";
+import { tryDeleteTestimonialMedia, uploadTestimonialMedia } from "@/lib/testimonial-media";
 
 export const Route = createFileRoute("/admin/testimonials/$testimonialId")({
   ssr: false,
@@ -81,7 +78,9 @@ function formatDateTime(iso: string | null | undefined): string {
   }
 }
 
-function mapWriteError(reason: Extract<TestimonialMutationResult, { ok: false }>["reason"]): string {
+function mapWriteError(
+  reason: Extract<TestimonialMutationResult, { ok: false }>["reason"],
+): string {
   switch (reason) {
     case "duplicate_slug":
       return "A testimonial with this slug already exists.";
@@ -205,7 +204,12 @@ function TestimonialDetailPage() {
         if (newLogoPath && previousLogo && previousLogo !== newLogoPath) {
           await tryDeleteTestimonialMedia(previousLogo);
         }
-        if ((media.removeCompanyLogo || newLogoPath) && previousLogo && !newLogoPath && media.removeCompanyLogo) {
+        if (
+          (media.removeCompanyLogo || newLogoPath) &&
+          previousLogo &&
+          !newLogoPath &&
+          media.removeCompanyLogo
+        ) {
           await tryDeleteTestimonialMedia(previousLogo);
         }
         if (newPhotoPath && previousPhoto && previousPhoto !== newPhotoPath) {
@@ -276,10 +280,7 @@ function TestimonialDetailPage() {
       const photo = query.data?.client_photo_path ?? null;
       const result = await deleteTestimonial({ data: { testimonialId } });
       if (result.ok) {
-        await Promise.all([
-          tryDeleteTestimonialMedia(logo),
-          tryDeleteTestimonialMedia(photo),
-        ]);
+        await Promise.all([tryDeleteTestimonialMedia(logo), tryDeleteTestimonialMedia(photo)]);
       }
       return result;
     },

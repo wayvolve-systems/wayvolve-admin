@@ -102,9 +102,7 @@ export function TestimonialForm({
   const [slugTouched, setSlugTouched] = useState<boolean>(
     initialDraft?.slugTouched ?? !!initial?.slug,
   );
-  const [showOnHome, setShowOnHome] = useState<boolean>(
-    pick("showOnHome", !!initial?.showOnHome),
-  );
+  const [showOnHome, setShowOnHome] = useState<boolean>(pick("showOnHome", !!initial?.showOnHome));
   const [displayOrder, setDisplayOrder] = useState<number>(
     pick("displayOrder", initial?.displayOrder ?? 0),
   );
@@ -367,8 +365,7 @@ export function TestimonialForm({
       errs.metric1 = "Enter both the metric value and its label, or clear both.";
     if ((m2v && !m2l) || (!m2v && m2l))
       errs.metric2 = "Enter both the metric value and its label, or clear both.";
-    if ((m2v || m2l) && !(m1v && m1l))
-      errs.metric2 = "Fill metric 1 before adding metric 2.";
+    if ((m2v || m2l) && !(m1v && m1l)) errs.metric2 = "Fill metric 1 before adding metric 2.";
     if (m1v.length > METRIC_VALUE_MAX)
       errs.metric1 = `Value must be at most ${METRIC_VALUE_MAX} characters.`;
     if (m1l.length > METRIC_LABEL_MAX)
@@ -583,8 +580,8 @@ export function TestimonialForm({
       <section className={sectionCls}>
         <h3 className={sectionTitleCls}>Company logo</h3>
         <p className="text-xs text-muted-foreground">
-          JPEG, PNG, WebP, AVIF or SVG. Up to 5 MB. Choose Wordmark if the logo already contains
-          the company name; choose Symbol / icon to render the icon alongside the company name.
+          JPEG, PNG, WebP, AVIF or SVG. Up to 5 MB. Choose Wordmark if the logo already contains the
+          company name; choose Symbol / icon to render the icon alongside the company name.
         </p>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
           <div
@@ -866,18 +863,16 @@ export function TestimonialForm({
           <div className="mb-3 flex items-center gap-3">
             {activeLogoUrl ? (
               // eslint-disable-next-line jsx-a11y/img-redundant-alt
-              <img
-                src={activeLogoUrl}
-                alt=""
-                className="h-8 max-w-[140px] object-contain"
-              />
+              <img src={activeLogoUrl} alt="" className="h-8 max-w-[140px] object-contain" />
             ) : null}
             {activeShowsCompanyName && companyName ? (
               <span className="text-sm font-semibold text-foreground">{companyName}</span>
             ) : null}
           </div>
           <blockquote className="text-sm leading-relaxed text-foreground">
-            {quote.trim() ? `"${quote.trim()}"` : (
+            {quote.trim() ? (
+              `"${quote.trim()}"`
+            ) : (
               <span className="text-muted-foreground">
                 Your testimonial quote will appear here.
               </span>
@@ -900,11 +895,7 @@ export function TestimonialForm({
           <div className="mt-5 flex items-center gap-3 border-t border-border pt-4">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-surface">
               {activePhotoUrl ? (
-                <img
-                  src={activePhotoUrl}
-                  alt=""
-                  className="h-full w-full object-cover"
-                />
+                <img src={activePhotoUrl} alt="" className="h-full w-full object-cover" />
               ) : (
                 <span className="text-xs font-semibold text-muted-foreground" aria-hidden>
                   {initials(clientName)}
