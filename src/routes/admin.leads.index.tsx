@@ -66,7 +66,6 @@ export const Route = createFileRoute("/admin/leads/")({
   ),
 });
 
-
 const PAGE_SIZE = 20;
 
 function statusTone(status: string): StatusTone {
@@ -207,8 +206,6 @@ function LeadsPage() {
     if (total != null) return `${from}–${to} of ${total}`;
     return `${from}–${to}`;
   }, [rows.length, from, to, total]);
-
-
 
   return (
     <AppShell>

@@ -74,7 +74,6 @@ export const Route = createFileRoute("/admin/testimonials/")({
   ),
 });
 
-
 const PAGE_SIZE = 20;
 
 function statusTone(status: string): StatusTone {
@@ -143,12 +142,20 @@ function TestimonialsListPage() {
 
   const setStatus = (value: string) => {
     navigate({
-      search: (prev: TestimonialsSearch) => ({ ...prev, status: value || undefined, page: undefined }),
+      search: (prev: TestimonialsSearch) => ({
+        ...prev,
+        status: value || undefined,
+        page: undefined,
+      }),
     });
   };
   const setCategory = (value: string) => {
     navigate({
-      search: (prev: TestimonialsSearch) => ({ ...prev, category: value || undefined, page: undefined }),
+      search: (prev: TestimonialsSearch) => ({
+        ...prev,
+        category: value || undefined,
+        page: undefined,
+      }),
     });
   };
   const setPage = (updater: (p: number) => number) => {
@@ -178,7 +185,10 @@ function TestimonialsListPage() {
   useEffect(() => {
     if (!query.data) return;
     if (page > 1 && query.data.rows.length === 0) {
-      navigate({ search: (prev: TestimonialsSearch) => ({ ...prev, page: undefined }), replace: true });
+      navigate({
+        search: (prev: TestimonialsSearch) => ({ ...prev, page: undefined }),
+        replace: true,
+      });
     }
   }, [query.data, page, navigate]);
 
@@ -194,8 +204,6 @@ function TestimonialsListPage() {
     if (total != null) return `${from}–${to} of ${total}`;
     return `${from}–${to}`;
   }, [rows.length, from, to, total]);
-
-
 
   return (
     <AppShell>
@@ -263,7 +271,6 @@ function TestimonialsListPage() {
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               className="h-10 rounded-full border border-border bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            
             >
               <option value="">All categories</option>
               {TESTIMONIAL_CATEGORIES.map((c) => (
