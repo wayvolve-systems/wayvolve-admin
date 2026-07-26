@@ -104,10 +104,59 @@ function formatDate(iso: string | null | undefined): string {
 }
 
 function TestimonialsListPage() {
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<string>("");
-  const [category, setCategory] = useState<string>("");
-  const [page, setPage] = useState(1);
+  const urlSearch = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
+
+  const search = urlSearch.q ?? "";
+  const status = urlSearch.status ?? "";
+  const category = urlSearch.category ?? "";
+  const page = urlSearch.page ?? 1;
+
+  // Local search input state (kept responsive while debouncing writes to URL).
+  const [searchInput, setSearchInput] = useState(search);
+  const lastUrlSearchRef = useRef(search);
+
+  // Sync local input when the URL changes externally (back/forward, clear, etc.).
+  useEffect(() => {
+    if (search !== lastUrlSearchRef.current) {
+      lastUrlSearchRef.current = search;
+      setSearchInput(search);
+    }
+  }, [search]);
+
+  // Debounce writing searchInput → URL.
+  useEffect(() => {
+    if (searchInput === search) return;
+    const handle = setTimeout(() => {
+      lastUrlSearchRef.current = searchInput;
+      navigate({
+        search: (prev) => ({
+          ...prev,
+          q: searchInput ? searchInput : undefined,
+          page: undefined,
+        }),
+        replace: true,
+      });
+    }, 300);
+    return () => clearTimeout(handle);
+  }, [searchInput, search, navigate]);
+
+  const setStatus = (value: string) => {
+    navigate({
+      search: (prev) => ({ ...prev, status: value || undefined, page: undefined }),
+    });
+  };
+  const setCategory = (value: string) => {
+    navigate({
+      search: (prev) => ({ ...prev, category: value || undefined, page: undefined }),
+    });
+  };
+  const setPage = (updater: (p: number) => number) => {
+    const next = Math.max(1, updater(page));
+    navigate({
+      search: (prev) => ({ ...prev, page: next > 1 ? next : undefined }),
+    });
+  };
 
   const query = useQuery<TestimonialListResult>({
     queryKey: ["testimonials", { search, status, category, page }],
@@ -125,6 +174,14 @@ function TestimonialsListPage() {
     staleTime: 15_000,
   });
 
+  // If the current page is out of range for a filtered result set, fall back to page 1.
+  useEffect(() => {
+    if (!query.data) return;
+    if (page > 1 && query.data.rows.length === 0) {
+      navigate({ search: (prev) => ({ ...prev, page: undefined }), replace: true });
+    }
+  }, [query.data, page, navigate]);
+
   const rows = query.data?.rows ?? [];
   const total = query.data?.total ?? null;
   const from = rows.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
@@ -138,10 +195,7 @@ function TestimonialsListPage() {
     return `${from}–${to}`;
   }, [rows.length, from, to, total]);
 
-  const onFilterChange = (fn: () => void) => {
-    setPage(1);
-    fn();
-  };
+
 
   return (
     <AppShell>
