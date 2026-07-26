@@ -9,16 +9,25 @@ import { authorizeCaller } from "./server-authorization";
 // Constants (mirror DB CHECK constraints exactly)
 // ---------------------------------------------------------------------------
 
-export const TESTIMONIAL_CATEGORIES = [
-  "AI Voice Agents",
-  "AI Automations",
-  "Websites",
-  "AI Consultation",
-] as const;
+export const TESTIMONIAL_CATEGORIES = ["general", "ai-voice-agents", "ai-systems"] as const;
 export type TestimonialCategory = (typeof TESTIMONIAL_CATEGORIES)[number];
+
+export const TESTIMONIAL_CATEGORY_LABELS: Record<TestimonialCategory, string> = {
+  general: "General",
+  "ai-voice-agents": "AI Voice Agents",
+  "ai-systems": "AI Systems",
+};
 
 export const TESTIMONIAL_STATUSES = ["Draft", "Published", "Unpublished"] as const;
 export type TestimonialStatus = (typeof TESTIMONIAL_STATUSES)[number];
+
+export const LOGO_DISPLAY_TYPES = ["wordmark", "symbol"] as const;
+export type LogoDisplayType = (typeof LOGO_DISPLAY_TYPES)[number];
+
+export const LOGO_DISPLAY_TYPE_LABELS: Record<LogoDisplayType, string> = {
+  wordmark: "Wordmark",
+  symbol: "Symbol / icon",
+};
 
 export const QUOTE_MIN_LENGTH = 20;
 export const QUOTE_MAX_LENGTH = 3000;
@@ -29,8 +38,11 @@ export const CLIENT_NAME_MAX = 200;
 export const CLIENT_ROLE_MAX = 200;
 export const COMPANY_NAME_MAX = 200;
 export const INTERNAL_NOTES_MAX = 2000;
+export const METRIC_VALUE_MAX = 40;
+export const METRIC_LABEL_MAX = 100;
 export const MAX_SEARCH_LENGTH = 100;
 export const MAX_PAGE_SIZE = 100;
+export const MEDIA_PATH_MAX = 400;
 
 // ---------------------------------------------------------------------------
 // Types
@@ -48,10 +60,17 @@ export type TestimonialListRow = Pick<
   | "category"
   | "status"
   | "featured"
+  | "show_on_home"
   | "display_order"
   | "published_at"
   | "updated_at"
   | "created_at"
+  | "company_logo_path"
+  | "client_photo_path"
+  | "metric_1_value"
+  | "metric_1_label"
+  | "metric_2_value"
+  | "metric_2_label"
 >;
 
 export type TestimonialDetail = TestimonialRow;
@@ -78,15 +97,28 @@ export type TestimonialWriteInput = {
   category: string;
   quote: string;
   slug: string;
-  featured: boolean;
+  showOnHome: boolean;
   displayOrder: number;
   consentConfirmed: boolean;
   internalNotes: string | null;
+  metric1Value: string | null;
+  metric1Label: string | null;
+  metric2Value: string | null;
+  metric2Label: string | null;
+  companyLogoDisplayType: LogoDisplayType | null;
 };
 
 export type TestimonialMutationResult =
   | { ok: true; testimonial: TestimonialDetail }
-  | { ok: false; reason: "duplicate_slug" | "not_updatable" | "consent_required" };
+  | {
+      ok: false;
+      reason:
+        | "duplicate_slug"
+        | "not_updatable"
+        | "consent_required"
+        | "invalid_metrics"
+        | "invalid_logo_type";
+    };
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -103,8 +135,6 @@ function assertUuid(value: unknown): string {
 
 /**
  * Normalize a slug candidate to lowercase kebab-case.
- * Accepts arbitrary text and returns only [a-z0-9-] with no leading/trailing
- * or repeated hyphens. Never accepts raw URLs or query strings meaningfully.
  */
 export function normalizeSlug(raw: string): string {
   return raw
@@ -163,24 +193,80 @@ function sanitizeCategory(raw: unknown): TestimonialCategory {
 
 function sanitizeDisplayOrder(raw: unknown): number {
   const n = typeof raw === "number" ? raw : Number(raw);
-  if (!Number.isFinite(n) || !Number.isInteger(n) || n < DISPLAY_ORDER_MIN || n > DISPLAY_ORDER_MAX) {
+  if (
+    !Number.isFinite(n) ||
+    !Number.isInteger(n) ||
+    n < DISPLAY_ORDER_MIN ||
+    n > DISPLAY_ORDER_MAX
+  ) {
     throw new Error("INVALID_DISPLAY_ORDER");
   }
   return n;
 }
 
-function sanitizeWriteInput(input: TestimonialWriteInput): {
+function sanitizeMediaPath(raw: unknown, kind: "company-logo" | "client-photo"): string | null {
+  if (raw === null || raw === undefined || raw === "") return null;
+  if (typeof raw !== "string") throw new Error("INVALID_MEDIA_PATH");
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (trimmed.length > MEDIA_PATH_MAX) throw new Error("INVALID_MEDIA_PATH");
+  // Only allow paths our uploader produces — no traversal, no absolute URLs.
+  const expected = new RegExp(`^testimonials/[0-9a-f-]{36}/${kind}-\\d+\\.[a-z0-9]{2,5}$`);
+  if (!expected.test(trimmed)) throw new Error("INVALID_MEDIA_PATH");
+  return trimmed;
+}
+
+function sanitizeLogoDisplayType(raw: unknown): LogoDisplayType | null {
+  if (raw === null || raw === undefined || raw === "") return null;
+  if (typeof raw !== "string") throw new Error("INVALID_LOGO_DISPLAY_TYPE");
+  if (!(LOGO_DISPLAY_TYPES as readonly string[]).includes(raw)) {
+    throw new Error("INVALID_LOGO_DISPLAY_TYPE");
+  }
+  return raw as LogoDisplayType;
+}
+
+type MetricPair = { value: string | null; label: string | null };
+
+function sanitizeMetric(rawValue: unknown, rawLabel: unknown, slot: 1 | 2): MetricPair {
+  const value = sanitizeString(rawValue, {
+    max: METRIC_VALUE_MAX,
+    required: false,
+    field: `METRIC_${slot}_VALUE`,
+  });
+  const label = sanitizeString(rawLabel, {
+    max: METRIC_LABEL_MAX,
+    required: false,
+    field: `METRIC_${slot}_LABEL`,
+  });
+  const bothPresent = value !== null && label !== null;
+  const bothAbsent = value === null && label === null;
+  if (!bothPresent && !bothAbsent) throw new Error(`INCOMPLETE_METRIC_${slot}`);
+  return { value, label };
+}
+
+type SanitizedWrite = {
   client_name: string;
   client_role: string | null;
   company_name: string | null;
   category: TestimonialCategory;
   quote: string;
   slug: string;
-  featured: boolean;
+  show_on_home: boolean;
   display_order: number;
   consent_confirmed: boolean;
   internal_notes: string | null;
-} {
+  metric_1_value: string | null;
+  metric_1_label: string | null;
+  metric_2_value: string | null;
+  metric_2_label: string | null;
+  company_logo_display_type: LogoDisplayType | null;
+};
+
+function sanitizeWriteInput(input: TestimonialWriteInput): SanitizedWrite {
+  const m1 = sanitizeMetric(input?.metric1Value, input?.metric1Label, 1);
+  const m2 = sanitizeMetric(input?.metric2Value, input?.metric2Label, 2);
+  // Mirror DB constraint: metric_2 requires metric_1.
+  if (m2.value !== null && m1.value === null) throw new Error("METRIC_2_REQUIRES_METRIC_1");
   return {
     client_name: sanitizeString(input?.clientName, {
       max: CLIENT_NAME_MAX,
@@ -200,7 +286,7 @@ function sanitizeWriteInput(input: TestimonialWriteInput): {
     category: sanitizeCategory(input?.category),
     quote: sanitizeQuote(input?.quote),
     slug: sanitizeSlug(input?.slug),
-    featured: !!input?.featured,
+    show_on_home: !!input?.showOnHome,
     display_order: sanitizeDisplayOrder(input?.displayOrder),
     consent_confirmed: !!input?.consentConfirmed,
     internal_notes: sanitizeString(input?.internalNotes, {
@@ -208,6 +294,11 @@ function sanitizeWriteInput(input: TestimonialWriteInput): {
       required: false,
       field: "INTERNAL_NOTES",
     }),
+    metric_1_value: m1.value,
+    metric_1_label: m1.label,
+    metric_2_value: m2.value,
+    metric_2_label: m2.label,
+    company_logo_display_type: sanitizeLogoDisplayType(input?.companyLogoDisplayType),
   };
 }
 
@@ -226,10 +317,6 @@ function sanitizeListInput(input: TestimonialListInput | undefined) {
   return { page, pageSize, search, status, category };
 }
 
-/**
- * Build safe PostgREST `.or()` search across text columns. Mirrors the pattern
- * used for leads to prevent injection via reserved characters.
- */
 function buildIlikeOr(term: string, columns: readonly string[]): string {
   const likeEscaped = term.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
   const pattern = `%${likeEscaped}%`;
@@ -240,7 +327,7 @@ function buildIlikeOr(term: string, columns: readonly string[]): string {
 const SEARCH_COLUMNS = ["client_name", "company_name", "quote", "slug"] as const;
 
 const LIST_COLUMNS =
-  "id, slug, client_name, client_role, company_name, category, status, featured, display_order, published_at, updated_at, created_at";
+  "id, slug, client_name, client_role, company_name, category, status, featured, show_on_home, display_order, published_at, updated_at, created_at, company_logo_path, client_photo_path, metric_1_value, metric_1_label, metric_2_value, metric_2_label";
 
 function isUniqueViolation(err: PostgrestError | null): boolean {
   return !!err && err.code === "23505";
@@ -329,10 +416,16 @@ export const createTestimonial = createServerFn({ method: "POST" })
       client_name: data.client_name,
       client_role: data.client_role,
       company_name: data.company_name,
-      metrics: [],
+      metrics: [], // legacy JSONB column preserved
+      metric_1_value: data.metric_1_value,
+      metric_1_label: data.metric_1_label,
+      metric_2_value: data.metric_2_value,
+      metric_2_label: data.metric_2_label,
       client_photo_path: null,
       company_logo_path: null,
-      featured: data.featured,
+      // DB column is NOT NULL default 'wordmark'; media isn't attached yet.
+      company_logo_display_type: data.company_logo_display_type ?? "wordmark",
+      show_on_home: data.show_on_home,
       display_order: data.display_order,
       consent_confirmed: data.consent_confirmed,
       consent_confirmed_at: data.consent_confirmed ? now : null,
@@ -354,7 +447,7 @@ export const createTestimonial = createServerFn({ method: "POST" })
   });
 
 // ---------------------------------------------------------------------------
-// Update (preserves metrics, photo/logo paths, published_by/published_at)
+// Update (text fields; media handled by updateTestimonialMedia)
 // ---------------------------------------------------------------------------
 
 export const updateTestimonial = createServerFn({ method: "POST" })
@@ -370,13 +463,15 @@ export const updateTestimonial = createServerFn({ method: "POST" })
     const existing = await fetchDetail(supabase, data.testimonialId);
     if (!existing) return { ok: false, reason: "not_updatable" };
 
-    // Consent cannot be removed while Published — the row must be unpublished
-    // first. This mirrors the publish/consent invariant.
     if (existing.status === "Published" && !data.consent_confirmed) {
       return { ok: false, reason: "consent_required" };
     }
 
-    // Consent bookkeeping
+    // If a company logo is attached, require a selected display type.
+    if (existing.company_logo_path && !data.company_logo_display_type) {
+      return { ok: false, reason: "invalid_logo_type" };
+    }
+
     let consent_confirmed_at: string | null = existing.consent_confirmed_at;
     if (data.consent_confirmed) {
       if (!consent_confirmed_at) consent_confirmed_at = new Date().toISOString();
@@ -391,14 +486,23 @@ export const updateTestimonial = createServerFn({ method: "POST" })
       client_name: data.client_name,
       client_role: data.client_role,
       company_name: data.company_name,
-      featured: data.featured,
+      show_on_home: data.show_on_home,
       display_order: data.display_order,
       consent_confirmed: data.consent_confirmed,
       consent_confirmed_at,
       internal_notes: data.internal_notes,
+      metric_1_value: data.metric_1_value,
+      metric_1_label: data.metric_1_label,
+      metric_2_value: data.metric_2_value,
+      metric_2_label: data.metric_2_label,
+      // Fall back to existing type if logo present; otherwise keep 'wordmark'
+      // to satisfy the NOT NULL constraint. UI only shows selector when logo is set.
+      company_logo_display_type: existing.company_logo_path
+        ? (data.company_logo_display_type ?? existing.company_logo_display_type)
+        : (data.company_logo_display_type ?? "wordmark"),
       updated_by: userId,
-      // Deliberately NOT touched: metrics, client_photo_path,
-      // company_logo_path, status, published_at, published_by, created_by.
+      // Deliberately NOT touched: featured (legacy), client_photo_path,
+      // company_logo_path, metrics jsonb, status, published_at, published_by, created_by.
     };
 
     const { data: updated, error } = await supabase
@@ -408,6 +512,76 @@ export const updateTestimonial = createServerFn({ method: "POST" })
       .select("id")
       .maybeSingle();
     if (isUniqueViolation(error)) return { ok: false, reason: "duplicate_slug" };
+    if (error) throw new Error(error.message);
+    if (!updated) return { ok: false, reason: "not_updatable" };
+
+    const detail = await fetchDetail(supabase, data.testimonialId);
+    if (!detail) return { ok: false, reason: "not_updatable" };
+    return { ok: true, testimonial: detail };
+  });
+
+// ---------------------------------------------------------------------------
+// Media path persistence (called after client-side storage upload)
+// ---------------------------------------------------------------------------
+
+export type TestimonialMediaInput = {
+  testimonialId: string;
+  companyLogoPath?: string | null;
+  clientPhotoPath?: string | null;
+  companyLogoDisplayType?: LogoDisplayType | null;
+  /** Explicit null clears the current media pointer. */
+  clearCompanyLogo?: boolean;
+  clearClientPhoto?: boolean;
+};
+
+export const updateTestimonialMedia = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: TestimonialMediaInput) => ({
+    testimonialId: assertUuid(input?.testimonialId),
+    companyLogoPath: sanitizeMediaPath(input?.companyLogoPath, "company-logo"),
+    clientPhotoPath: sanitizeMediaPath(input?.clientPhotoPath, "client-photo"),
+    companyLogoDisplayType: sanitizeLogoDisplayType(input?.companyLogoDisplayType),
+    clearCompanyLogo: !!input?.clearCompanyLogo,
+    clearClientPhoto: !!input?.clearClientPhoto,
+  }))
+  .handler(async ({ data, context }): Promise<TestimonialMutationResult> => {
+    const { supabase, userId } = context;
+    await authorizeCaller(supabase, userId, "content.update");
+
+    const existing = await fetchDetail(supabase, data.testimonialId);
+    if (!existing) return { ok: false, reason: "not_updatable" };
+
+    const patch: Database["public"]["Tables"]["testimonials"]["Update"] = {
+      updated_by: userId,
+    };
+
+    let nextLogoPath = existing.company_logo_path;
+    if (data.clearCompanyLogo) {
+      patch.company_logo_path = null;
+      patch.company_logo_display_type = "wordmark"; // NOT NULL — reset to default
+      nextLogoPath = null;
+    } else if (data.companyLogoPath) {
+      patch.company_logo_path = data.companyLogoPath;
+      nextLogoPath = data.companyLogoPath;
+    }
+    if (nextLogoPath && data.companyLogoDisplayType) {
+      patch.company_logo_display_type = data.companyLogoDisplayType;
+    }
+    // If a logo is (or becomes) present but the caller didn't send a display
+    // type and none exists yet beyond the default, we leave the existing value.
+
+    if (data.clearClientPhoto) {
+      patch.client_photo_path = null;
+    } else if (data.clientPhotoPath) {
+      patch.client_photo_path = data.clientPhotoPath;
+    }
+
+    const { data: updated, error } = await supabase
+      .from("testimonials")
+      .update(patch)
+      .eq("id", data.testimonialId)
+      .select("id")
+      .maybeSingle();
     if (error) throw new Error(error.message);
     if (!updated) return { ok: false, reason: "not_updatable" };
 
@@ -458,6 +632,15 @@ export const publishTestimonial = createServerFn({ method: "POST" })
     const existing = await fetchDetail(supabase, data.testimonialId);
     if (!existing) return { ok: false, reason: "not_updatable" };
     if (!existing.consent_confirmed) return { ok: false, reason: "consent_required" };
+    // If a logo is present, it must have a valid display type. The DB
+    // constraint already restricts to {wordmark,symbol}; this catches any
+    // future path where an explicit user selection is required.
+    if (
+      existing.company_logo_path &&
+      !(LOGO_DISPLAY_TYPES as readonly string[]).includes(existing.company_logo_display_type)
+    ) {
+      return { ok: false, reason: "invalid_logo_type" };
+    }
 
     const now = new Date().toISOString();
     const patch: Database["public"]["Tables"]["testimonials"]["Update"] = {
@@ -465,7 +648,6 @@ export const publishTestimonial = createServerFn({ method: "POST" })
       published_by: userId,
       published_at: now,
       updated_by: userId,
-      // Ensure consent timestamp is recorded if not already.
       consent_confirmed_at: existing.consent_confirmed_at ?? now,
     };
     const { data: updated, error } = await supabase
@@ -507,9 +689,7 @@ export const unpublishTestimonial = createServerFn({ method: "POST" })
 // Delete
 // ---------------------------------------------------------------------------
 
-export type TestimonialDeleteResult =
-  | { ok: true }
-  | { ok: false; reason: "not_updatable" };
+export type TestimonialDeleteResult = { ok: true } | { ok: false; reason: "not_updatable" };
 
 export const deleteTestimonial = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
