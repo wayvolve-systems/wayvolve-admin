@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+
 import {
   ChevronLeft,
   ChevronRight,
@@ -36,8 +37,28 @@ import {
   type TestimonialListResult,
 } from "@/lib/testimonials.functions";
 
+type TestimonialsSearch = {
+  q?: string;
+  status?: string;
+  category?: string;
+  page?: number;
+};
+
+const VALID_STATUSES = new Set<string>(TESTIMONIAL_STATUSES);
+const VALID_CATEGORIES = new Set<string>(TESTIMONIAL_CATEGORIES);
+
 export const Route = createFileRoute("/admin/testimonials/")({
   ssr: false,
+  validateSearch: (raw: Record<string, unknown>): TestimonialsSearch => {
+    const out: TestimonialsSearch = {};
+    if (typeof raw.q === "string" && raw.q.length > 0) out.q = raw.q.slice(0, 100);
+    if (typeof raw.status === "string" && VALID_STATUSES.has(raw.status)) out.status = raw.status;
+    if (typeof raw.category === "string" && VALID_CATEGORIES.has(raw.category))
+      out.category = raw.category;
+    const pageNum = typeof raw.page === "number" ? raw.page : Number(raw.page);
+    if (Number.isFinite(pageNum) && pageNum > 1) out.page = Math.floor(pageNum);
+    return out;
+  },
   head: () => ({
     meta: [
       { title: "Testimonials · Wayvolve Admin" },
@@ -82,10 +103,67 @@ function formatDate(iso: string | null | undefined): string {
 }
 
 function TestimonialsListPage() {
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<string>("");
-  const [category, setCategory] = useState<string>("");
-  const [page, setPage] = useState(1);
+  const urlSearch = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
+
+  const search = urlSearch.q ?? "";
+  const status = urlSearch.status ?? "";
+  const category = urlSearch.category ?? "";
+  const page = urlSearch.page ?? 1;
+
+  // Local search input state (kept responsive while debouncing writes to URL).
+  const [searchInput, setSearchInput] = useState(search);
+  const lastUrlSearchRef = useRef(search);
+
+  // Sync local input when the URL changes externally (back/forward, clear, etc.).
+  useEffect(() => {
+    if (search !== lastUrlSearchRef.current) {
+      lastUrlSearchRef.current = search;
+      setSearchInput(search);
+    }
+  }, [search]);
+
+  // Debounce writing searchInput → URL.
+  useEffect(() => {
+    if (searchInput === search) return;
+    const handle = setTimeout(() => {
+      lastUrlSearchRef.current = searchInput;
+      navigate({
+        search: (prev: TestimonialsSearch) => ({
+          ...prev,
+          q: searchInput ? searchInput : undefined,
+          page: undefined,
+        }),
+        replace: true,
+      });
+    }, 300);
+    return () => clearTimeout(handle);
+  }, [searchInput, search, navigate]);
+
+  const setStatus = (value: string) => {
+    navigate({
+      search: (prev: TestimonialsSearch) => ({
+        ...prev,
+        status: value || undefined,
+        page: undefined,
+      }),
+    });
+  };
+  const setCategory = (value: string) => {
+    navigate({
+      search: (prev: TestimonialsSearch) => ({
+        ...prev,
+        category: value || undefined,
+        page: undefined,
+      }),
+    });
+  };
+  const setPage = (updater: (p: number) => number) => {
+    const next = Math.max(1, updater(page));
+    navigate({
+      search: (prev: TestimonialsSearch) => ({ ...prev, page: next > 1 ? next : undefined }),
+    });
+  };
 
   const query = useQuery<TestimonialListResult>({
     queryKey: ["testimonials", { search, status, category, page }],
@@ -103,6 +181,17 @@ function TestimonialsListPage() {
     staleTime: 15_000,
   });
 
+  // If the current page is out of range for a filtered result set, fall back to page 1.
+  useEffect(() => {
+    if (!query.data) return;
+    if (page > 1 && query.data.rows.length === 0) {
+      navigate({
+        search: (prev: TestimonialsSearch) => ({ ...prev, page: undefined }),
+        replace: true,
+      });
+    }
+  }, [query.data, page, navigate]);
+
   const rows = query.data?.rows ?? [];
   const total = query.data?.total ?? null;
   const from = rows.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
@@ -115,11 +204,6 @@ function TestimonialsListPage() {
     if (total != null) return `${from}–${to} of ${total}`;
     return `${from}–${to}`;
   }, [rows.length, from, to, total]);
-
-  const onFilterChange = (fn: () => void) => {
-    setPage(1);
-    fn();
-  };
 
   return (
     <AppShell>
@@ -164,15 +248,15 @@ function TestimonialsListPage() {
               type="search"
               aria-label="Search testimonials"
               placeholder="Search client, company, quote, slug…"
-              value={search}
+              value={searchInput}
               maxLength={100}
-              onChange={(e) => onFilterChange(() => setSearch(e.target.value.slice(0, 100)))}
+              onChange={(e) => setSearchInput(e.target.value.slice(0, 100))}
               className="h-10 min-w-0 flex-1 rounded-full border border-border bg-surface px-4 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:max-w-md"
             />
             <select
               aria-label="Filter by status"
               value={status}
-              onChange={(e) => onFilterChange(() => setStatus(e.target.value))}
+              onChange={(e) => setStatus(e.target.value)}
               className="h-10 rounded-full border border-border bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="">All statuses</option>
@@ -185,7 +269,7 @@ function TestimonialsListPage() {
             <select
               aria-label="Filter by category"
               value={category}
-              onChange={(e) => onFilterChange(() => setCategory(e.target.value))}
+              onChange={(e) => setCategory(e.target.value)}
               className="h-10 rounded-full border border-border bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="">All categories</option>

@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+
 import { ChevronLeft, ChevronRight, Download, Inbox, RefreshCw, Users } from "lucide-react";
 
 import { AppShell } from "@/components/admin/AppShell";
@@ -27,8 +28,29 @@ import {
   type LeadListResult,
 } from "@/lib/leads.functions";
 
+type LeadsSearch = {
+  q?: string;
+  status?: string;
+  priority?: string;
+  page?: number;
+};
+
+const VALID_LEAD_STATUSES = new Set<string>(LEAD_STATUSES);
+const VALID_LEAD_PRIORITIES = new Set<string>(LEAD_PRIORITIES);
+
 export const Route = createFileRoute("/admin/leads/")({
   ssr: false,
+  validateSearch: (raw: Record<string, unknown>): LeadsSearch => {
+    const out: LeadsSearch = {};
+    if (typeof raw.q === "string" && raw.q.length > 0) out.q = raw.q.slice(0, 100);
+    if (typeof raw.status === "string" && VALID_LEAD_STATUSES.has(raw.status))
+      out.status = raw.status;
+    if (typeof raw.priority === "string" && VALID_LEAD_PRIORITIES.has(raw.priority))
+      out.priority = raw.priority;
+    const pageNum = typeof raw.page === "number" ? raw.page : Number(raw.page);
+    if (Number.isFinite(pageNum) && pageNum > 1) out.page = Math.floor(pageNum);
+    return out;
+  },
   head: () => ({
     meta: [
       { title: "Leads · Wayvolve Admin" },
@@ -95,10 +117,56 @@ function formatDate(iso: string): string {
 }
 
 function LeadsPage() {
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<string>("");
-  const [priority, setPriority] = useState<string>("");
-  const [page, setPage] = useState(1);
+  const urlSearch = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
+
+  const search = urlSearch.q ?? "";
+  const status = urlSearch.status ?? "";
+  const priority = urlSearch.priority ?? "";
+  const page = urlSearch.page ?? 1;
+
+  const [searchInput, setSearchInput] = useState(search);
+  const lastUrlSearchRef = useRef(search);
+
+  useEffect(() => {
+    if (search !== lastUrlSearchRef.current) {
+      lastUrlSearchRef.current = search;
+      setSearchInput(search);
+    }
+  }, [search]);
+
+  useEffect(() => {
+    if (searchInput === search) return;
+    const handle = setTimeout(() => {
+      lastUrlSearchRef.current = searchInput;
+      navigate({
+        search: (prev: LeadsSearch) => ({
+          ...prev,
+          q: searchInput ? searchInput : undefined,
+          page: undefined,
+        }),
+        replace: true,
+      });
+    }, 300);
+    return () => clearTimeout(handle);
+  }, [searchInput, search, navigate]);
+
+  const setStatus = (value: string) => {
+    navigate({
+      search: (prev: LeadsSearch) => ({ ...prev, status: value || undefined, page: undefined }),
+    });
+  };
+  const setPriority = (value: string) => {
+    navigate({
+      search: (prev: LeadsSearch) => ({ ...prev, priority: value || undefined, page: undefined }),
+    });
+  };
+  const setPage = (updater: (p: number) => number) => {
+    const next = Math.max(1, updater(page));
+    navigate({
+      search: (prev: LeadsSearch) => ({ ...prev, page: next > 1 ? next : undefined }),
+    });
+  };
 
   const query = useQuery<LeadListResult>({
     queryKey: ["leads", { search, status, priority, page }],
@@ -116,6 +184,16 @@ function LeadsPage() {
     staleTime: 15_000,
   });
 
+  useEffect(() => {
+    if (!query.data) return;
+    if (page > 1 && query.data.rows.length === 0) {
+      navigate({
+        search: (prev: LeadsSearch) => ({ ...prev, page: undefined }),
+        replace: true,
+      });
+    }
+  }, [query.data, page, navigate]);
+
   const rows = query.data?.rows ?? [];
   const total = query.data?.total ?? null;
   const from = rows.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
@@ -128,11 +206,6 @@ function LeadsPage() {
     if (total != null) return `${from}–${to} of ${total}`;
     return `${from}–${to}`;
   }, [rows.length, from, to, total]);
-
-  const onFilterChange = (fn: () => void) => {
-    setPage(1);
-    fn();
-  };
 
   return (
     <AppShell>
@@ -165,15 +238,15 @@ function LeadsPage() {
               type="search"
               aria-label="Search leads"
               placeholder="Search name, business, email, phone…"
-              value={search}
+              value={searchInput}
               maxLength={100}
-              onChange={(e) => onFilterChange(() => setSearch(e.target.value.slice(0, 100)))}
+              onChange={(e) => setSearchInput(e.target.value.slice(0, 100))}
               className="h-10 min-w-0 flex-1 rounded-full border border-border bg-surface px-4 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:max-w-md"
             />
             <select
               aria-label="Filter by status"
               value={status}
-              onChange={(e) => onFilterChange(() => setStatus(e.target.value))}
+              onChange={(e) => setStatus(e.target.value)}
               className="h-10 rounded-full border border-border bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="">All statuses</option>
@@ -186,7 +259,7 @@ function LeadsPage() {
             <select
               aria-label="Filter by priority"
               value={priority}
-              onChange={(e) => onFilterChange(() => setPriority(e.target.value))}
+              onChange={(e) => setPriority(e.target.value)}
               className="h-10 rounded-full border border-border bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="">All priorities</option>
