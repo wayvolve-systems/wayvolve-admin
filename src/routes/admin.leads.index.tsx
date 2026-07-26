@@ -67,6 +67,74 @@ export const Route = createFileRoute("/admin/leads/")({
 });
 
 const PAGE_SIZE = 20;
+const LEADS_LIST_STATE_KEY = "wayvolve:admin:leads:list-state";
+
+function normalizeLeadsSearch(input: LeadsSearch): LeadsSearch {
+  const out: LeadsSearch = {};
+  if (typeof input.q === "string" && input.q.length > 0) out.q = input.q.slice(0, 100);
+  if (typeof input.status === "string" && VALID_LEAD_STATUSES.has(input.status)) {
+    out.status = input.status;
+  }
+  if (typeof input.priority === "string" && VALID_LEAD_PRIORITIES.has(input.priority)) {
+    out.priority = input.priority;
+  }
+  const pageNum = typeof input.page === "number" ? input.page : Number(input.page);
+  if (Number.isFinite(pageNum) && pageNum > 1) out.page = Math.floor(pageNum);
+  return out;
+}
+
+function hasLeadsListState(state: LeadsSearch): boolean {
+  return Boolean(state.q || state.status || state.priority || (state.page && state.page > 1));
+}
+
+function canUseSessionStorage(): boolean {
+  return typeof window !== "undefined" && typeof window.sessionStorage !== "undefined";
+}
+
+function clearLeadsListState(): void {
+  if (!canUseSessionStorage()) return;
+  try {
+    window.sessionStorage.removeItem(LEADS_LIST_STATE_KEY);
+  } catch {
+    /* ignore unavailable storage */
+  }
+}
+
+function readLeadsListState(): LeadsSearch | null {
+  if (!canUseSessionStorage()) return null;
+  try {
+    const raw = window.sessionStorage.getItem(LEADS_LIST_STATE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      clearLeadsListState();
+      return null;
+    }
+    const normalized = normalizeLeadsSearch(parsed as LeadsSearch);
+    if (!hasLeadsListState(normalized)) {
+      clearLeadsListState();
+      return null;
+    }
+    return normalized;
+  } catch {
+    clearLeadsListState();
+    return null;
+  }
+}
+
+function writeLeadsListState(state: LeadsSearch): void {
+  const normalized = normalizeLeadsSearch(state);
+  if (!hasLeadsListState(normalized)) {
+    clearLeadsListState();
+    return;
+  }
+  if (!canUseSessionStorage()) return;
+  try {
+    window.sessionStorage.setItem(LEADS_LIST_STATE_KEY, JSON.stringify(normalized));
+  } catch {
+    /* ignore unavailable storage */
+  }
+}
 
 function statusTone(status: string): StatusTone {
   switch (status) {
@@ -119,6 +187,12 @@ function formatDate(iso: string): string {
 function LeadsPage() {
   const urlSearch = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
+  const urlHasListState = hasLeadsListState(urlSearch);
+  const [listStateReady, setListStateReady] = useState(
+    () => urlHasListState || readLeadsListState() === null,
+  );
+  const initialRestoreCheckedRef = useRef(false);
+  const intentionalCleanRef = useRef(false);
 
   const search = urlSearch.q ?? "";
   const status = urlSearch.status ?? "";
@@ -127,6 +201,46 @@ function LeadsPage() {
 
   const [searchInput, setSearchInput] = useState(search);
   const lastUrlSearchRef = useRef(search);
+
+  useEffect(() => {
+    if (initialRestoreCheckedRef.current) return;
+    initialRestoreCheckedRef.current = true;
+    if (urlHasListState) {
+      setListStateReady(true);
+      return;
+    }
+    const savedState = readLeadsListState();
+    if (!savedState) {
+      setListStateReady(true);
+      return;
+    }
+    void navigate({ search: savedState, replace: true }).finally(() => setListStateReady(true));
+  }, [navigate, urlHasListState]);
+
+  useEffect(() => {
+    if (!listStateReady) return;
+    const normalized = normalizeLeadsSearch({
+      q: search || undefined,
+      status: status || undefined,
+      priority: priority || undefined,
+      page,
+    });
+    if (hasLeadsListState(normalized)) {
+      intentionalCleanRef.current = false;
+      writeLeadsListState(normalized);
+      return;
+    }
+    if (intentionalCleanRef.current) {
+      intentionalCleanRef.current = false;
+      clearLeadsListState();
+    }
+  }, [listStateReady, page, priority, search, status]);
+
+  const rememberIntentionalClean = (nextState: LeadsSearch) => {
+    if (hasLeadsListState(nextState)) return;
+    intentionalCleanRef.current = true;
+    clearLeadsListState();
+  };
 
   useEffect(() => {
     if (search !== lastUrlSearchRef.current) {
@@ -139,32 +253,68 @@ function LeadsPage() {
     if (searchInput === search) return;
     const handle = setTimeout(() => {
       lastUrlSearchRef.current = searchInput;
-      navigate({
-        search: (prev: LeadsSearch) => ({
-          ...prev,
+      rememberIntentionalClean(
+        normalizeLeadsSearch({
           q: searchInput ? searchInput : undefined,
+          status: status || undefined,
+          priority: priority || undefined,
           page: undefined,
         }),
+      );
+      navigate({
+        search: (prev: LeadsSearch) =>
+          normalizeLeadsSearch({
+            ...prev,
+            q: searchInput ? searchInput : undefined,
+            page: undefined,
+          }),
         replace: true,
       });
     }, 300);
     return () => clearTimeout(handle);
-  }, [searchInput, search, navigate]);
+  }, [navigate, priority, search, searchInput, status]);
 
   const setStatus = (value: string) => {
+    rememberIntentionalClean(
+      normalizeLeadsSearch({
+        q: search || undefined,
+        status: value || undefined,
+        priority: priority || undefined,
+        page: undefined,
+      }),
+    );
     navigate({
-      search: (prev: LeadsSearch) => ({ ...prev, status: value || undefined, page: undefined }),
+      search: (prev: LeadsSearch) =>
+        normalizeLeadsSearch({ ...prev, status: value || undefined, page: undefined }),
     });
   };
   const setPriority = (value: string) => {
+    rememberIntentionalClean(
+      normalizeLeadsSearch({
+        q: search || undefined,
+        status: status || undefined,
+        priority: value || undefined,
+        page: undefined,
+      }),
+    );
     navigate({
-      search: (prev: LeadsSearch) => ({ ...prev, priority: value || undefined, page: undefined }),
+      search: (prev: LeadsSearch) =>
+        normalizeLeadsSearch({ ...prev, priority: value || undefined, page: undefined }),
     });
   };
   const setPage = (updater: (p: number) => number) => {
     const next = Math.max(1, updater(page));
+    rememberIntentionalClean(
+      normalizeLeadsSearch({
+        q: search || undefined,
+        status: status || undefined,
+        priority: priority || undefined,
+        page: next > 1 ? next : undefined,
+      }),
+    );
     navigate({
-      search: (prev: LeadsSearch) => ({ ...prev, page: next > 1 ? next : undefined }),
+      search: (prev: LeadsSearch) =>
+        normalizeLeadsSearch({ ...prev, page: next > 1 ? next : undefined }),
     });
   };
 
@@ -182,17 +332,26 @@ function LeadsPage() {
       }),
     placeholderData: keepPreviousData,
     staleTime: 15_000,
+    enabled: listStateReady,
   });
 
   useEffect(() => {
     if (!query.data) return;
     if (page > 1 && query.data.rows.length === 0) {
+      rememberIntentionalClean(
+        normalizeLeadsSearch({
+          q: search || undefined,
+          status: status || undefined,
+          priority: priority || undefined,
+          page: undefined,
+        }),
+      );
       navigate({
-        search: (prev: LeadsSearch) => ({ ...prev, page: undefined }),
+        search: (prev: LeadsSearch) => normalizeLeadsSearch({ ...prev, page: undefined }),
         replace: true,
       });
     }
-  }, [query.data, page, navigate]);
+  }, [navigate, page, priority, query.data, search, status]);
 
   const rows = query.data?.rows ?? [];
   const total = query.data?.total ?? null;
