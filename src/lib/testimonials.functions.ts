@@ -473,10 +473,13 @@ export const updateTestimonial = createServerFn({ method: "POST" })
       return { ok: false, reason: "consent_required" };
     }
 
-    // If a company logo is attached, require a selected display type.
-    if (existing.company_logo_path && !data.company_logo_display_type) {
-      return { ok: false, reason: "invalid_logo_type" };
-    }
+    // NOTE: We deliberately do NOT enforce "logo present ⇒ display type required"
+    // here. This server fn runs BEFORE the media pointer update in the edit flow,
+    // so a legitimate logo-removal save would otherwise fail (the row still has
+    // the old logo path while the caller has already cleared the display type).
+    // The rule is enforced client-side (form validation) and server-side at
+    // publish time (see publishTestimonial). updateTestimonialMedia preserves
+    // the existing display type when no new value is supplied.
 
     let consent_confirmed_at: string | null = existing.consent_confirmed_at;
     if (data.consent_confirmed) {
