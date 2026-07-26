@@ -170,13 +170,15 @@ export function TestimonialForm({
     setSlug(normalizeSlug(base));
   }, [clientName, companyName, slugTouched]);
 
-  // Force-select a display type when a logo becomes present.
+  // Clear the display type when no logo is present. Do NOT auto-select a
+  // default when a logo appears — the user must explicitly pick wordmark or
+  // symbol, and validation blocks save until they do.
   useEffect(() => {
     const hasLogo = !!logoFile || (!!savedLogoPath && !removeLogo);
-    if (hasLogo && !logoDisplayType) setLogoDisplayType("wordmark");
-    if (!hasLogo) setLogoDisplayType(null);
+    if (!hasLogo && logoDisplayType !== null) setLogoDisplayType(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [logoFile, savedLogoPath, removeLogo]);
+
 
   const quoteTrimmedLen = useMemo(() => quote.trim().length, [quote]);
   const quoteOk = quoteTrimmedLen >= QUOTE_MIN_LENGTH && quoteTrimmedLen <= QUOTE_MAX_LENGTH;
