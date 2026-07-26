@@ -244,62 +244,97 @@ function TestimonialsListPage() {
                   "Company",
                   "Category",
                   "Status",
-                  "Featured",
+                  "Home",
+                  "Media",
+                  "Metrics",
                   "Order",
-                  "Published",
                   "Updated",
                   "",
                 ]}
               >
-                {rows.map((r) => (
-                  <tr key={r.id} className="border-b border-border last:border-b-0">
-                    <td className="px-4 py-3 text-sm text-foreground">
-                      <Link
-                        to="/admin/testimonials/$testimonialId"
-                        params={{ testimonialId: r.id }}
-                        className="font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
-                      >
-                        {r.client_name}
-                      </Link>
-                      {r.client_role ? (
-                        <div className="text-xs text-muted-foreground">{r.client_role}</div>
-                      ) : null}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-muted-foreground">
-                      {r.company_name ?? "—"}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">{r.category}</td>
-                    <td className="px-4 py-3">
-                      <StatusBadge tone={statusTone(r.status)}>{r.status}</StatusBadge>
-                    </td>
-                    <td className="px-4 py-3 text-xs">
-                      {r.featured ? (
-                        <span className="inline-flex items-center gap-1 text-warning">
-                          <Star className="h-3.5 w-3.5" aria-hidden />
-                          Yes
+                {rows.map((r) => {
+                  const metricCount =
+                    (r.metric_1_value && r.metric_1_label ? 1 : 0) +
+                    (r.metric_2_value && r.metric_2_label ? 1 : 0);
+                  const categoryLabel =
+                    (TESTIMONIAL_CATEGORY_LABELS as Record<string, string>)[r.category] ??
+                    r.category;
+                  return (
+                    <tr key={r.id} className="border-b border-border last:border-b-0">
+                      <td className="px-4 py-3 text-sm text-foreground">
+                        <Link
+                          to="/admin/testimonials/$testimonialId"
+                          params={{ testimonialId: r.id }}
+                          className="rounded-sm font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {r.client_name}
+                        </Link>
+                        {r.client_role ? (
+                          <div className="text-xs text-muted-foreground">{r.client_role}</div>
+                        ) : null}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-muted-foreground">
+                        {r.company_name ?? "—"}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">{categoryLabel}</td>
+                      <td className="px-4 py-3">
+                        <StatusBadge tone={statusTone(r.status)}>{r.status}</StatusBadge>
+                      </td>
+                      <td className="px-4 py-3 text-xs">
+                        {r.show_on_home ? (
+                          <span className="inline-flex items-center gap-1 text-success">
+                            <Home className="h-3.5 w-3.5" aria-hidden />
+                            Yes
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground">No</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">
+                        <span className="flex items-center gap-2">
+                          <span
+                            className={
+                              r.company_logo_path ? "text-foreground" : "text-muted-foreground/60"
+                            }
+                            title={r.company_logo_path ? "Logo attached" : "No logo"}
+                          >
+                            <ImageIcon className="h-3.5 w-3.5" aria-hidden />
+                            <span className="sr-only">
+                              {r.company_logo_path ? "Logo attached" : "No logo"}
+                            </span>
+                          </span>
+                          <span
+                            className={
+                              r.client_photo_path ? "text-foreground" : "text-muted-foreground/60"
+                            }
+                            title={r.client_photo_path ? "Photo attached" : "No photo"}
+                          >
+                            <User className="h-3.5 w-3.5" aria-hidden />
+                            <span className="sr-only">
+                              {r.client_photo_path ? "Photo attached" : "No photo"}
+                            </span>
+                          </span>
                         </span>
-                      ) : (
-                        <span className="text-muted-foreground">No</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">{r.display_order}</td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">
-                      {formatDate(r.published_at)}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">
-                      {formatDate(r.updated_at)}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <Link
-                        to="/admin/testimonials/$testimonialId"
-                        params={{ testimonialId: r.id }}
-                        className="inline-flex h-8 items-center rounded-full border border-border bg-surface-2 px-3 text-xs font-medium text-foreground hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        Open
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">{metricCount}</td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">
+                        {r.display_order}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">
+                        {formatDate(r.updated_at)}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <Link
+                          to="/admin/testimonials/$testimonialId"
+                          params={{ testimonialId: r.id }}
+                          className="inline-flex h-8 items-center rounded-full border border-border bg-surface-2 px-3 text-xs font-medium text-foreground hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          Open
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
               </DataTableShell>
             </div>
           )}
@@ -323,13 +358,16 @@ function TestimonialsListPage() {
                       <StatusBadge tone={statusTone(r.status)}>{r.status}</StatusBadge>
                     </div>
                     <div className="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
-                      <span>{r.category}</span>
+                      <span>
+                        {(TESTIMONIAL_CATEGORY_LABELS as Record<string, string>)[r.category] ??
+                          r.category}
+                      </span>
                       <span>·</span>
                       <span>Order {r.display_order}</span>
-                      {r.featured ? (
+                      {r.show_on_home ? (
                         <>
                           <span>·</span>
-                          <span className="text-warning">Featured</span>
+                          <span className="text-success">Home</span>
                         </>
                       ) : null}
                     </div>
