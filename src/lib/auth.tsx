@@ -87,19 +87,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       if (event === "SIGNED_IN" || event === "USER_UPDATED") {
-        // Only reset caches when the underlying identity actually changed.
+        // Only react when the underlying identity actually changed. A
+        // SIGNED_IN re-emitted on tab focus / token refresh for the SAME
+        // user must not invalidate caches or re-match routes — that causes
+        // an unnecessary re-render and resets scroll position.
         if (nextUserId !== previousUserId) {
           queryClient.cancelQueries();
           queryClient.removeQueries({ queryKey: ["current-user"] });
+          lastUserIdRef.current = nextUserId;
+          if (nextUserId) {
+            queryClient.invalidateQueries({ queryKey: currentUserQueryKey(nextUserId) });
+          }
+          router.invalidate();
         }
-        lastUserIdRef.current = nextUserId;
-        // Refresh authorization data for the (possibly new) user.
-        if (nextUserId) {
-          queryClient.invalidateQueries({ queryKey: currentUserQueryKey(nextUserId) });
-        }
-        router.invalidate();
         return;
       }
+
 
       // TOKEN_REFRESHED / INITIAL_SESSION: keep the account, do not touch
       // caches or navigation — a token refresh must not cause a redirect.
