@@ -2,22 +2,14 @@ import { createServerFn } from "@tanstack/react-start";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
+import {
+  applyLeadStatusScope,
+  LEAD_STATUSES,
+  normalizeLeadStatusScope,
+  type LeadStatus,
+  type LeadStatusScope,
+} from "./lead-status";
 import { authorizeCaller } from "./server-authorization";
-
-export const LEAD_STATUSES = [
-  "New",
-  "Contacted",
-  "Qualified",
-  "Meeting Booked",
-  "Proposal Sent",
-  "Won",
-  "Lost",
-  "No Response",
-  "Not Ready Yet",
-  "Spam",
-  "Archived",
-] as const;
-export type LeadStatus = (typeof LEAD_STATUSES)[number];
 
 export const LEAD_PRIORITIES = ["Low", "Normal", "High", "Urgent"] as const;
 export type LeadPriority = (typeof LEAD_PRIORITIES)[number];
@@ -47,6 +39,7 @@ export type LeadListInput = {
   page?: number;
   pageSize?: number;
   search?: string;
+  /** "active" (default) | "all" | an exact LeadStatus. Invalid → "active". */
   status?: string | null;
   priority?: string | null;
 };
@@ -57,21 +50,18 @@ function sanitizeInput(input: LeadListInput | undefined): Required<
   Pick<LeadListInput, "page" | "pageSize">
 > & {
   search: string;
-  status: string | null;
+  scope: LeadStatusScope;
   priority: string | null;
 } {
   const page = Math.max(1, Math.floor(input?.page ?? 1));
   const pageSize = Math.min(MAX_PAGE_SIZE, Math.max(1, Math.floor(input?.pageSize ?? 20)));
   const rawSearch = (input?.search ?? "").trim().slice(0, MAX_SEARCH_LENGTH);
-  const status =
-    input?.status && (LEAD_STATUSES as readonly string[]).includes(input.status)
-      ? input.status
-      : null;
+  const scope = normalizeLeadStatusScope(input?.status ?? undefined);
   const priority =
     input?.priority && (LEAD_PRIORITIES as readonly string[]).includes(input.priority)
       ? input.priority
       : null;
-  return { page, pageSize, search: rawSearch, status, priority };
+  return { page, pageSize, search: rawSearch, scope, priority };
 }
 
 /**
@@ -105,7 +95,7 @@ export const listLeads = createServerFn({ method: "POST" })
   .inputValidator((input: LeadListInput | undefined) => input ?? {})
   .handler(async ({ data, context }): Promise<LeadListResult> => {
     const { supabase } = context;
-    const { page, pageSize, search, status, priority } = sanitizeInput(data);
+    const { page, pageSize, search, scope, priority } = sanitizeInput(data);
 
     let query = supabase
       .from("leads")
@@ -118,7 +108,8 @@ export const listLeads = createServerFn({ method: "POST" })
       .order("created_at", { ascending: false })
       .order("id", { ascending: false });
 
-    if (status) query = query.eq("status", status);
+    // Shared scope helper — count and pagination inherit the same exclusion.
+    query = applyLeadStatusScope(query, scope);
     if (priority) query = query.eq("priority", priority);
 
     if (search) {
@@ -606,7 +597,7 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<LeadExportResult> => {
     const { supabase, userId } = context;
     await authorizeCaller(supabase, userId, "leads.view");
-    const { search, status, priority } = sanitizeInput(data);
+    const { search, scope, priority } = sanitizeInput(data);
 
     const all: ExportRow[] = [];
     let offset = 0;
@@ -625,7 +616,7 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .range(offset, offset + size - 1);
-      if (status) q = q.eq("status", status);
+      q = applyLeadStatusScope(q, scope);
       if (priority) q = q.eq("priority", priority);
       if (search) q = q.or(buildIlikeOrExpression(search, SEARCH_COLUMNS));
 
@@ -646,9 +637,10 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .range(LEAD_EXPORT_MAX_ROWS, LEAD_EXPORT_MAX_ROWS);
-      if (status) probeQ = probeQ.eq("status", status);
+      probeQ = applyLeadStatusScope(probeQ, scope);
       if (priority) probeQ = probeQ.eq("priority", priority);
       if (search) probeQ = probeQ.or(buildIlikeOrExpression(search, SEARCH_COLUMNS));
+
       const { data: probe, error: probeErr } = await probeQ;
       if (probeErr) throw new Error("EXPORT_FAILED");
       if ((probe ?? []).length > 0) {

@@ -2,7 +2,16 @@ import { createServerFn } from "@tanstack/react-start";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import {
+  applyLeadStatusScope,
+  LEAD_VOLUME_EXCLUDED_STATUSES,
+  type LeadStatusScope,
+} from "./lead-status";
 import { authorizeCaller, isForbiddenError } from "./server-authorization";
+
+/** Operational Dashboard queues only consider active-pipeline leads. */
+const ACTIVE_SCOPE: LeadStatusScope = { kind: "active" };
+const LEAD_VOLUME_EXCLUDED_IN_LIST = `(${LEAD_VOLUME_EXCLUDED_STATUSES.map((s) => `"${s}"`).join(",")})`;
 
 /* ---------------- Timezone helpers (Asia/Kolkata, fixed +05:30) ---------------- */
 const TZ_OFFSET_MIN = 330;
@@ -183,14 +192,18 @@ async function fetchLeadCreatedAtBatched(
   // Use created_at cursor; ties broken by id ascending. Loop until short page.
   // Safety cap to avoid runaway loops.
   for (let iter = 0; iter < 200; iter++) {
+    // Historical volume keeps Disqualified and Archived (genuine enquiries)
+    // and excludes only junk submissions.
     const { data, error } = await supabase
       .from("leads")
       .select("id, created_at")
+      .not("status", "in", LEAD_VOLUME_EXCLUDED_IN_LIST)
       .gte("created_at", cursor)
       .lt("created_at", endIso)
       .order("created_at", { ascending: true })
       .order("id", { ascending: true })
       .limit(PAGE);
+
     if (error) throw new Error("LEAD_VOLUME_FETCH_FAILED");
     const rows = data ?? [];
     if (rows.length === 0) return out;
@@ -251,29 +264,42 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
     const nowIso = new Date().toISOString();
 
     const [totalRes, newRes, meetingRes, overdueRes, recentRes, pendingRes] = await Promise.all([
+      // Total visible leads intentionally spans every status.
       supabase.from("leads").select("id", { count: "exact", head: true }),
       supabase.from("leads").select("id", { count: "exact", head: true }).eq("status", "New"),
       supabase
         .from("leads")
         .select("id", { count: "exact", head: true })
         .eq("status", "Meeting Booked"),
-      supabase
-        .from("lead_tasks")
-        .select("id", { count: "exact", head: true })
-        .is("completed_at", null)
-        .not("due_at", "is", null)
-        .lt("due_at", nowIso),
-      supabase
-        .from("leads")
-        .select("id, name, email, business_name, status, priority, created_at")
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .limit(5),
-      supabase
-        .from("lead_tasks")
-        .select("id, lead_id, title, due_at, assigned_to, completed_at")
-        .is("completed_at", null)
-        .limit(200),
+      // Overdue queue excludes tasks whose lead is Disqualified / Spam / Archived.
+      applyLeadStatusScope(
+        supabase
+          .from("lead_tasks")
+          .select("id, leads!inner(status)", { count: "exact", head: true })
+          .is("completed_at", null)
+          .not("due_at", "is", null)
+          .lt("due_at", nowIso),
+        ACTIVE_SCOPE,
+        "leads.status",
+      ),
+      applyLeadStatusScope(
+        supabase
+          .from("leads")
+          .select("id, name, email, business_name, status, priority, created_at")
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .limit(5),
+        ACTIVE_SCOPE,
+      ),
+      applyLeadStatusScope(
+        supabase
+          .from("lead_tasks")
+          .select("id, lead_id, title, due_at, assigned_to, completed_at, leads!inner(status)")
+          .is("completed_at", null)
+          .limit(200),
+        ACTIVE_SCOPE,
+        "leads.status",
+      ),
     ]);
 
     for (const r of [totalRes, newRes, meetingRes, overdueRes, recentRes, pendingRes]) {

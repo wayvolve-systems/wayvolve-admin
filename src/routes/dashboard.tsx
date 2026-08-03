@@ -60,6 +60,11 @@ import {
   StatusBadge,
   type StatusTone,
 } from "@/components/admin/primitives";
+import {
+  leadPriorityTone as priorityTone,
+  leadStatusTone as statusTone,
+} from "@/lib/lead-status-tone";
+
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -102,38 +107,7 @@ function DashboardRoute() {
 }
 
 /* --------------------------------- helpers --------------------------------- */
-function statusTone(status: string): StatusTone {
-  switch (status) {
-    case "Won":
-      return "success";
-    case "Lost":
-    case "Spam":
-      return "destructive";
-    case "New":
-    case "Contacted":
-    case "Qualified":
-    case "Meeting Booked":
-    case "Proposal Sent":
-      return "info";
-    case "No Response":
-    case "Not Ready Yet":
-      return "warning";
-    default:
-      return "neutral";
-  }
-}
-function priorityTone(priority: string): StatusTone {
-  switch (priority) {
-    case "Urgent":
-      return "destructive";
-    case "High":
-      return "warning";
-    case "Normal":
-      return "info";
-    default:
-      return "neutral";
-  }
-}
+
 function formatExact(iso: string): string {
   try {
     return new Date(iso).toLocaleString(undefined, {
@@ -373,7 +347,8 @@ function LeadVolumeCard({ userId }: { userId: string }) {
 
   // Scroll the internal container to the far right when the latest weekly buckets should be visible.
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const shouldPinRight = isWeekly && (range === "weekly_4m" || range === "weekly_5m" || range === "weekly_6m");
+  const shouldPinRight =
+    isWeekly && (range === "weekly_4m" || range === "weekly_5m" || range === "weekly_6m");
   useEffect(() => {
     if (!shouldPinRight) return;
     const el = scrollRef.current;
@@ -447,7 +422,6 @@ function LeadVolumeCard({ userId }: { userId: string }) {
         <div className="flex flex-col gap-3">
           <style>{`.lead-volume-scroll{scrollbar-width:thin;scrollbar-color:#525252 transparent}.lead-volume-scroll::-webkit-scrollbar{height:6px}.lead-volume-scroll::-webkit-scrollbar-track{background:transparent}.lead-volume-scroll::-webkit-scrollbar-thumb{background:#525252;border-radius:9999px}.lead-volume-scroll::-webkit-scrollbar-thumb:hover{background:#737373}`}</style>
           <div
-
             ref={scrollRef}
             className="lead-volume-scroll overflow-x-auto pb-2"
             role="group"
