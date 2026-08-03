@@ -157,22 +157,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(() => {
     const hasSession = !!userId;
     const meData = hasSession ? (meQuery.data ?? null) : null;
-    // Consider the query "loading" whenever the user is signed in and we
-    // don't yet have a conclusive success OR error result. This includes
-    // the initial pending state and any in-flight fetch/refetch.
-    const meLoading =
-      hasSession &&
-      !meQuery.isError &&
-      (meQuery.isPending || meQuery.isFetching || meQuery.data === undefined);
+    // Only "loading" on the FIRST load, i.e. while we have no conclusive
+    // result yet. Background revalidation (isFetching with cached data)
+    // must NOT unmount the page — that resets scroll on tab focus.
+    const hasResolvedMe = meQuery.data !== undefined;
+    const meLoading = hasSession && !meQuery.isError && !hasResolvedMe;
     return {
       session,
       sessionLoading,
       me: meData,
       meLoading,
-      meError: hasSession && meQuery.isError,
+      // A failed background refetch while cached data exists must not swap
+      // the page for the auth error UI; only a first-load failure does.
+      meError: hasSession && meQuery.isError && !hasResolvedMe,
       refetchMe,
       signOut,
     };
+
   }, [
     session,
     sessionLoading,
