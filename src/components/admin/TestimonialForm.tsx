@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, Upload, X } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ArrowLeft, Loader2, Upload, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
@@ -54,6 +55,7 @@ export function TestimonialForm({
   submitting,
   onSubmit,
   onCancel,
+  backAction,
   errorMessage,
   slugConflict,
   canEditConsent = true,
@@ -64,6 +66,7 @@ export function TestimonialForm({
   submitting?: boolean;
   onSubmit: (values: TestimonialFormValues, media: TestimonialFormMediaChange) => void;
   onCancel?: () => void;
+  backAction?: { to: string; label: string };
   errorMessage?: string | null;
   slugConflict?: boolean;
   canEditConsent?: boolean;
@@ -972,6 +975,15 @@ export function TestimonialForm({
           ) : null}
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
+          {backAction ? (
+            <Link
+              to={backAction.to}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 text-xs font-medium text-foreground hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+              {backAction.label}
+            </Link>
+          ) : null}
           {onCancel ? (
             <Button
               type="button"

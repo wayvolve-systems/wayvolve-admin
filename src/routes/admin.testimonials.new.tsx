@@ -1,7 +1,6 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { ArrowLeft } from "lucide-react";
 
 import { AppShell } from "@/components/admin/AppShell";
 import { Breadcrumbs, PageHeader, SectionCard } from "@/components/admin/primitives";
@@ -157,15 +156,6 @@ function NewTestimonialPage() {
               ]}
             />
           }
-          actions={
-            <Link
-              to="/admin/testimonials"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 text-xs font-medium text-foreground hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-              Back to Testimonials
-            </Link>
-          }
         />
         <SectionCard title="Details">
           <TestimonialForm
@@ -174,6 +164,7 @@ function NewTestimonialPage() {
             errorMessage={errorMessage}
             slugConflict={slugConflict}
             draftKey={draftKey}
+            backAction={{ to: "/admin/testimonials", label: "Back to Testimonials" }}
             onCancel={() => navigate({ to: "/admin/testimonials" })}
             onSubmit={(values, media) => {
               setSlugConflict(false);
