@@ -15,14 +15,17 @@ import {
   SectionCard,
   SkeletonRows,
   StatusBadge,
-  type StatusTone,
 } from "@/components/admin/primitives";
+import {
+  leadPriorityTone as priorityTone,
+  leadStatusTone as statusTone,
+} from "@/lib/lead-status-tone";
 import { Button } from "@/components/ui/button";
 import { RequireAuth } from "@/lib/auth";
+import { LEAD_SCOPE_ACTIVE, LEAD_SCOPE_ALL, LEAD_STATUSES, isLeadStatus } from "@/lib/lead-status";
 import {
   exportLeadsCsv,
   LEAD_PRIORITIES,
-  LEAD_STATUSES,
   listLeads,
   type LeadExportResult,
   type LeadListResult,
@@ -30,21 +33,28 @@ import {
 
 type LeadsSearch = {
   q?: string;
+  /** Omitted → Active pipeline. "all" → every status. Otherwise an exact LeadStatus. */
   status?: string;
   priority?: string;
   page?: number;
 };
 
-const VALID_LEAD_STATUSES = new Set<string>(LEAD_STATUSES);
 const VALID_LEAD_PRIORITIES = new Set<string>(LEAD_PRIORITIES);
+
+/** "all" or an exact LeadStatus; anything else (including "active") → undefined. */
+function normalizeStatusParam(raw: unknown): string | undefined {
+  if (raw === LEAD_SCOPE_ALL) return LEAD_SCOPE_ALL;
+  return isLeadStatus(raw) ? raw : undefined;
+}
 
 export const Route = createFileRoute("/admin/leads/")({
   ssr: false,
   validateSearch: (raw: Record<string, unknown>): LeadsSearch => {
     const out: LeadsSearch = {};
     if (typeof raw.q === "string" && raw.q.length > 0) out.q = raw.q.slice(0, 100);
-    if (typeof raw.status === "string" && VALID_LEAD_STATUSES.has(raw.status))
-      out.status = raw.status;
+    const statusParam = normalizeStatusParam(raw.status);
+    if (statusParam) out.status = statusParam;
+
     if (typeof raw.priority === "string" && VALID_LEAD_PRIORITIES.has(raw.priority))
       out.priority = raw.priority;
     const pageNum = typeof raw.page === "number" ? raw.page : Number(raw.page);
@@ -72,9 +82,11 @@ const LEADS_LIST_STATE_KEY = "wayvolve:admin:leads:list-state";
 function normalizeLeadsSearch(input: LeadsSearch): LeadsSearch {
   const out: LeadsSearch = {};
   if (typeof input.q === "string" && input.q.length > 0) out.q = input.q.slice(0, 100);
-  if (typeof input.status === "string" && VALID_LEAD_STATUSES.has(input.status)) {
-    out.status = input.status;
+  const statusParam = normalizeStatusParam(input.status);
+  if (statusParam) {
+    out.status = statusParam;
   }
+
   if (typeof input.priority === "string" && VALID_LEAD_PRIORITIES.has(input.priority)) {
     out.priority = input.priority;
   }
@@ -133,42 +145,6 @@ function writeLeadsListState(state: LeadsSearch): void {
     window.sessionStorage.setItem(LEADS_LIST_STATE_KEY, JSON.stringify(normalized));
   } catch {
     /* ignore unavailable storage */
-  }
-}
-
-function statusTone(status: string): StatusTone {
-  switch (status) {
-    case "Won":
-      return "success";
-    case "Lost":
-    case "Spam":
-      return "destructive";
-    case "New":
-    case "Contacted":
-    case "Qualified":
-    case "Meeting Booked":
-    case "Proposal Sent":
-      return "info";
-    case "No Response":
-    case "Not Ready Yet":
-      return "warning";
-    default:
-      return "neutral";
-  }
-}
-
-function priorityTone(priority: string): StatusTone {
-  switch (priority) {
-    case "Urgent":
-      return "destructive";
-    case "High":
-      return "warning";
-    case "Normal":
-      return "info";
-    case "Low":
-      return "neutral";
-    default:
-      return "neutral";
   }
 }
 
@@ -389,7 +365,7 @@ function LeadsPage() {
         />
 
         <SectionCard
-          title="All leads"
+          title="Leads"
           description="Read-only. Filtering and pagination run server-side under Supabase RLS."
         >
           <FilterBar className="mb-4">
@@ -404,11 +380,13 @@ function LeadsPage() {
             />
             <select
               aria-label="Filter by status"
-              value={status}
+              value={status || LEAD_SCOPE_ACTIVE}
               onChange={(e) => setStatus(e.target.value)}
               className="h-10 rounded-full border border-border bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <option value="">All statuses</option>
+              <option value={LEAD_SCOPE_ACTIVE}>Active pipeline</option>
+              <option value={LEAD_SCOPE_ALL}>All statuses</option>
+
               {LEAD_STATUSES.map((s) => (
                 <option key={s} value={s}>
                   {s}

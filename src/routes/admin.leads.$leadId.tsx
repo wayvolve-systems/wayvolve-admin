@@ -13,13 +13,17 @@ import {
   StatusBadge,
   type StatusTone,
 } from "@/components/admin/primitives";
+import {
+  leadPriorityTone as priorityTone,
+  leadStatusTone as statusTone,
+} from "@/lib/lead-status-tone";
 import { Button } from "@/components/ui/button";
 import { RequireAuth, useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permission-gate";
+import { LEAD_STATUSES } from "@/lib/lead-status";
 import {
   LEAD_NOTE_MAX_LENGTH,
   LEAD_PRIORITIES,
-  LEAD_STATUSES,
   createLeadNote,
   deleteLeadNote,
   getLeadById,
@@ -36,6 +40,7 @@ import {
   type NoteDeleteResult,
   type NoteMutationResult,
 } from "@/lib/leads.functions";
+
 import {
   TASK_TITLE_MAX_LENGTH,
   TASK_DESCRIPTION_MAX_LENGTH,
@@ -73,40 +78,6 @@ export const Route = createFileRoute("/admin/leads/$leadId")({
     </RequireAuth>
   ),
 });
-
-function statusTone(status: string): StatusTone {
-  switch (status) {
-    case "Won":
-      return "success";
-    case "Lost":
-    case "Spam":
-      return "destructive";
-    case "New":
-    case "Contacted":
-    case "Qualified":
-    case "Meeting Booked":
-    case "Proposal Sent":
-      return "info";
-    case "No Response":
-    case "Not Ready Yet":
-      return "warning";
-    default:
-      return "neutral";
-  }
-}
-
-function priorityTone(priority: string): StatusTone {
-  switch (priority) {
-    case "Urgent":
-      return "destructive";
-    case "High":
-      return "warning";
-    case "Normal":
-      return "info";
-    default:
-      return "neutral";
-  }
-}
 
 function formatDateTime(iso: string): string {
   try {
@@ -747,7 +718,6 @@ function NoteComposer({ leadId, onCreated }: { leadId: string; onCreated: () => 
   const disabled =
     trimmed.length < 1 || trimmed.length > LEAD_NOTE_MAX_LENGTH || mutation.isPending;
 
-
   return (
     <div className="grid gap-2">
       <label className="text-xs uppercase tracking-wide text-muted-foreground" htmlFor="note-body">
@@ -836,7 +806,6 @@ function NoteItem({ note, onChanged }: { note: LeadNote; onChanged: () => void }
     },
     onError: () => setFeedback({ tone: "error", message: GENERIC_ERROR_MESSAGE }),
   });
-
 
   const trimmed = draft.trim();
   const dirty = trimmed !== note.body;
@@ -1137,7 +1106,6 @@ function TaskComposer({
     onError: () => setFeedback({ tone: "error", message: GENERIC_ERROR_MESSAGE }),
   });
 
-
   const trimmed = title.trim();
   const invalid =
     trimmed.length < 1 ||
@@ -1288,9 +1256,9 @@ function TaskItem({
 
   const [editing, setEditing] = useState<boolean>(draftDiffers);
   const [title, setTitle] = useState(savedDraft?.title ?? task.title);
-  const [description, setDescription] = useState(savedDraft?.description ?? (task.description ?? ""));
+  const [description, setDescription] = useState(savedDraft?.description ?? task.description ?? "");
   const [dueAt, setDueAt] = useState(savedDraft?.dueAt ?? toLocalInputValue(task.due_at));
-  const [assignedTo, setAssignedTo] = useState(savedDraft?.assignedTo ?? (task.assigned_to ?? ""));
+  const [assignedTo, setAssignedTo] = useState(savedDraft?.assignedTo ?? task.assigned_to ?? "");
   useEffect(() => {
     if (editing) return;
     setTitle(task.title);
@@ -1336,7 +1304,6 @@ function TaskItem({
     },
     onError: () => setFeedback({ tone: "error", message: GENERIC_ERROR_MESSAGE }),
   });
-
 
   const completionMutation = useMutation<TaskMutationResult, Error, boolean>({
     mutationFn: (completed) => setLeadTaskCompletion({ data: { taskId: task.id, completed } }),
