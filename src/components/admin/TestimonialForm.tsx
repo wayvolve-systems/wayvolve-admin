@@ -55,6 +55,7 @@ export function TestimonialForm({
   submitting,
   onSubmit,
   onCancel,
+  backAction,
   errorMessage,
   slugConflict,
   canEditConsent = true,
@@ -65,6 +66,7 @@ export function TestimonialForm({
   submitting?: boolean;
   onSubmit: (values: TestimonialFormValues, media: TestimonialFormMediaChange) => void;
   onCancel?: () => void;
+  backAction?: { to: string; label: string };
   errorMessage?: string | null;
   slugConflict?: boolean;
   canEditConsent?: boolean;
