@@ -472,6 +472,7 @@ function TestimonialDetailPage() {
             errorMessage={errorMessage}
             slugConflict={slugConflict}
             draftKey={draftKey}
+            backAction={{ to: "/admin/testimonials", label: "Back to Testimonials" }}
             initial={{
               clientName: testimonial.client_name,
               clientRole: testimonial.client_role,
