@@ -180,7 +180,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     userId,
     meQuery.data,
     meQuery.isPending,
-    meQuery.isFetching,
+
     meQuery.isError,
     refetchMe,
     signOut,
