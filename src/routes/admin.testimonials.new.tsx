@@ -164,6 +164,7 @@ function NewTestimonialPage() {
             errorMessage={errorMessage}
             slugConflict={slugConflict}
             draftKey={draftKey}
+            backAction={{ to: "/admin/testimonials", label: "Back to Testimonials" }}
             onCancel={() => navigate({ to: "/admin/testimonials" })}
             onSubmit={(values, media) => {
               setSlugConflict(false);
