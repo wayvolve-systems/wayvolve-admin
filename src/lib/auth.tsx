@@ -87,19 +87,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       if (event === "SIGNED_IN" || event === "USER_UPDATED") {
-        // Only reset caches when the underlying identity actually changed.
+        // Only react when the underlying identity actually changed. A
+        // SIGNED_IN re-emitted on tab focus / token refresh for the SAME
+        // user must not invalidate caches or re-match routes — that causes
+        // an unnecessary re-render and resets scroll position.
         if (nextUserId !== previousUserId) {
           queryClient.cancelQueries();
           queryClient.removeQueries({ queryKey: ["current-user"] });
+          lastUserIdRef.current = nextUserId;
+          if (nextUserId) {
+            queryClient.invalidateQueries({ queryKey: currentUserQueryKey(nextUserId) });
+          }
+          router.invalidate();
         }
-        lastUserIdRef.current = nextUserId;
-        // Refresh authorization data for the (possibly new) user.
-        if (nextUserId) {
-          queryClient.invalidateQueries({ queryKey: currentUserQueryKey(nextUserId) });
-        }
-        router.invalidate();
         return;
       }
+
 
       // TOKEN_REFRESHED / INITIAL_SESSION: keep the account, do not touch
       // caches or navigation — a token refresh must not cause a redirect.
@@ -154,29 +157,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(() => {
     const hasSession = !!userId;
     const meData = hasSession ? (meQuery.data ?? null) : null;
-    // Consider the query "loading" whenever the user is signed in and we
-    // don't yet have a conclusive success OR error result. This includes
-    // the initial pending state and any in-flight fetch/refetch.
-    const meLoading =
-      hasSession &&
-      !meQuery.isError &&
-      (meQuery.isPending || meQuery.isFetching || meQuery.data === undefined);
+    // Only "loading" on the FIRST load, i.e. while we have no conclusive
+    // result yet. Background revalidation (isFetching with cached data)
+    // must NOT unmount the page — that resets scroll on tab focus.
+    const hasResolvedMe = meQuery.data !== undefined;
+    const meLoading = hasSession && !meQuery.isError && !hasResolvedMe;
     return {
       session,
       sessionLoading,
       me: meData,
       meLoading,
-      meError: hasSession && meQuery.isError,
+      // A failed background refetch while cached data exists must not swap
+      // the page for the auth error UI; only a first-load failure does.
+      meError: hasSession && meQuery.isError && !hasResolvedMe,
       refetchMe,
       signOut,
     };
+
   }, [
     session,
     sessionLoading,
     userId,
     meQuery.data,
     meQuery.isPending,
-    meQuery.isFetching,
+
     meQuery.isError,
     refetchMe,
     signOut,
