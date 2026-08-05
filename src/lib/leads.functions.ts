@@ -24,7 +24,10 @@ export type LeadListRow = {
   priority: string;
   assigned_to: string | null;
   assigned_full_name: string | null;
+  source: string | null;
   source_page: string | null;
+  call_volume: string | null;
+  use_case: string | null;
   created_at: string;
 };
 
@@ -100,7 +103,7 @@ export const listLeads = createServerFn({ method: "POST" })
     let query = supabase
       .from("leads")
       .select(
-        "id, name, business_name, email, phone_normalized, status, priority, assigned_to, source_page, created_at",
+        "id, name, business_name, email, phone_normalized, status, priority, assigned_to, source, source_page, call_volume, use_case, created_at",
         { count: "exact" },
       )
       // Deterministic ordering: newest first, with `id` as a stable tie-breaker
@@ -177,7 +180,10 @@ export type LeadDetail = {
   industry: string;
   services: string[];
   biggest_challenge: string | null;
+  source: string | null;
   source_page: string | null;
+  call_volume: string | null;
+  use_case: string | null;
   status: string;
   priority: string;
   assigned_to: string | null;
@@ -187,7 +193,7 @@ export type LeadDetail = {
 };
 
 const LEAD_DETAIL_COLUMNS =
-  "id, name, business_name, email, phone_country_code, phone_number, phone_normalized, website, industry, services, biggest_challenge, source_page, status, priority, assigned_to, created_at, updated_at";
+  "id, name, business_name, email, phone_country_code, phone_number, phone_normalized, website, industry, services, biggest_challenge, source, source_page, call_volume, use_case, status, priority, assigned_to, created_at, updated_at";
 
 export const getLeadById = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -538,10 +544,13 @@ const EXPORT_COLUMN_LIST = [
   "website",
   "industry",
   "services",
+  "call_volume",
+  "use_case",
   "biggest_challenge",
   "status",
   "priority",
   "assigned_to",
+  "source",
   "source_page",
   "created_at",
 ] as const;
@@ -674,11 +683,14 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
       "Website",
       "Industry",
       "Selected Services",
+      "Monthly Call Volume",
+      "Primary Use Case",
       "Biggest Challenge",
       "Status",
       "Priority",
       "Assigned Employee",
       "Source",
+      "Source Page",
       "Created Date",
     ];
 
@@ -699,10 +711,13 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
           r.website ?? "",
           r.industry ?? "",
           services,
+          r.call_volume ?? "",
+          r.use_case ?? "",
           r.biggest_challenge ?? "",
           r.status,
           r.priority,
           assignee,
+          r.source ?? "",
           r.source_page ?? "",
           formatCreatedDate(r.created_at),
         ]
