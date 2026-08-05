@@ -434,14 +434,20 @@ export type Database = {
           assigned_to: string | null
           biggest_challenge: string | null
           business_name: string
+          call_volume: string | null
           consent_version: string
           consented_at: string
           created_at: string
+          duplicate_of: string | null
+          duplicate_reason: string | null
+          duplicate_reviewed_at: string | null
           email: string
+          email_normalized: string
           id: string
           idempotency_key: string
           industry: string
           ip_hash: string | null
+          is_possible_duplicate: boolean
           last_contacted_at: string | null
           name: string
           next_follow_up_at: string | null
@@ -452,10 +458,12 @@ export type Database = {
           privacy_policy_version: string
           referrer: string | null
           services: string[]
+          source: string | null
           source_page: string | null
           status: string
           submission_fingerprint: string
           updated_at: string
+          use_case: string | null
           utm_campaign: string | null
           utm_content: string | null
           utm_medium: string | null
@@ -468,14 +476,20 @@ export type Database = {
           assigned_to?: string | null
           biggest_challenge?: string | null
           business_name: string
+          call_volume?: string | null
           consent_version: string
           consented_at?: string
           created_at?: string
+          duplicate_of?: string | null
+          duplicate_reason?: string | null
+          duplicate_reviewed_at?: string | null
           email: string
+          email_normalized?: string
           id?: string
           idempotency_key: string
           industry: string
           ip_hash?: string | null
+          is_possible_duplicate?: boolean
           last_contacted_at?: string | null
           name: string
           next_follow_up_at?: string | null
@@ -486,10 +500,12 @@ export type Database = {
           privacy_policy_version: string
           referrer?: string | null
           services: string[]
+          source?: string | null
           source_page?: string | null
           status?: string
           submission_fingerprint: string
           updated_at?: string
+          use_case?: string | null
           utm_campaign?: string | null
           utm_content?: string | null
           utm_medium?: string | null
@@ -502,14 +518,20 @@ export type Database = {
           assigned_to?: string | null
           biggest_challenge?: string | null
           business_name?: string
+          call_volume?: string | null
           consent_version?: string
           consented_at?: string
           created_at?: string
+          duplicate_of?: string | null
+          duplicate_reason?: string | null
+          duplicate_reviewed_at?: string | null
           email?: string
+          email_normalized?: string
           id?: string
           idempotency_key?: string
           industry?: string
           ip_hash?: string | null
+          is_possible_duplicate?: boolean
           last_contacted_at?: string | null
           name?: string
           next_follow_up_at?: string | null
@@ -520,10 +542,12 @@ export type Database = {
           privacy_policy_version?: string
           referrer?: string | null
           services?: string[]
+          source?: string | null
           source_page?: string | null
           status?: string
           submission_fingerprint?: string
           updated_at?: string
+          use_case?: string | null
           utm_campaign?: string | null
           utm_content?: string | null
           utm_medium?: string | null
@@ -531,7 +555,15 @@ export type Database = {
           utm_term?: string | null
           website?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "leads_duplicate_of_fkey"
+            columns: ["duplicate_of"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
