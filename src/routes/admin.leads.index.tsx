@@ -22,6 +22,7 @@ import {
 } from "@/lib/lead-status-tone";
 import { Button } from "@/components/ui/button";
 import { RequireAuth } from "@/lib/auth";
+import { displaySource } from "@/lib/lead-source";
 import { LEAD_SCOPE_ACTIVE, LEAD_SCOPE_ALL, LEAD_STATUSES, isLeadStatus } from "@/lib/lead-status";
 import {
   exportLeadsCsv,
@@ -476,7 +477,7 @@ function LeadsPage() {
                         {r.assigned_full_name ?? (r.assigned_to ? "Unavailable" : "Unassigned")}
                       </td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">
-                        {r.source_page ?? "—"}
+                        {displaySource(r.source)}
                       </td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">
                         {formatDate(r.created_at)}
