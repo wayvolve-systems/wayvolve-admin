@@ -21,6 +21,12 @@ import { Button } from "@/components/ui/button";
 import { RequireAuth, useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permission-gate";
 import { LEAD_STATUSES } from "@/lib/lead-status";
+import { displaySource } from "@/lib/lead-source";
+import {
+  duplicateReasonLabel,
+  getLeadDuplicateReview,
+  type LeadDuplicateReviewResult,
+} from "@/lib/lead-duplicates.functions";
 import {
   LEAD_NOTE_MAX_LENGTH,
   LEAD_PRIORITIES,
@@ -179,6 +185,9 @@ function LeadDetailPage() {
               }}
             />
             <div className="mt-6">
+              <LeadDuplicateReviewSection leadId={leadId} />
+            </div>
+            <div className="mt-6">
               <LeadNotesSection leadId={leadId} />
             </div>
             <div className="mt-6">
@@ -191,6 +200,74 @@ function LeadDetailPage() {
         )}
       </div>
     </AppShell>
+  );
+}
+
+/**
+ * Owner / Administrator-only duplicate review. The server function enforces
+ * the same restriction — this gate is a UI affordance, not the security
+ * boundary — and no duplicate data is fetched for other roles.
+ */
+function LeadDuplicateReviewSection({ leadId }: { leadId: string }) {
+  const { role } = usePermissions();
+  const allowed = role === "owner" || role === "administrator";
+
+  const query = useQuery<LeadDuplicateReviewResult>({
+    queryKey: ["lead-duplicate-review", leadId],
+    queryFn: () => getLeadDuplicateReview({ data: { leadId } }),
+    enabled: allowed,
+    staleTime: 30_000,
+    retry: 1,
+  });
+
+  if (!allowed) return null;
+  if (query.isPending || query.isError) return null;
+  if (query.data.status !== "ok" || !query.data.review) return null;
+
+  const review = query.data.review;
+  const flagged = review.is_possible_duplicate;
+
+  return (
+    <SectionCard
+      title="Duplicate review"
+      description="Automatic duplicate detection results. Read-only."
+    >
+      <div className="grid gap-4">
+        <ReadOnlyRow
+          label="Possible duplicate"
+          value={
+            <StatusBadge tone={flagged ? "warning" : "neutral"}>{flagged ? "Yes" : "No"}</StatusBadge>
+          }
+        />
+        <ReadOnlyRow label="Match reason" value={duplicateReasonLabel(review.duplicate_reason)} />
+        <ReadOnlyRow
+          label="Duplicate lead"
+          value={
+            review.duplicate_of ? (
+              <Link
+                to="/admin/leads/$leadId"
+                params={{ leadId: review.duplicate_of }}
+                className="underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+              >
+                View matched lead
+              </Link>
+            ) : (
+              "—"
+            )
+          }
+        />
+        <ReadOnlyRow
+          label="Reviewed"
+          value={
+            review.duplicate_reviewed_at
+              ? formatDateTime(review.duplicate_reviewed_at)
+              : flagged
+                ? "Not reviewed"
+                : "—"
+          }
+        />
+      </div>
+    </SectionCard>
   );
 }
 
@@ -296,7 +373,10 @@ function LeadDetailContent({
                   "—"
                 ),
             },
+            { label: "Source", value: displaySource(lead.source) },
             { label: "Source page", value: lead.source_page ?? "—" },
+            { label: "Monthly call volume", value: lead.call_volume ?? "—" },
+            { label: "Primary use case", value: lead.use_case ?? "—" },
           ]}
         />
       </SectionCard>
