@@ -381,8 +381,13 @@ function LeadDetailContent({
         />
       </SectionCard>
 
-      <SectionCard title="Enquiry" description="What the lead told us.">
-        <p className="whitespace-pre-wrap text-sm text-foreground">
+      <SectionCard
+        title="Enquiry"
+        description="What the lead told us."
+        className="min-w-0"
+        bodyClassName="min-w-0"
+      >
+        <p className="min-w-0 max-w-full whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm text-foreground">
           {lead.biggest_challenge?.trim() ? lead.biggest_challenge : "—"}
         </p>
       </SectionCard>
