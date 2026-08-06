@@ -323,12 +323,14 @@ export type FollowUpTaskListResult = {
   page: number;
   pageSize: number;
   view: TaskView;
+  window: TaskWindow;
 };
 
 type LeadTaskListInput = {
   view?: string;
   page?: number;
   search?: string | null;
+  window?: string;
 };
 
 type JoinedLeadTaskRow = {
