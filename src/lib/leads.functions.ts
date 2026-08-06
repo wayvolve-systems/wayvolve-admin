@@ -623,7 +623,7 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<LeadExportResult> => {
     const { supabase, userId } = context;
     await authorizeCaller(supabase, userId, "leads.view");
-    const { search, scope, priority } = sanitizeInput(data);
+    const { search, scope, priority, duplicates } = sanitizeInput(data);
 
     const all: ExportRow[] = [];
     let offset = 0;
@@ -643,6 +643,7 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
         .order("id", { ascending: false })
         .range(offset, offset + size - 1);
       q = applyLeadStatusScope(q, scope);
+      q = applyDuplicateScope(q, duplicates);
       if (priority) q = q.eq("priority", priority);
       if (search) q = q.or(buildIlikeOrExpression(search, SEARCH_COLUMNS));
 
@@ -664,6 +665,7 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
         .order("id", { ascending: false })
         .range(LEAD_EXPORT_MAX_ROWS, LEAD_EXPORT_MAX_ROWS);
       probeQ = applyLeadStatusScope(probeQ, scope);
+      probeQ = applyDuplicateScope(probeQ, duplicates);
       if (priority) probeQ = probeQ.eq("priority", priority);
       if (search) probeQ = probeQ.or(buildIlikeOrExpression(search, SEARCH_COLUMNS));
 
@@ -708,6 +710,8 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
       "Assigned Employee",
       "Source",
       "Source Page",
+      "Duplicate Status",
+      "Duplicate Of",
       "Created Date",
     ];
 
@@ -736,6 +740,8 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
           assignee,
           r.source ?? "",
           r.source_page ?? "",
+          r.duplicate_status ?? "",
+          r.duplicate_of ?? "",
           formatCreatedDate(r.created_at),
         ]
           .map(csvEscapeCell)
