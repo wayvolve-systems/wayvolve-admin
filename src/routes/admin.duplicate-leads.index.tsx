@@ -157,6 +157,10 @@ function DuplicateReviewPage() {
       queryClient.invalidateQueries({ queryKey: ["duplicate-lead-groups"] });
       queryClient.invalidateQueries({ queryKey: ["duplicate-lead-group-count"] });
       queryClient.invalidateQueries({ queryKey: ["leads"] });
+      // Dashboard counts and Lead Volume now depend on duplicate status.
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-lead-volume"] });
+
       for (const leadId of input.memberIds) {
         queryClient.invalidateQueries({ queryKey: ["lead-duplicate-review", leadId] });
         queryClient.invalidateQueries({ queryKey: ["lead-activity", leadId] });

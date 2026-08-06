@@ -103,7 +103,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-
       // TOKEN_REFRESHED / INITIAL_SESSION: keep the account, do not touch
       // caches or navigation — a token refresh must not cause a redirect.
       if (nextUserId && nextUserId !== previousUserId) {
@@ -173,7 +172,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refetchMe,
       signOut,
     };
-
   }, [
     session,
     sessionLoading,

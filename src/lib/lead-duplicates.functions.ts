@@ -41,6 +41,7 @@ export const DUPLICATE_REVIEW_ROLES = ["owner", "administrator"] as const;
 
 export type LeadDuplicateReview = {
   is_possible_duplicate: boolean;
+  duplicate_status: DuplicateReviewState;
   duplicate_of: string | null;
   duplicate_reason: string | null;
   duplicate_reviewed_at: string | null;
@@ -52,7 +53,7 @@ export type LeadDuplicateReviewResult =
   | { status: "not_authorized" };
 
 const DUPLICATE_REVIEW_COLUMNS =
-  "is_possible_duplicate, duplicate_of, duplicate_reason, duplicate_reviewed_at";
+  "is_possible_duplicate, duplicate_status, duplicate_of, duplicate_reason, duplicate_reviewed_at";
 
 export const getLeadDuplicateReview = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -91,6 +92,7 @@ export const getLeadDuplicateReview = createServerFn({ method: "POST" })
       status: "ok",
       review: {
         is_possible_duplicate: row.is_possible_duplicate === true,
+        duplicate_status: toDuplicateReviewState(row.duplicate_status),
         duplicate_of: row.duplicate_of ?? null,
         duplicate_reason: row.duplicate_reason ?? null,
         duplicate_reviewed_at: row.duplicate_reviewed_at ?? null,

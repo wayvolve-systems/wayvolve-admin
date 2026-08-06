@@ -356,18 +356,18 @@ function MetricGrid({
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
       <Link
         to="/admin/leads"
-        search={{ status: "all" }}
+        search={{ status: "all", duplicates: "unique" }}
         className={`${METRIC_CARD_CLASS} block transition-colors hover:bg-surface-2/40`}
       >
         <MetricCardBody
-          label="Total visible leads"
-          value={metrics.totalLeads}
-          hint="All statuses"
+          label="Unique leads"
+          value={metrics.uniqueLeads}
+          hint="Visible leads excluding confirmed duplicates."
         />
       </Link>
       <Link
         to="/admin/leads"
-        search={{ pipeline: "active" }}
+        search={{ pipeline: "active", duplicates: "unique" }}
         className={`${METRIC_CARD_CLASS} block transition-colors hover:bg-surface-2/40`}
       >
         <MetricCardBody
@@ -378,11 +378,12 @@ function MetricGrid({
       </Link>
       <Link
         to="/admin/leads"
-        search={{ status: "New" }}
+        search={{ status: "New", duplicates: "unique" }}
         className={`${METRIC_CARD_CLASS} block transition-colors hover:bg-surface-2/40`}
       >
         <MetricCardBody label="New leads" value={metrics.newLeads} hint="Status: New" />
       </Link>
+
       <Link
         to="/admin/meetings"
         search={{ status: "Scheduled", window: "upcoming" }}

@@ -4,7 +4,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   ACTIVE_LEAD_STATUSES,
+  applyDuplicateScope,
   applyLeadStatusScope,
+  CONFIRMED_DUPLICATE_STATUS,
   LEAD_VOLUME_EXCLUDED_STATUSES,
   type LeadStatusScope,
 } from "./lead-status";
@@ -13,6 +15,8 @@ import { isTaskOverdue } from "./task-overdue";
 
 /** Operational Dashboard queues only consider active-pipeline leads. */
 const ACTIVE_SCOPE: LeadStatusScope = { kind: "active" };
+/** Every Dashboard lead metric counts unique leads only. */
+const UNIQUE_DUPLICATE_SCOPE = "unique" as const;
 const LEAD_VOLUME_EXCLUDED_IN_LIST = `(${LEAD_VOLUME_EXCLUDED_STATUSES.map((s) => `"${s}"`).join(",")})`;
 
 /* ---------------- Timezone helpers (Asia/Kolkata, fixed +05:30) ---------------- */
@@ -200,6 +204,8 @@ async function fetchLeadCreatedAtBatched(
       .from("leads")
       .select("id, created_at")
       .not("status", "in", LEAD_VOLUME_EXCLUDED_IN_LIST)
+      // Confirmed duplicates never contribute to historical volume.
+      .neq("duplicate_status", CONFIRMED_DUPLICATE_STATUS)
       .gte("created_at", cursor)
       .lt("created_at", endIso)
       .order("created_at", { ascending: true })
@@ -254,7 +260,7 @@ export type DashboardUpcomingMeeting = {
 export type DashboardSummary = {
   permitted: true;
   metrics: {
-    totalLeads: number;
+    uniqueLeads: number;
     activeLeads: number;
     newLeads: number;
     upcomingMeetings: number;
@@ -280,7 +286,7 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
     const nowIso = new Date().toISOString();
 
     const [
-      totalRes,
+      uniqueRes,
       activeRes,
       newRes,
       meetingCountRes,
@@ -289,13 +295,22 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
       recentRes,
       pendingRes,
     ] = await Promise.all([
-      // Total visible leads intentionally spans every status.
-      supabase.from("leads").select("id", { count: "exact", head: true }),
-      supabase
-        .from("leads")
-        .select("id", { count: "exact", head: true })
-        .in("status", ACTIVE_LEAD_STATUSES as unknown as string[]),
-      supabase.from("leads").select("id", { count: "exact", head: true }).eq("status", "New"),
+      // Unique leads span every status but exclude confirmed duplicates.
+      applyDuplicateScope(
+        supabase.from("leads").select("id", { count: "exact", head: true }),
+        UNIQUE_DUPLICATE_SCOPE,
+      ),
+      applyDuplicateScope(
+        supabase
+          .from("leads")
+          .select("id", { count: "exact", head: true })
+          .in("status", ACTIVE_LEAD_STATUSES as unknown as string[]),
+        UNIQUE_DUPLICATE_SCOPE,
+      ),
+      applyDuplicateScope(
+        supabase.from("leads").select("id", { count: "exact", head: true }).eq("status", "New"),
+        UNIQUE_DUPLICATE_SCOPE,
+      ),
       // Upcoming meetings: real future Scheduled meetings visible under RLS.
       supabase
         .from("lead_meetings")
@@ -325,12 +340,15 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
         "leads.status",
       ),
       applyLeadStatusScope(
-        supabase
-          .from("leads")
-          .select("id, name, email, business_name, status, priority, created_at")
-          .order("created_at", { ascending: false })
-          .order("id", { ascending: false })
-          .limit(5),
+        applyDuplicateScope(
+          supabase
+            .from("leads")
+            .select("id, name, email, business_name, status, priority, created_at")
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: false })
+            .limit(5),
+          UNIQUE_DUPLICATE_SCOPE,
+        ),
         ACTIVE_SCOPE,
       ),
       applyLeadStatusScope(
@@ -345,7 +363,7 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
     ]);
 
     for (const r of [
-      totalRes,
+      uniqueRes,
       activeRes,
       newRes,
       meetingCountRes,
@@ -431,7 +449,7 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
     return {
       permitted: true,
       metrics: {
-        totalLeads: totalRes.count ?? 0,
+        uniqueLeads: uniqueRes.count ?? 0,
         activeLeads: activeRes.count ?? 0,
         newLeads: newRes.count ?? 0,
         upcomingMeetings: meetingCountRes.count ?? 0,

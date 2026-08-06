@@ -3,9 +3,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import {
+  applyDuplicateScope,
   applyLeadStatusScope,
   LEAD_STATUSES,
+  normalizeDuplicateScope,
   normalizeLeadStatusScope,
+  type DuplicateScope,
   type LeadStatus,
   type LeadStatusScope,
 } from "./lead-status";
@@ -28,6 +31,8 @@ export type LeadListRow = {
   source_page: string | null;
   call_volume: string | null;
   use_case: string | null;
+  duplicate_status: string;
+  is_possible_duplicate: boolean;
   created_at: string;
 };
 
@@ -45,6 +50,8 @@ export type LeadListInput = {
   /** "active" (default) | "all" | an exact LeadStatus. Invalid → "active". */
   status?: string | null;
   priority?: string | null;
+  /** "unique" (default) | "confirmed" | "all". Invalid → "unique". */
+  duplicates?: string | null;
 };
 
 const MAX_PAGE_SIZE = 100;
@@ -55,6 +62,7 @@ function sanitizeInput(input: LeadListInput | undefined): Required<
   search: string;
   scope: LeadStatusScope;
   priority: string | null;
+  duplicates: DuplicateScope;
 } {
   const page = Math.max(1, Math.floor(input?.page ?? 1));
   const pageSize = Math.min(MAX_PAGE_SIZE, Math.max(1, Math.floor(input?.pageSize ?? 20)));
@@ -64,7 +72,8 @@ function sanitizeInput(input: LeadListInput | undefined): Required<
     input?.priority && (LEAD_PRIORITIES as readonly string[]).includes(input.priority)
       ? input.priority
       : null;
-  return { page, pageSize, search: rawSearch, scope, priority };
+  const duplicates = normalizeDuplicateScope(input?.duplicates ?? undefined);
+  return { page, pageSize, search: rawSearch, scope, priority, duplicates };
 }
 
 /**
@@ -98,12 +107,12 @@ export const listLeads = createServerFn({ method: "POST" })
   .inputValidator((input: LeadListInput | undefined) => input ?? {})
   .handler(async ({ data, context }): Promise<LeadListResult> => {
     const { supabase } = context;
-    const { page, pageSize, search, scope, priority } = sanitizeInput(data);
+    const { page, pageSize, search, scope, priority, duplicates } = sanitizeInput(data);
 
     let query = supabase
       .from("leads")
       .select(
-        "id, name, business_name, email, phone_normalized, status, priority, assigned_to, source, source_page, call_volume, use_case, created_at",
+        "id, name, business_name, email, phone_normalized, status, priority, assigned_to, source, source_page, call_volume, use_case, duplicate_status, is_possible_duplicate, created_at",
         { count: "exact" },
       )
       // Deterministic ordering: newest first, with `id` as a stable tie-breaker
@@ -111,8 +120,9 @@ export const listLeads = createServerFn({ method: "POST" })
       .order("created_at", { ascending: false })
       .order("id", { ascending: false });
 
-    // Shared scope helper — count and pagination inherit the same exclusion.
+    // Shared scope helpers — count and pagination inherit the same exclusions.
     query = applyLeadStatusScope(query, scope);
+    query = applyDuplicateScope(query, duplicates);
     if (priority) query = query.eq("priority", priority);
 
     if (search) {
@@ -552,8 +562,13 @@ const EXPORT_COLUMN_LIST = [
   "assigned_to",
   "source",
   "source_page",
+  // Audit-friendly duplicate columns. Normalized email/phone are deliberately
+  // NOT exported.
+  "duplicate_status",
+  "duplicate_of",
   "created_at",
 ] as const;
+
 const EXPORT_COLUMNS = EXPORT_COLUMN_LIST.join(", ");
 
 type LeadRow = Database["public"]["Tables"]["leads"]["Row"];
@@ -606,7 +621,7 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<LeadExportResult> => {
     const { supabase, userId } = context;
     await authorizeCaller(supabase, userId, "leads.view");
-    const { search, scope, priority } = sanitizeInput(data);
+    const { search, scope, priority, duplicates } = sanitizeInput(data);
 
     const all: ExportRow[] = [];
     let offset = 0;
@@ -626,6 +641,7 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
         .order("id", { ascending: false })
         .range(offset, offset + size - 1);
       q = applyLeadStatusScope(q, scope);
+      q = applyDuplicateScope(q, duplicates);
       if (priority) q = q.eq("priority", priority);
       if (search) q = q.or(buildIlikeOrExpression(search, SEARCH_COLUMNS));
 
@@ -647,6 +663,7 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
         .order("id", { ascending: false })
         .range(LEAD_EXPORT_MAX_ROWS, LEAD_EXPORT_MAX_ROWS);
       probeQ = applyLeadStatusScope(probeQ, scope);
+      probeQ = applyDuplicateScope(probeQ, duplicates);
       if (priority) probeQ = probeQ.eq("priority", priority);
       if (search) probeQ = probeQ.or(buildIlikeOrExpression(search, SEARCH_COLUMNS));
 
@@ -691,6 +708,8 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
       "Assigned Employee",
       "Source",
       "Source Page",
+      "Duplicate Status",
+      "Duplicate Of",
       "Created Date",
     ];
 
@@ -719,6 +738,8 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
           assignee,
           r.source ?? "",
           r.source_page ?? "",
+          r.duplicate_status ?? "",
+          r.duplicate_of ?? "",
           formatCreatedDate(r.created_at),
         ]
           .map(csvEscapeCell)
