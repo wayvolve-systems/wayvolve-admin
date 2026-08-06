@@ -26,28 +26,38 @@ import {
 } from "@/lib/lead-tasks.functions";
 import {
   DEFAULT_TASK_VIEW,
+  DEFAULT_TASK_WINDOW,
   isTaskOverdue,
   isTaskView,
+  isTaskWindow,
+  supportsTaskWindow,
   TASK_VIEW_LABELS,
   TASK_VIEWS,
+  TASK_WINDOW_LABELS,
+  TASK_WINDOWS,
   type TaskView,
+  type TaskWindow,
 } from "@/lib/task-overdue";
 
-type TasksSearch = { view?: TaskView; q?: string; page?: number };
+type TasksSearch = { view?: TaskView; q?: string; page?: number; window?: TaskWindow };
 
 const TASKS_LIST_STATE_KEY = "wayvolve:admin:follow-up-tasks:list-state";
 
 function normalizeTasksSearch(input: TasksSearch): TasksSearch {
   const out: TasksSearch = {};
-  if (isTaskView(input.view) && input.view !== DEFAULT_TASK_VIEW) out.view = input.view;
+  const view = isTaskView(input.view) ? input.view : DEFAULT_TASK_VIEW;
+  if (view !== DEFAULT_TASK_VIEW) out.view = view;
   if (typeof input.q === "string" && input.q.length > 0) out.q = input.q.slice(0, 100);
   const pageNum = typeof input.page === "number" ? input.page : Number(input.page);
   if (Number.isFinite(pageNum) && pageNum > 1) out.page = Math.floor(pageNum);
+  // The due window only exists on the Upcoming view; drop it everywhere else.
+  if (supportsTaskWindow(view) && isTaskWindow(input.window) && input.window !== DEFAULT_TASK_WINDOW)
+    out.window = input.window;
   return out;
 }
 
 function hasTasksListState(state: TasksSearch): boolean {
-  return Boolean(state.view || state.q || (state.page && state.page > 1));
+  return Boolean(state.view || state.q || state.window || (state.page && state.page > 1));
 }
 
 function canUseSessionStorage(): boolean {
