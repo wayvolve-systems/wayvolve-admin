@@ -114,11 +114,7 @@ function normalizeLeadsSearch(input: LeadsSearch): LeadsSearch {
 
 function hasLeadsListState(state: LeadsSearch): boolean {
   return Boolean(
-    state.q ||
-      state.status ||
-      state.pipeline ||
-      state.priority ||
-      (state.page && state.page > 1),
+    state.q || state.status || state.pipeline || state.priority || (state.page && state.page > 1),
   );
 }
 

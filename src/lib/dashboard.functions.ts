@@ -267,47 +267,47 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
 
     const [totalRes, activeRes, newRes, meetingRes, overdueRes, recentRes, pendingRes] =
       await Promise.all([
-      // Total visible leads intentionally spans every status.
-      supabase.from("leads").select("id", { count: "exact", head: true }),
-      supabase
-        .from("leads")
-        .select("id", { count: "exact", head: true })
-        .in("status", ACTIVE_LEAD_STATUSES as unknown as string[]),
-      supabase.from("leads").select("id", { count: "exact", head: true }).eq("status", "New"),
-      supabase
-        .from("leads")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "Meeting Booked"),
-      // Overdue queue excludes tasks whose lead is Disqualified / Spam / Archived.
-      applyLeadStatusScope(
-        supabase
-          .from("lead_tasks")
-          .select("id, leads!inner(status)", { count: "exact", head: true })
-          .is("completed_at", null)
-          .not("due_at", "is", null)
-          .lt("due_at", nowIso),
-        ACTIVE_SCOPE,
-        "leads.status",
-      ),
-      applyLeadStatusScope(
+        // Total visible leads intentionally spans every status.
+        supabase.from("leads").select("id", { count: "exact", head: true }),
         supabase
           .from("leads")
-          .select("id, name, email, business_name, status, priority, created_at")
-          .order("created_at", { ascending: false })
-          .order("id", { ascending: false })
-          .limit(5),
-        ACTIVE_SCOPE,
-      ),
-      applyLeadStatusScope(
+          .select("id", { count: "exact", head: true })
+          .in("status", ACTIVE_LEAD_STATUSES as unknown as string[]),
+        supabase.from("leads").select("id", { count: "exact", head: true }).eq("status", "New"),
         supabase
-          .from("lead_tasks")
-          .select("id, lead_id, title, due_at, assigned_to, completed_at, leads!inner(status)")
-          .is("completed_at", null)
-          .limit(200),
-        ACTIVE_SCOPE,
-        "leads.status",
-      ),
-    ]);
+          .from("leads")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "Meeting Booked"),
+        // Overdue queue excludes tasks whose lead is Disqualified / Spam / Archived.
+        applyLeadStatusScope(
+          supabase
+            .from("lead_tasks")
+            .select("id, leads!inner(status)", { count: "exact", head: true })
+            .is("completed_at", null)
+            .not("due_at", "is", null)
+            .lt("due_at", nowIso),
+          ACTIVE_SCOPE,
+          "leads.status",
+        ),
+        applyLeadStatusScope(
+          supabase
+            .from("leads")
+            .select("id, name, email, business_name, status, priority, created_at")
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: false })
+            .limit(5),
+          ACTIVE_SCOPE,
+        ),
+        applyLeadStatusScope(
+          supabase
+            .from("lead_tasks")
+            .select("id, lead_id, title, due_at, assigned_to, completed_at, leads!inner(status)")
+            .is("completed_at", null)
+            .limit(200),
+          ACTIVE_SCOPE,
+          "leads.status",
+        ),
+      ]);
 
     for (const r of [totalRes, activeRes, newRes, meetingRes, overdueRes, recentRes, pendingRes]) {
       if (r.error) throw new Error("DASHBOARD_FETCH_FAILED");
