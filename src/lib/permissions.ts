@@ -13,6 +13,8 @@ export const PERMISSIONS = [
   "leads.create",
   "leads.update",
   "leads.assign",
+  "meetings.view",
+  "meetings.manage",
   "content.view",
   "content.create",
   "content.update",
@@ -35,6 +37,8 @@ const ADMINISTRATOR_PERMISSIONS: readonly Permission[] = [
   "leads.create",
   "leads.update",
   "leads.assign",
+  "meetings.view",
+  "meetings.manage",
   "content.view",
   "content.create",
   "content.update",
@@ -45,7 +49,15 @@ const ADMINISTRATOR_PERMISSIONS: readonly Permission[] = [
   "audit_logs.view",
 ];
 
-const SALES_PERMISSIONS: readonly Permission[] = ["dashboard.view", "leads.view", "leads.update"];
+// Sales get full meeting management, but database RLS limits them to their
+// assigned Leads and to self-assignment.
+const SALES_PERMISSIONS: readonly Permission[] = [
+  "dashboard.view",
+  "leads.view",
+  "leads.update",
+  "meetings.view",
+  "meetings.manage",
+];
 
 const CONTENT_EDITOR_PERMISSIONS: readonly Permission[] = [
   "dashboard.view",
@@ -55,6 +67,7 @@ const CONTENT_EDITOR_PERMISSIONS: readonly Permission[] = [
 ];
 
 const VIEWER_PERMISSIONS: readonly Permission[] = ["dashboard.view", "content.view"];
+
 
 
 export const ROLE_PERMISSIONS: Record<RecognizedRole, readonly Permission[]> = {
