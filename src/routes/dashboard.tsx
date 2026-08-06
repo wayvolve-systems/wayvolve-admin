@@ -85,8 +85,12 @@ import {
   type LeadVolumeResult,
 } from "@/lib/dashboard.functions";
 
+type DashboardSearch = { tasks?: typeof TASKS_FILTER_OVERDUE };
+
 export const Route = createFileRoute("/dashboard")({
   ssr: false,
+  validateSearch: (raw: Record<string, unknown>): DashboardSearch =>
+    raw.tasks === TASKS_FILTER_OVERDUE ? { tasks: TASKS_FILTER_OVERDUE } : {},
   head: () => ({
     meta: [
       { title: "Dashboard · Wayvolve Admin" },
@@ -105,6 +109,7 @@ function DashboardRoute() {
     </RequireAuth>
   );
 }
+
 
 /* --------------------------------- helpers --------------------------------- */
 
