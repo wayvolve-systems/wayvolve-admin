@@ -278,8 +278,6 @@ function LeadsPage() {
           pipeline,
           priority: priority || undefined,
         duplicates: urlSearch.duplicates,
-          duplicates: urlSearch.duplicates,
-      duplicates: urlSearch.duplicates,
           page: undefined,
         }),
       );
@@ -307,7 +305,6 @@ function LeadsPage() {
         pipeline: nextPipeline,
         priority: priority || undefined,
         duplicates: urlSearch.duplicates,
-      duplicates: urlSearch.duplicates,
         page: undefined,
       }),
     );
@@ -363,7 +360,6 @@ function LeadsPage() {
         pipeline,
         priority: priority || undefined,
         duplicates: urlSearch.duplicates,
-      duplicates: urlSearch.duplicates,
         page: next > 1 ? next : undefined,
       }),
     );
@@ -401,8 +397,6 @@ function LeadsPage() {
           pipeline,
           priority: priority || undefined,
         duplicates: urlSearch.duplicates,
-          duplicates: urlSearch.duplicates,
-      duplicates: urlSearch.duplicates,
           page: undefined,
         }),
       );
