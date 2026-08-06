@@ -409,18 +409,41 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
       lead_name: leadNameById.get(t.lead_id) ?? null,
     }));
 
+    const upcomingMeetings: DashboardUpcomingMeeting[] = (
+      (meetingRowsRes.data ?? []) as unknown as Array<{
+        id: string;
+        lead_id: string;
+        scheduled_start: string;
+        scheduled_end: string;
+        meeting_type: string;
+        mode: string;
+        leads: { name: string | null; business_name: string | null } | null;
+      }>
+    ).map((m) => ({
+      id: m.id,
+      lead_id: m.lead_id,
+      lead_name: m.leads?.name ?? null,
+      business_name: m.leads?.business_name ?? null,
+      scheduled_start: m.scheduled_start,
+      scheduled_end: m.scheduled_end,
+      meeting_type: m.meeting_type,
+      mode: m.mode,
+    }));
+
     return {
       permitted: true,
       metrics: {
         totalLeads: totalRes.count ?? 0,
         activeLeads: activeRes.count ?? 0,
         newLeads: newRes.count ?? 0,
-        meetingsBooked: meetingRes.count ?? 0,
+        upcomingMeetings: meetingCountRes.count ?? 0,
         overdueTasks: overdueRes.count ?? 0,
       },
       recentLeads,
       pendingTasks,
+      upcomingMeetings,
     };
+
   });
 
 /* ------------------------------ Lead volume ------------------------------ */
