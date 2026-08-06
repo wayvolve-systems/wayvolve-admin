@@ -70,7 +70,6 @@ export function LeadMeetingsSection({
     // Dashboard Upcoming Meetings KPI + panel.
     queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
     if (meetingId) queryClient.invalidateQueries({ queryKey: ["meeting", meetingId] });
-
   };
 
   const groups = useMemo(() => {

@@ -266,7 +266,6 @@ export type DashboardSummary = {
 };
 export type DashboardSummaryResult = DashboardSummary | { permitted: false };
 
-
 export const getDashboardSummary = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<DashboardSummaryResult> => {
@@ -358,7 +357,6 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
       if (r.error) throw new Error("DASHBOARD_FETCH_FAILED");
     }
 
-
     const recentLeads: DashboardRecentLead[] = (recentRes.data ?? []).map((r) => ({
       id: r.id as string,
       name: (r.name as string) ?? "",
@@ -443,7 +441,6 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
       pendingTasks,
       upcomingMeetings,
     };
-
   });
 
 /* ------------------------------ Lead volume ------------------------------ */

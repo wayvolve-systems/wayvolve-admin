@@ -21,7 +21,6 @@ import {
 } from "lucide-react";
 import { formatMeetingDateTime } from "@/components/admin/MeetingDetailsDialog";
 
-
 const BAR_FILL = "#f5f5f4";
 const BAR_ACTIVE_FILL = "#ffffff";
 const AXIS_TICK = "#a8a29e";
@@ -332,7 +331,6 @@ function UpcomingMeetingsCard({
   );
 }
 
-
 /* -------------------------------- metrics -------------------------------- */
 const METRIC_CARD_CLASS =
   "rounded-2xl border border-border bg-surface p-5 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -348,7 +346,6 @@ function MetricCardBody({ label, value, hint }: { label: string; value: number; 
     </>
   );
 }
-
 
 function MetricGrid({
   metrics,
