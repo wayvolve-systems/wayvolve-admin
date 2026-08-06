@@ -340,11 +340,19 @@ function MetricGrid({
         value={metrics.meetingsBooked}
         hint="Status: Meeting Booked"
       />
-      <MetricCard
-        label="Overdue follow-up tasks"
-        value={metrics.overdueTasks}
-        hint="Past due date"
-      />
+      <Link
+        to="/dashboard"
+        search={{ tasks: TASKS_FILTER_OVERDUE }}
+        hash={FOLLOW_UP_TASKS_ANCHOR}
+        className={`${METRIC_CARD_CLASS} block transition-colors hover:bg-surface-2/40`}
+      >
+        <MetricCardBody
+          label="Overdue follow-up tasks"
+          value={metrics.overdueTasks}
+          hint="Past due date"
+        />
+      </Link>
+
     </div>
   );
 }
