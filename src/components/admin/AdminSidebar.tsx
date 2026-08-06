@@ -56,6 +56,12 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Users,
         permission: "leads.view",
       },
+      {
+        label: "Follow-up Tasks",
+        href: "/admin/follow-up-tasks",
+        icon: ListChecks,
+        permission: "leads.view",
+      },
     ],
   },
   {
