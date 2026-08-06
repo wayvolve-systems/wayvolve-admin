@@ -78,6 +78,12 @@ import {
 } from "@/components/ui/select";
 import { RequireAuth, useAuth } from "@/lib/auth";
 import {
+  FOLLOW_UP_TASKS_ANCHOR,
+  isTaskOverdue,
+  TASKS_FILTER_OVERDUE,
+} from "@/lib/task-overdue";
+
+import {
   getDashboardSummary,
   getLeadVolume,
   type DashboardSummaryResult,
