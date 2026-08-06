@@ -38,6 +38,7 @@ const ADMINISTRATOR_PERMISSIONS: readonly Permission[] = [
   "leads.create",
   "leads.update",
   "leads.assign",
+  "duplicates.review",
   "meetings.view",
   "meetings.manage",
   "content.view",
