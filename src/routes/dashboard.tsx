@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AlertTriangle, ArrowRight, CalendarClock, Inbox, RefreshCw, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarClock, Inbox, RefreshCw } from "lucide-react";
 
 const BAR_FILL = "#f5f5f4";
 const BAR_ACTIVE_FILL = "#ffffff";
@@ -77,7 +77,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { RequireAuth, useAuth } from "@/lib/auth";
-import { FOLLOW_UP_TASKS_ANCHOR, isTaskOverdue, TASKS_FILTER_OVERDUE } from "@/lib/task-overdue";
+import { isTaskOverdue } from "@/lib/task-overdue";
 
 import {
   getDashboardSummary,
@@ -87,12 +87,8 @@ import {
   type LeadVolumeResult,
 } from "@/lib/dashboard.functions";
 
-type DashboardSearch = { tasks?: typeof TASKS_FILTER_OVERDUE };
-
 export const Route = createFileRoute("/dashboard")({
   ssr: false,
-  validateSearch: (raw: Record<string, unknown>): DashboardSearch =>
-    raw.tasks === TASKS_FILTER_OVERDUE ? { tasks: TASKS_FILTER_OVERDUE } : {},
   head: () => ({
     meta: [
       { title: "Dashboard · Wayvolve Admin" },
@@ -242,24 +238,13 @@ function DashboardBody({
   userId: string;
   data: Extract<DashboardSummaryResult, { permitted: true }>;
 }) {
-  const { tasks: tasksFilter } = Route.useSearch();
-  const overdueOnly = tasksFilter === TASKS_FILTER_OVERDUE;
-
-  // Scroll to the Follow-up tasks section when the overdue filter is applied.
-  useEffect(() => {
-    if (!overdueOnly) return;
-    document
-      .getElementById(FOLLOW_UP_TASKS_ANCHOR)
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [overdueOnly]);
-
   return (
     <div className="flex flex-col gap-6">
       <MetricGrid metrics={data.metrics} />
       <LeadVolumeCard userId={userId} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <RecentLeadsCard leads={data.recentLeads} />
-        <PendingTasksCard tasks={data.pendingTasks} overdueOnly={overdueOnly} />
+        <PendingTasksCard tasks={data.pendingTasks} />
       </div>
     </div>
   );
@@ -335,9 +320,8 @@ function MetricGrid({
         hint="Status: Meeting Booked"
       />
       <Link
-        to="/dashboard"
-        search={{ tasks: TASKS_FILTER_OVERDUE }}
-        hash={FOLLOW_UP_TASKS_ANCHOR}
+        to="/admin/follow-up-tasks"
+        search={{ view: "overdue" }}
         className={`${METRIC_CARD_CLASS} block transition-colors hover:bg-surface-2/40`}
       >
         <MetricCardBody
@@ -628,38 +612,28 @@ function taskState(due: string | null): {
 
 function PendingTasksCard({
   tasks,
-  overdueOnly,
 }: {
   tasks: Extract<DashboardSummaryResult, { permitted: true }>["pendingTasks"];
-  overdueOnly: boolean;
 }) {
-  const visible = overdueOnly ? tasks.filter((t) => isTaskOverdue({ due_at: t.due_at })) : tasks;
+  const visible = tasks;
   return (
-    <div id={FOLLOW_UP_TASKS_ANCHOR} className="scroll-mt-24 min-w-0">
+    <div className="min-w-0">
       <SectionCard
         title="Follow-up tasks"
-        description={overdueOnly ? "Overdue follow-ups only." : "Five pending follow-ups."}
+        description="Most urgent pending follow-ups."
         actions={
-          overdueOnly ? (
-            <Link
-              to="/dashboard"
-              search={{}}
-              hash={FOLLOW_UP_TASKS_ANCHOR}
-              aria-label="Clear the overdue follow-up task filter"
-              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 text-xs font-medium text-foreground hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
-              Overdue filter active — clear
-              <X className="h-3.5 w-3.5" aria-hidden />
-            </Link>
-          ) : null
+          <Link
+            to="/admin/follow-up-tasks"
+            search={{ view: "pending" }}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 text-xs font-medium text-foreground hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            View all tasks
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+          </Link>
         }
       >
         {visible.length === 0 ? (
-          <EmptyState
-            icon={CalendarClock}
-            title={overdueOnly ? "No overdue follow-up tasks." : "No pending follow-up tasks."}
-          />
+          <EmptyState icon={CalendarClock} title="No pending follow-up tasks." />
         ) : (
           <ul className="flex flex-col divide-y divide-border">
             {visible.map((task) => {
