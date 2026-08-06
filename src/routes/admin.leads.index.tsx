@@ -23,7 +23,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { RequireAuth } from "@/lib/auth";
 import { displaySource } from "@/lib/lead-source";
-import { LEAD_SCOPE_ACTIVE, LEAD_SCOPE_ALL, LEAD_STATUSES, isLeadStatus } from "@/lib/lead-status";
+import {
+  LEAD_SCOPE_ACTIVE,
+  LEAD_SCOPE_ALL,
+  LEAD_SCOPE_PIPELINE_ACTIVE,
+  LEAD_STATUSES,
+  isLeadStatus,
+} from "@/lib/lead-status";
 import {
   exportLeadsCsv,
   LEAD_PRIORITIES,
@@ -36,6 +42,8 @@ type LeadsSearch = {
   q?: string;
   /** Omitted → Active pipeline. "all" → every status. Otherwise an exact LeadStatus. */
   status?: string;
+  /** "active" → the four Active Lead statuses. Mutually exclusive with `status`. */
+  pipeline?: "active";
   priority?: string;
   page?: number;
 };
@@ -53,8 +61,12 @@ export const Route = createFileRoute("/admin/leads/")({
   validateSearch: (raw: Record<string, unknown>): LeadsSearch => {
     const out: LeadsSearch = {};
     if (typeof raw.q === "string" && raw.q.length > 0) out.q = raw.q.slice(0, 100);
-    const statusParam = normalizeStatusParam(raw.status);
-    if (statusParam) out.status = statusParam;
+    if (raw.pipeline === "active") {
+      out.pipeline = "active";
+    } else {
+      const statusParam = normalizeStatusParam(raw.status);
+      if (statusParam) out.status = statusParam;
+    }
 
     if (typeof raw.priority === "string" && VALID_LEAD_PRIORITIES.has(raw.priority))
       out.priority = raw.priority;
@@ -83,9 +95,13 @@ const LEADS_LIST_STATE_KEY = "wayvolve:admin:leads:list-state";
 function normalizeLeadsSearch(input: LeadsSearch): LeadsSearch {
   const out: LeadsSearch = {};
   if (typeof input.q === "string" && input.q.length > 0) out.q = input.q.slice(0, 100);
-  const statusParam = normalizeStatusParam(input.status);
-  if (statusParam) {
-    out.status = statusParam;
+  if (input.pipeline === "active") {
+    out.pipeline = "active";
+  } else {
+    const statusParam = normalizeStatusParam(input.status);
+    if (statusParam) {
+      out.status = statusParam;
+    }
   }
 
   if (typeof input.priority === "string" && VALID_LEAD_PRIORITIES.has(input.priority)) {
@@ -97,7 +113,9 @@ function normalizeLeadsSearch(input: LeadsSearch): LeadsSearch {
 }
 
 function hasLeadsListState(state: LeadsSearch): boolean {
-  return Boolean(state.q || state.status || state.priority || (state.page && state.page > 1));
+  return Boolean(
+    state.q || state.status || state.pipeline || state.priority || (state.page && state.page > 1),
+  );
 }
 
 function canUseSessionStorage(): boolean {
@@ -173,6 +191,9 @@ function LeadsPage() {
 
   const search = urlSearch.q ?? "";
   const status = urlSearch.status ?? "";
+  const pipeline = urlSearch.pipeline;
+  /** Value sent to the server and shown in the status control. */
+  const statusFilter = pipeline === "active" ? LEAD_SCOPE_PIPELINE_ACTIVE : status;
   const priority = urlSearch.priority ?? "";
   const page = urlSearch.page ?? 1;
 
@@ -199,6 +220,7 @@ function LeadsPage() {
     const normalized = normalizeLeadsSearch({
       q: search || undefined,
       status: status || undefined,
+      pipeline,
       priority: priority || undefined,
       page,
     });
@@ -211,7 +233,7 @@ function LeadsPage() {
       intentionalCleanRef.current = false;
       clearLeadsListState();
     }
-  }, [listStateReady, page, priority, search, status]);
+  }, [listStateReady, page, pipeline, priority, search, status]);
 
   const rememberIntentionalClean = (nextState: LeadsSearch) => {
     if (hasLeadsListState(nextState)) return;
@@ -234,6 +256,7 @@ function LeadsPage() {
         normalizeLeadsSearch({
           q: searchInput ? searchInput : undefined,
           status: status || undefined,
+          pipeline,
           priority: priority || undefined,
           page: undefined,
         }),
@@ -249,20 +272,29 @@ function LeadsPage() {
       });
     }, 300);
     return () => clearTimeout(handle);
-  }, [navigate, priority, search, searchInput, status]);
+  }, [navigate, pipeline, priority, search, searchInput, status]);
 
   const setStatus = (value: string) => {
+    const isPipeline = value === LEAD_SCOPE_PIPELINE_ACTIVE;
+    const nextStatus = isPipeline ? undefined : value || undefined;
+    const nextPipeline: "active" | undefined = isPipeline ? "active" : undefined;
     rememberIntentionalClean(
       normalizeLeadsSearch({
         q: search || undefined,
-        status: value || undefined,
+        status: nextStatus,
+        pipeline: nextPipeline,
         priority: priority || undefined,
         page: undefined,
       }),
     );
     navigate({
       search: (prev: LeadsSearch) =>
-        normalizeLeadsSearch({ ...prev, status: value || undefined, page: undefined }),
+        normalizeLeadsSearch({
+          ...prev,
+          status: nextStatus,
+          pipeline: nextPipeline,
+          page: undefined,
+        }),
     });
   };
   const setPriority = (value: string) => {
@@ -270,6 +302,7 @@ function LeadsPage() {
       normalizeLeadsSearch({
         q: search || undefined,
         status: status || undefined,
+        pipeline,
         priority: value || undefined,
         page: undefined,
       }),
@@ -285,6 +318,7 @@ function LeadsPage() {
       normalizeLeadsSearch({
         q: search || undefined,
         status: status || undefined,
+        pipeline,
         priority: priority || undefined,
         page: next > 1 ? next : undefined,
       }),
@@ -296,14 +330,14 @@ function LeadsPage() {
   };
 
   const query = useQuery<LeadListResult>({
-    queryKey: ["leads", { search, status, priority, page }],
+    queryKey: ["leads", { search, status: statusFilter, priority, page }],
     queryFn: () =>
       listLeads({
         data: {
           page,
           pageSize: PAGE_SIZE,
           search: search || undefined,
-          status: status || null,
+          status: statusFilter || null,
           priority: priority || null,
         },
       }),
@@ -319,6 +353,7 @@ function LeadsPage() {
         normalizeLeadsSearch({
           q: search || undefined,
           status: status || undefined,
+          pipeline,
           priority: priority || undefined,
           page: undefined,
         }),
@@ -328,7 +363,7 @@ function LeadsPage() {
         replace: true,
       });
     }
-  }, [navigate, page, priority, query.data, search, status]);
+  }, [navigate, page, pipeline, priority, query.data, search, status]);
 
   const rows = query.data?.rows ?? [];
   const total = query.data?.total ?? null;
@@ -360,7 +395,7 @@ function LeadsPage() {
               <span className="text-xs text-muted-foreground" aria-live="polite">
                 {rangeLabel}
               </span>
-              <ExportCsvButton search={search} status={status} priority={priority} />
+              <ExportCsvButton search={search} status={statusFilter} priority={priority} />
             </div>
           }
         />
@@ -381,12 +416,13 @@ function LeadsPage() {
             />
             <select
               aria-label="Filter by status"
-              value={status || LEAD_SCOPE_ACTIVE}
+              value={statusFilter || LEAD_SCOPE_ACTIVE}
               onChange={(e) => setStatus(e.target.value)}
               className="h-10 rounded-full border border-border bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value={LEAD_SCOPE_ACTIVE}>Active pipeline</option>
               <option value={LEAD_SCOPE_ALL}>All statuses</option>
+              <option value={LEAD_SCOPE_PIPELINE_ACTIVE}>Active leads</option>
 
               {LEAD_STATUSES.map((s) => (
                 <option key={s} value={s}>

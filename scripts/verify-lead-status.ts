@@ -1,5 +1,8 @@
 import {
+  ACTIVE_LEAD_STATUSES,
+  isLeadStatus,
   LEAD_SCOPE_ALL,
+  LEAD_SCOPE_PIPELINE_ACTIVE,
   LEAD_STATUSES,
   NON_PIPELINE_STATUSES,
   applyLeadStatusScope,
@@ -77,6 +80,10 @@ const makeQuery = (calls: Call[]) => {
       calls.push({ fn: "eq", args: [column, value] });
       return q;
     },
+    in(column: string, values: readonly string[]) {
+      calls.push({ fn: "in", args: [column, values.join(",")] });
+      return q;
+    },
     not(column: string, operator: string, value: string) {
       calls.push({ fn: "not", args: [column, operator, value] });
       return q;
@@ -110,6 +117,23 @@ applyLeadStatusScope(makeQuery(embeddedCalls), { kind: "active" }, "leads.status
 assert(
   embeddedCalls[0].args[0] === "leads.status",
   "scope helper supports embedded lead status columns (dashboard task queues)",
+);
+
+const pipelineCalls: Call[] = [];
+applyLeadStatusScope(makeQuery(pipelineCalls), { kind: "pipeline" });
+assert(
+  pipelineCalls.length === 1 &&
+    pipelineCalls[0].fn === "in" &&
+    pipelineCalls[0].args[1] === "Contacted,Qualified,Meeting Booked,Proposal Sent",
+  "pipeline scope filters on exactly the four Active Lead statuses",
+);
+assert(
+  ACTIVE_LEAD_STATUSES.length === 4 && ACTIVE_LEAD_STATUSES.every((s) => isLeadStatus(s)),
+  "ACTIVE_LEAD_STATUSES contains four valid lead statuses",
+);
+assert(
+  normalizeLeadStatusScope(LEAD_SCOPE_PIPELINE_ACTIVE).kind === "pipeline",
+  "pipeline sentinel normalizes to the pipeline scope",
 );
 
 console.log("All lead-status verifications passed.");
