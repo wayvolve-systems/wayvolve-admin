@@ -246,9 +246,83 @@ function DashboardBody({
         <RecentLeadsCard leads={data.recentLeads} />
         <PendingTasksCard tasks={data.pendingTasks} />
       </div>
+      <UpcomingMeetingsCard meetings={data.upcomingMeetings} />
     </div>
   );
 }
+
+/* ---------------------------- upcoming meetings ---------------------------- */
+function UpcomingMeetingsCard({
+  meetings,
+}: {
+  meetings: Extract<DashboardSummaryResult, { permitted: true }>["upcomingMeetings"];
+}) {
+  return (
+    <div className="min-w-0">
+      <SectionCard
+        title="Upcoming meetings"
+        description="Your next scheduled meetings."
+        actions={
+          <Link
+            to="/admin/meetings"
+            search={{ status: "Scheduled", window: "upcoming" }}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 text-xs font-medium text-foreground hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            View all meetings
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+          </Link>
+        }
+      >
+        {meetings.length === 0 ? (
+          <EmptyState icon={CalendarDays} title="No upcoming meetings." />
+        ) : (
+          <ul className="flex flex-col divide-y divide-border">
+            {meetings.map((m) => (
+              <li
+                key={m.id}
+                className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+              >
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-medium text-foreground">
+                    {formatMeetingDateTime(m.scheduled_start)}
+                  </div>
+                  <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                    {m.lead_name || "Unnamed lead"}
+                    {m.business_name ? (
+                      <>
+                        <span className="mx-1.5" aria-hidden>
+                          ·
+                        </span>
+                        {m.business_name}
+                      </>
+                    ) : null}
+                    <span className="mx-1.5" aria-hidden>
+                      ·
+                    </span>
+                    {m.meeting_type}
+                    <span className="mx-1.5" aria-hidden>
+                      ·
+                    </span>
+                    {m.mode}
+                  </div>
+                </div>
+                <Link
+                  to="/admin/meetings"
+                  search={{ status: "Scheduled", window: "upcoming", meeting: m.id }}
+                  aria-label={`View meeting with ${m.lead_name || "lead"} on ${formatMeetingDateTime(m.scheduled_start)}`}
+                  className="inline-flex h-8 shrink-0 items-center self-start rounded-full border border-border bg-surface-2 px-3 text-xs font-medium text-foreground hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:self-auto"
+                >
+                  View meeting
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </SectionCard>
+    </div>
+  );
+}
+
 
 /* -------------------------------- metrics -------------------------------- */
 const METRIC_CARD_CLASS =
