@@ -134,11 +134,11 @@ function normalizeLeadsSearch(input: LeadsSearch): LeadsSearch {
 function hasLeadsListState(state: LeadsSearch): boolean {
   return Boolean(
     state.q ||
-      state.status ||
-      state.pipeline ||
-      state.priority ||
-      state.duplicates ||
-      (state.page && state.page > 1),
+    state.status ||
+    state.pipeline ||
+    state.priority ||
+    state.duplicates ||
+    (state.page && state.page > 1),
   );
 }
 
@@ -259,7 +259,7 @@ function LeadsPage() {
       intentionalCleanRef.current = false;
       clearLeadsListState();
     }
-  }, [listStateReady, page, pipeline, priority, search, status]);
+  }, [listStateReady, page, pipeline, priority, search, status, urlSearch.duplicates]);
 
   const rememberIntentionalClean = (nextState: LeadsSearch) => {
     if (hasLeadsListState(nextState)) return;
@@ -284,7 +284,7 @@ function LeadsPage() {
           status: status || undefined,
           pipeline,
           priority: priority || undefined,
-        duplicates: urlSearch.duplicates,
+          duplicates: urlSearch.duplicates,
           page: undefined,
         }),
       );
@@ -299,7 +299,7 @@ function LeadsPage() {
       });
     }, 300);
     return () => clearTimeout(handle);
-  }, [navigate, pipeline, priority, search, searchInput, status]);
+  }, [navigate, pipeline, priority, search, searchInput, status, urlSearch.duplicates]);
 
   const setStatus = (value: string) => {
     const isPipeline = value === LEAD_SCOPE_PIPELINE_ACTIVE;
@@ -403,7 +403,7 @@ function LeadsPage() {
           status: status || undefined,
           pipeline,
           priority: priority || undefined,
-        duplicates: urlSearch.duplicates,
+          duplicates: urlSearch.duplicates,
           page: undefined,
         }),
       );
@@ -412,7 +412,7 @@ function LeadsPage() {
         replace: true,
       });
     }
-  }, [navigate, page, pipeline, priority, query.data, search, status]);
+  }, [navigate, page, pipeline, priority, query.data, search, status, urlSearch.duplicates]);
 
   const rows = query.data?.rows ?? [];
   const total = query.data?.total ?? null;
@@ -699,7 +699,6 @@ function ExportCsvButton({
   priority: string;
   duplicates: DuplicateScope;
 }) {
-
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const mutation = useMutation<LeadExportResult>({
     mutationFn: () =>

@@ -76,7 +76,6 @@ function sanitizeInput(input: LeadListInput | undefined): Required<
   return { page, pageSize, search: rawSearch, scope, priority, duplicates };
 }
 
-
 /**
  * Build a safe `column.ilike.<value>` clause list for PostgREST's `.or()`.
  *
@@ -125,7 +124,6 @@ export const listLeads = createServerFn({ method: "POST" })
     query = applyLeadStatusScope(query, scope);
     query = applyDuplicateScope(query, duplicates);
     if (priority) query = query.eq("priority", priority);
-
 
     if (search) {
       query = query.or(buildIlikeOrExpression(search, SEARCH_COLUMNS));

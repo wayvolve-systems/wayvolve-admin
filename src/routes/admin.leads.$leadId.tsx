@@ -243,7 +243,9 @@ function LeadDuplicateReviewSection({ leadId }: { leadId: string }) {
         <ReadOnlyRow
           label="Possible duplicate"
           value={
-            <StatusBadge tone={flagged ? "warning" : "neutral"}>{flagged ? "Yes" : "No"}</StatusBadge>
+            <StatusBadge tone={flagged ? "warning" : "neutral"}>
+              {flagged ? "Yes" : "No"}
+            </StatusBadge>
           }
         />
         <ReadOnlyRow
@@ -272,7 +274,9 @@ function LeadDuplicateReviewSection({ leadId }: { leadId: string }) {
         ) : null}
         <ReadOnlyRow label="Match reason" value={duplicateReasonLabel(review.duplicate_reason)} />
         <ReadOnlyRow
-          label={review.duplicate_status === "confirmed_duplicate" ? "Original lead" : "Duplicate lead"}
+          label={
+            review.duplicate_status === "confirmed_duplicate" ? "Original lead" : "Duplicate lead"
+          }
           value={
             review.duplicate_of ? (
               <Link
