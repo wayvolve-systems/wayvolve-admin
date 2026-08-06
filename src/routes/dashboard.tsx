@@ -612,38 +612,28 @@ function taskState(due: string | null): {
 
 function PendingTasksCard({
   tasks,
-  overdueOnly,
 }: {
   tasks: Extract<DashboardSummaryResult, { permitted: true }>["pendingTasks"];
-  overdueOnly: boolean;
 }) {
-  const visible = overdueOnly ? tasks.filter((t) => isTaskOverdue({ due_at: t.due_at })) : tasks;
+  const visible = tasks;
   return (
-    <div id={FOLLOW_UP_TASKS_ANCHOR} className="scroll-mt-24 min-w-0">
+    <div className="min-w-0">
       <SectionCard
         title="Follow-up tasks"
-        description={overdueOnly ? "Overdue follow-ups only." : "Five pending follow-ups."}
+        description="Most urgent pending follow-ups."
         actions={
-          overdueOnly ? (
-            <Link
-              to="/dashboard"
-              search={{}}
-              hash={FOLLOW_UP_TASKS_ANCHOR}
-              aria-label="Clear the overdue follow-up task filter"
-              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 text-xs font-medium text-foreground hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
-              Overdue filter active — clear
-              <X className="h-3.5 w-3.5" aria-hidden />
-            </Link>
-          ) : null
+          <Link
+            to="/admin/follow-up-tasks"
+            search={{ view: "pending" }}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 text-xs font-medium text-foreground hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            View all tasks
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+          </Link>
         }
       >
         {visible.length === 0 ? (
-          <EmptyState
-            icon={CalendarClock}
-            title={overdueOnly ? "No overdue follow-up tasks." : "No pending follow-up tasks."}
-          />
+          <EmptyState icon={CalendarClock} title="No pending follow-up tasks." />
         ) : (
           <ul className="flex flex-col divide-y divide-border">
             {visible.map((task) => {
