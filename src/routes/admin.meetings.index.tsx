@@ -103,19 +103,16 @@ function normalizeMeetingsSearch(input: MeetingsSearch): MeetingsSearch {
 }
 
 function hasMeetingsFilters(state: MeetingsSearch): boolean {
-  return Boolean(state.status || state.window || state.type || state.mode || state.assignee || state.q);
+  return Boolean(
+    state.status || state.window || state.type || state.mode || state.assignee || state.q,
+  );
 }
 
 export const Route = createFileRoute("/admin/meetings/")({
   ssr: false,
   validateSearch: (raw: Record<string, unknown>): MeetingsSearch =>
     normalizeMeetingsSearch({
-      status:
-        raw.status === "all"
-          ? "all"
-          : isMeetingStatus(raw.status)
-            ? raw.status
-            : undefined,
+      status: raw.status === "all" ? "all" : isMeetingStatus(raw.status) ? raw.status : undefined,
       window: isMeetingWindow(raw.window) ? raw.window : undefined,
       type: isMeetingType(raw.type) ? raw.type : undefined,
       mode: isMeetingMode(raw.mode) ? raw.mode : undefined,
@@ -221,15 +218,22 @@ function MeetingsPage() {
 
   // Date-window bounds are recomputed per page/filter change, not per render.
   const bounds = useMemo(
-    () =>
-      showWindow ? meetingWindowBounds(Date.now(), dateWindow) : { from: null, to: null },
+    () => (showWindow ? meetingWindowBounds(Date.now(), dateWindow) : { from: null, to: null }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [showWindow, dateWindow, status, meetingType, mode, assignee, search, page],
   );
 
   const queryKey = [
     "meetings",
-    { status, dateWindow: showWindow ? dateWindow : null, meetingType, mode, assignee, search, page },
+    {
+      status,
+      dateWindow: showWindow ? dateWindow : null,
+      meetingType,
+      mode,
+      assignee,
+      search,
+      page,
+    },
   ] as const;
 
   const query = useQuery<MeetingListResult>({
@@ -447,7 +451,12 @@ function MeetingsPage() {
               description={emptyState.description}
               action={
                 filtersActive ? (
-                  <Button variant="outline" size="sm" className="rounded-full" onClick={clearFilters}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="rounded-full"
+                    onClick={clearFilters}
+                  >
                     Clear filters
                   </Button>
                 ) : undefined
@@ -518,7 +527,10 @@ function MeetingsPage() {
               {/* Mobile cards */}
               <ul className="flex flex-col gap-3 md:hidden">
                 {rows.map((m) => (
-                  <li key={m.id} className="min-w-0 rounded-2xl border border-border bg-surface p-4">
+                  <li
+                    key={m.id}
+                    className="min-w-0 rounded-2xl border border-border bg-surface p-4"
+                  >
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-sm font-medium text-foreground">
                         {formatMeetingDateTime(m.scheduled_start)}
@@ -588,13 +600,7 @@ function MeetingsPage() {
 }
 
 /** Row actions. Kept as sibling controls so no interactive element is nested. */
-function MeetingActions({
-  meeting,
-  onView,
-}: {
-  meeting: MeetingSummary;
-  onView: () => void;
-}) {
+function MeetingActions({ meeting, onView }: { meeting: MeetingSummary; onView: () => void }) {
   return (
     <>
       <button
