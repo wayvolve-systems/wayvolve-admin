@@ -266,17 +266,6 @@ function MetricCardBody({ label, value, hint }: { label: string; value: number; 
   );
 }
 
-function MetricCard({ label, value, hint }: { label: string; value: number; hint?: string }) {
-  return (
-    <div className={METRIC_CARD_CLASS}>
-      <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        {label}
-      </div>
-      <div className="mt-2 text-3xl font-semibold text-foreground">{value.toLocaleString()}</div>
-      {hint ? <div className="mt-1 text-xs text-muted-foreground">{hint}</div> : null}
-    </div>
-  );
-}
 
 function MetricGrid({
   metrics,
