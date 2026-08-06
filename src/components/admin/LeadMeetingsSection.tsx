@@ -18,7 +18,11 @@ import {
   StatusBadge,
   type StatusTone,
 } from "@/components/admin/primitives";
-import { MeetingForm, DURATION_OPTIONS, type MeetingFormSubmit } from "@/components/admin/MeetingForm";
+import {
+  MeetingForm,
+  DURATION_OPTIONS,
+  type MeetingFormSubmit,
+} from "@/components/admin/MeetingForm";
 import { usePermissions } from "@/lib/permission-gate";
 import { useAuth } from "@/lib/auth";
 import {
@@ -217,11 +221,7 @@ export function LeadMeetingsSection({
               />
             ) : null}
             {groups.upcoming.length > 0 ? (
-              <MeetingGroup
-                title="Upcoming"
-                items={groups.upcoming}
-                onOpen={setOpenMeetingId}
-              />
+              <MeetingGroup title="Upcoming" items={groups.upcoming} onOpen={setOpenMeetingId} />
             ) : null}
             {groups.pastScheduled.length > 0 ? (
               <MeetingGroup
@@ -482,7 +482,10 @@ function ScheduleMeetingDialog({
         </DialogHeader>
 
         {warning ? (
-          <p className="rounded-xl border border-warning/30 bg-warning/10 p-3 text-xs text-warning" role="alert">
+          <p
+            className="rounded-xl border border-warning/30 bg-warning/10 p-3 text-xs text-warning"
+            role="alert"
+          >
             {warning}
           </p>
         ) : null}
@@ -575,7 +578,10 @@ function MeetingDetailsDialog({
         {detailQuery.isPending ? (
           <div className="grid gap-2">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-10 animate-pulse rounded-xl border border-border bg-surface-2" />
+              <div
+                key={i}
+                className="h-10 animate-pulse rounded-xl border border-border bg-surface-2"
+              />
             ))}
           </div>
         ) : detailQuery.isError || !meeting ? (
@@ -702,7 +708,10 @@ function MeetingDetailBody({ meeting }: { meeting: MeetingDetail }) {
         label="When"
         value={`${formatDateTime(meeting.scheduled_start)} – ${formatDateTime(meeting.scheduled_end)} (${durationLabel(meeting.scheduled_start, meeting.scheduled_end)})`}
       />
-      <DetailRow label="Status" value={<StatusBadge tone={statusTone(meeting.status)}>{meeting.status}</StatusBadge>} />
+      <DetailRow
+        label="Status"
+        value={<StatusBadge tone={statusTone(meeting.status)}>{meeting.status}</StatusBadge>}
+      />
       <DetailRow label="Meeting type" value={meeting.meeting_type} />
       <DetailRow label="Short purpose" value={meeting.title} />
       {meeting.purpose_detail ? (
@@ -805,7 +814,11 @@ function EditMeetingPanel({
     },
     onSuccess: onSaved,
     onError: (err) =>
-      setError(err instanceof Error && err.message === "NOT_UPDATABLE" ? NOT_UPDATABLE_MESSAGE : GENERIC_ERROR_MESSAGE),
+      setError(
+        err instanceof Error && err.message === "NOT_UPDATABLE"
+          ? NOT_UPDATABLE_MESSAGE
+          : GENERIC_ERROR_MESSAGE,
+      ),
   });
 
   return (
@@ -1036,8 +1049,8 @@ function CompletePanel({
             onChange={(e) => setConfirmFuture(e.target.checked)}
           />
           <span>
-            This meeting is scheduled for {formatDateTime(meeting.scheduled_start)}. Confirm you want
-            to mark it completed anyway.
+            This meeting is scheduled for {formatDateTime(meeting.scheduled_start)}. Confirm you
+            want to mark it completed anyway.
           </span>
         </label>
       ) : null}

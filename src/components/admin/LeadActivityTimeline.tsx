@@ -8,7 +8,6 @@ import {
   CalendarPlus,
   CalendarX,
   CheckCircle2,
-
   ClipboardList,
   Flag,
   Globe2,
@@ -86,7 +85,6 @@ function iconFor(eventType: string): LucideIcon {
       return Activity;
   }
 }
-
 
 function describe(record: LeadActivityRecord): string {
   const m = record.metadata;
