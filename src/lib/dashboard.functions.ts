@@ -11,7 +11,6 @@ import {
 import { authorizeCaller, isForbiddenError } from "./server-authorization";
 import { isTaskOverdue } from "./task-overdue";
 
-
 /** Operational Dashboard queues only consider active-pipeline leads. */
 const ACTIVE_SCOPE: LeadStatusScope = { kind: "active" };
 const LEAD_VOLUME_EXCLUDED_IN_LIST = `(${LEAD_VOLUME_EXCLUDED_STATUSES.map((s) => `"${s}"`).join(",")})`;

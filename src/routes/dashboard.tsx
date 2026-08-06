@@ -77,11 +77,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { RequireAuth, useAuth } from "@/lib/auth";
-import {
-  FOLLOW_UP_TASKS_ANCHOR,
-  isTaskOverdue,
-  TASKS_FILTER_OVERDUE,
-} from "@/lib/task-overdue";
+import { FOLLOW_UP_TASKS_ANCHOR, isTaskOverdue, TASKS_FILTER_OVERDUE } from "@/lib/task-overdue";
 
 import {
   getDashboardSummary,
@@ -115,7 +111,6 @@ function DashboardRoute() {
     </RequireAuth>
   );
 }
-
 
 /* --------------------------------- helpers --------------------------------- */
 
@@ -268,7 +263,6 @@ function DashboardBody({
       </div>
     </div>
   );
-
 }
 
 /* -------------------------------- metrics -------------------------------- */
@@ -352,7 +346,6 @@ function MetricGrid({
           hint="Past due date"
         />
       </Link>
-
     </div>
   );
 }
@@ -665,9 +658,7 @@ function PendingTasksCard({
         {visible.length === 0 ? (
           <EmptyState
             icon={CalendarClock}
-            title={
-              overdueOnly ? "No overdue follow-up tasks." : "No pending follow-up tasks."
-            }
+            title={overdueOnly ? "No overdue follow-up tasks." : "No pending follow-up tasks."}
           />
         ) : (
           <ul className="flex flex-col divide-y divide-border">
@@ -716,4 +707,3 @@ function PendingTasksCard({
     </div>
   );
 }
-
