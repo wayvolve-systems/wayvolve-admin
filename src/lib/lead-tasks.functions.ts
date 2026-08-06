@@ -292,3 +292,156 @@ export const deleteLeadTask = createServerFn({ method: "POST" })
     if (!deleted) return { ok: false, reason: "not_updatable" };
     return { ok: true, leadId: deleted.lead_id };
   });
+
+/* ------------------------ Global Follow-up Tasks list ------------------------ */
+
+export const TASKS_PAGE_SIZE = 20;
+/** Cap on lead ids resolved for a cross-table search term. */
+const SEARCH_LEAD_ID_CAP = 500;
+/** Pending operational views mirror the Dashboard active-pipeline scope. */
+const ACTIVE_SCOPE: LeadStatusScope = { kind: "active" };
+
+export type FollowUpTaskRow = {
+  id: string;
+  lead_id: string;
+  title: string;
+  due_at: string | null;
+  completed_at: string | null;
+  assigned_to: string | null;
+  assigned_full_name: string | null;
+  lead_name: string | null;
+  lead_business_name: string | null;
+};
+
+export type FollowUpTaskListResult = {
+  rows: FollowUpTaskRow[];
+  total: number | null;
+  page: number;
+  pageSize: number;
+  view: TaskView;
+};
+
+type LeadTaskListInput = {
+  view?: string;
+  page?: number;
+  search?: string | null;
+};
+
+type JoinedLeadTaskRow = {
+  id: string;
+  lead_id: string;
+  title: string;
+  due_at: string | null;
+  completed_at: string | null;
+  assigned_to: string | null;
+  leads: { name: string | null; business_name: string | null; status: string } | null;
+};
+
+const LEAD_SEARCH_COLUMNS = ["name", "business_name"] as const;
+
+export const listAllLeadTasks = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: LeadTaskListInput | undefined) => {
+    const raw = input ?? {};
+    const pageNum = Number(raw.page);
+    const searchRaw = typeof raw.search === "string" ? raw.search.trim() : "";
+    return {
+      view: normalizeTaskView(raw.view),
+      page: Number.isFinite(pageNum) && pageNum > 1 ? Math.floor(pageNum) : 1,
+      search: searchRaw ? searchRaw.slice(0, MAX_SEARCH_LENGTH) : null,
+    };
+  })
+  .handler(async ({ data, context }): Promise<FollowUpTaskListResult> => {
+    const { supabase, userId } = context;
+    await authorizeCaller(supabase, userId, "leads.view");
+
+    const { view, page, search } = data;
+    // One reference timestamp per request keeps count and rows consistent.
+    const nowIso = new Date().toISOString();
+
+    let query = supabase
+      .from("lead_tasks")
+      .select(
+        "id, lead_id, title, due_at, completed_at, assigned_to, leads!inner(name, business_name, status)",
+        { count: "exact" },
+      );
+
+    if (view === "completed") {
+      query = query.not("completed_at", "is", null);
+    } else {
+      query = query.is("completed_at", null);
+      // Pending operational queues exclude Disqualified / Spam / Archived leads,
+      // exactly like the Dashboard overdue KPI.
+      query = applyLeadStatusScope(query, ACTIVE_SCOPE, "leads.status");
+      if (view === "overdue") {
+        query = query.not("due_at", "is", null).lt("due_at", nowIso);
+      } else if (view === "upcoming") {
+        query = query.not("due_at", "is", null).gte("due_at", nowIso);
+      } else if (view === "no-due") {
+        query = query.is("due_at", null);
+      }
+    }
+
+    if (search) {
+      // Lead name / business live on the joined table, so resolve matching
+      // lead ids first and combine them with a task-title match.
+      const { data: leadMatches, error: leadErr } = await supabase
+        .from("leads")
+        .select("id")
+        .or(buildIlikeOrExpression(search, LEAD_SEARCH_COLUMNS))
+        .limit(SEARCH_LEAD_ID_CAP);
+      if (leadErr) throw new Error(leadErr.message);
+      const leadIds = (leadMatches ?? []).map((r) => r.id as string).filter((id) => UUID_RE.test(id));
+      const clauses = [buildIlikeOrExpression(search, ["title"])];
+      if (leadIds.length > 0) clauses.push(`lead_id.in.(${leadIds.join(",")})`);
+      query = query.or(clauses.join(","));
+    }
+
+    // Deterministic ordering with an `id` tie-breaker so pagination is stable.
+    if (view === "completed") {
+      query = query.order("completed_at", { ascending: false }).order("id", { ascending: false });
+    } else if (view === "no-due") {
+      query = query.order("created_at", { ascending: false }).order("id", { ascending: false });
+    } else {
+      query = query
+        .order("due_at", { ascending: true, nullsFirst: false })
+        .order("id", { ascending: true });
+    }
+
+    const from = (page - 1) * TASKS_PAGE_SIZE;
+    query = query.range(from, from + TASKS_PAGE_SIZE - 1);
+
+    const { data: rows, count, error } = await query.returns<JoinedLeadTaskRow[]>();
+    if (error) throw new Error(error.message);
+
+    const list = rows ?? [];
+    const assigneeIds = Array.from(
+      new Set(list.map((r) => r.assigned_to).filter((v): v is string => !!v)),
+    );
+    let nameById = new Map<string, string | null>();
+    if (assigneeIds.length > 0) {
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id, full_name")
+        .in("id", assigneeIds);
+      nameById = new Map((profiles ?? []).map((p) => [p.id, p.full_name]));
+    }
+
+    return {
+      rows: list.map((r) => ({
+        id: r.id,
+        lead_id: r.lead_id,
+        title: r.title,
+        due_at: r.due_at,
+        completed_at: r.completed_at,
+        assigned_to: r.assigned_to,
+        assigned_full_name: r.assigned_to ? (nameById.get(r.assigned_to) ?? null) : null,
+        lead_name: r.leads?.name ?? null,
+        lead_business_name: r.leads?.business_name ?? null,
+      })),
+      total: count ?? null,
+      page,
+      pageSize: TASKS_PAGE_SIZE,
+      view,
+    };
+  });
