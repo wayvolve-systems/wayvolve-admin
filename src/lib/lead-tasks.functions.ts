@@ -355,6 +355,7 @@ export const listAllLeadTasks = createServerFn({ method: "POST" })
       view: normalizeTaskView(raw.view),
       page: Number.isFinite(pageNum) && pageNum > 1 ? Math.floor(pageNum) : 1,
       search: searchRaw ? searchRaw.slice(0, MAX_SEARCH_LENGTH) : null,
+      window: normalizeTaskWindow(raw.window),
     };
   })
   .handler(async ({ data, context }): Promise<FollowUpTaskListResult> => {
@@ -362,8 +363,11 @@ export const listAllLeadTasks = createServerFn({ method: "POST" })
     await authorizeCaller(supabase, userId, "leads.view");
 
     const { view, page, search } = data;
+    // The due window only applies to the Upcoming view.
+    const window: TaskWindow = view === "upcoming" ? data.window : "all";
     // One reference timestamp per request keeps count and rows consistent.
-    const nowIso = new Date().toISOString();
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
 
     let query = supabase
       .from("lead_tasks")
@@ -383,6 +387,9 @@ export const listAllLeadTasks = createServerFn({ method: "POST" })
         query = query.not("due_at", "is", null).lt("due_at", nowIso);
       } else if (view === "upcoming") {
         query = query.not("due_at", "is", null).gte("due_at", nowIso);
+        const upperIso = upcomingWindowUpperBound(nowMs, window);
+        // Exclusive upper bound keeps boundary records in exactly one window.
+        if (upperIso) query = query.lt("due_at", upperIso);
       } else if (view === "no-due") {
         query = query.is("due_at", null);
       }
