@@ -342,8 +342,9 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
       else if (isTaskOverdue(t, nowMs)) overdue.push(t);
       else upcoming.push(t);
     }
-
+    overdue.sort((a, b) => (a.due_at! < b.due_at! ? -1 : a.due_at! > b.due_at! ? 1 : 0));
     upcoming.sort((a, b) => (a.due_at! < b.due_at! ? -1 : a.due_at! > b.due_at! ? 1 : 0));
+
     const pickedTasks = [...overdue, ...upcoming, ...noDue].slice(0, 5);
 
     let leadNameById = new Map<string, string>();
