@@ -67,7 +67,10 @@ export function LeadMeetingsSection({
     queryClient.invalidateQueries({ queryKey: ["lead-meetings", leadId] });
     queryClient.invalidateQueries({ queryKey: ["lead-activity", leadId] });
     queryClient.invalidateQueries({ queryKey: ["meetings"] });
+    // Dashboard Upcoming Meetings KPI + panel.
+    queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
     if (meetingId) queryClient.invalidateQueries({ queryKey: ["meeting", meetingId] });
+
   };
 
   const groups = useMemo(() => {
