@@ -93,3 +93,23 @@ export const TASK_WINDOW_LABELS: Record<TaskWindow, string> = {
   "14d": "Next 14 days",
   month: "This month",
 };
+
+/* --------------------- Upcoming window upper boundaries --------------------- */
+
+/** Asia/Kolkata is a fixed +05:30 offset (no DST). */
+const IST_OFFSET_MS = 330 * 60_000;
+const DAY_MS = 86_400_000;
+
+/**
+ * Exclusive upper bound (ISO) for an Upcoming due window, or null for `all`.
+ * `month` ends at the first moment of next month on the Asia/Kolkata calendar.
+ */
+export function upcomingWindowUpperBound(nowMs: number, window: TaskWindow): string | null {
+  if (window === "all") return null;
+  if (window === "7d") return new Date(nowMs + 7 * DAY_MS).toISOString();
+  if (window === "14d") return new Date(nowMs + 14 * DAY_MS).toISOString();
+  const ist = new Date(nowMs + IST_OFFSET_MS);
+  const startOfNextMonthUtc =
+    Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() + 1, 1, 0, 0, 0, 0) - IST_OFFSET_MS;
+  return new Date(startOfNextMonthUtc).toISOString();
+}
