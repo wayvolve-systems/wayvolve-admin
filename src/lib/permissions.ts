@@ -13,6 +13,7 @@ export const PERMISSIONS = [
   "leads.create",
   "leads.update",
   "leads.assign",
+  "duplicates.review",
   "meetings.view",
   "meetings.manage",
   "content.view",
