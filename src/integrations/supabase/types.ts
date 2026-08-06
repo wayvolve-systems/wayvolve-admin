@@ -524,6 +524,8 @@ export type Database = {
           duplicate_of: string | null
           duplicate_reason: string | null
           duplicate_reviewed_at: string | null
+          duplicate_reviewed_by: string | null
+          duplicate_status: string
           email: string
           email_normalized: string
           id: string
@@ -566,6 +568,8 @@ export type Database = {
           duplicate_of?: string | null
           duplicate_reason?: string | null
           duplicate_reviewed_at?: string | null
+          duplicate_reviewed_by?: string | null
+          duplicate_status?: string
           email: string
           email_normalized?: string
           id?: string
@@ -608,6 +612,8 @@ export type Database = {
           duplicate_of?: string | null
           duplicate_reason?: string | null
           duplicate_reviewed_at?: string | null
+          duplicate_reviewed_by?: string | null
+          duplicate_status?: string
           email?: string
           email_normalized?: string
           id?: string
@@ -991,8 +997,38 @@ export type Database = {
         Args: { p_error?: string; p_event_id: string; p_success: boolean }
         Returns: undefined
       }
+      confirm_duplicate_lead_group: {
+        Args: { p_original_id: string }
+        Returns: Json
+      }
+      count_duplicate_lead_groups: {
+        Args: { p_review_filter?: string }
+        Returns: number
+      }
       current_app_role: { Args: never; Returns: string }
       has_any_role: { Args: { allowed_roles: string[] }; Returns: boolean }
+      list_duplicate_lead_groups: {
+        Args: {
+          p_page?: number
+          p_page_size?: number
+          p_review_filter?: string
+        }
+        Returns: {
+          confirmed_duplicate_count: number
+          group_key: string
+          has_multiple_originals: boolean
+          member_count: number
+          members: Json
+          newest_created_at: string
+          original_count: number
+          suggested_original_id: string
+          unreviewed_count: number
+        }[]
+      }
+      mark_duplicate_leads_not_duplicate: {
+        Args: { p_lead_ids: string[] }
+        Returns: Json
+      }
       submit_public_lead: {
         Args: {
           p_idempotency_key: string
