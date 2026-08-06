@@ -225,8 +225,7 @@ function FollowUpTasksPage() {
       normalizeTasksSearch({ view: next, q: search || undefined, page: undefined }),
     );
     navigate({
-      search: (prev: TasksSearch) =>
-        normalizeTasksSearch({ ...prev, view: next, page: undefined }),
+      search: (prev: TasksSearch) => normalizeTasksSearch({ ...prev, view: next, page: undefined }),
     });
   };
 
@@ -354,9 +353,7 @@ function FollowUpTasksPage() {
                             {t.title}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-sm text-foreground">
-                          {t.lead_name || "—"}
-                        </td>
+                        <td className="px-4 py-3 text-sm text-foreground">{t.lead_name || "—"}</td>
                         <td className="px-4 py-3 text-sm text-muted-foreground">
                           {t.lead_business_name || "—"}
                         </td>

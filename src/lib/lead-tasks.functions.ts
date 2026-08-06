@@ -10,7 +10,6 @@ import { normalizeTaskView, type TaskView } from "./task-overdue";
 export const TASK_TITLE_MAX_LENGTH = 200;
 export const TASK_DESCRIPTION_MAX_LENGTH = 2000;
 
-
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function assertUuid(value: unknown): string {
@@ -391,7 +390,9 @@ export const listAllLeadTasks = createServerFn({ method: "POST" })
         .or(buildIlikeOrExpression(search, LEAD_SEARCH_COLUMNS))
         .limit(SEARCH_LEAD_ID_CAP);
       if (leadErr) throw new Error(leadErr.message);
-      const leadIds = (leadMatches ?? []).map((r) => r.id as string).filter((id) => UUID_RE.test(id));
+      const leadIds = (leadMatches ?? [])
+        .map((r) => r.id as string)
+        .filter((id) => UUID_RE.test(id));
       const clauses = [buildIlikeOrExpression(search, ["title"])];
       if (leadIds.length > 0) clauses.push(`lead_id.in.(${leadIds.join(",")})`);
       query = query.or(clauses.join(","));
