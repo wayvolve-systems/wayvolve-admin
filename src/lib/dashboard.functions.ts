@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
+  ACTIVE_LEAD_STATUSES,
   applyLeadStatusScope,
   LEAD_VOLUME_EXCLUDED_STATUSES,
   type LeadStatusScope,
@@ -241,6 +242,7 @@ export type DashboardSummary = {
   permitted: true;
   metrics: {
     totalLeads: number;
+    activeLeads: number;
     newLeads: number;
     meetingsBooked: number;
     overdueTasks: number;
@@ -263,9 +265,14 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
 
     const nowIso = new Date().toISOString();
 
-    const [totalRes, newRes, meetingRes, overdueRes, recentRes, pendingRes] = await Promise.all([
+    const [totalRes, activeRes, newRes, meetingRes, overdueRes, recentRes, pendingRes] =
+      await Promise.all([
       // Total visible leads intentionally spans every status.
       supabase.from("leads").select("id", { count: "exact", head: true }),
+      supabase
+        .from("leads")
+        .select("id", { count: "exact", head: true })
+        .in("status", ACTIVE_LEAD_STATUSES as unknown as string[]),
       supabase.from("leads").select("id", { count: "exact", head: true }).eq("status", "New"),
       supabase
         .from("leads")
@@ -302,7 +309,7 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
       ),
     ]);
 
-    for (const r of [totalRes, newRes, meetingRes, overdueRes, recentRes, pendingRes]) {
+    for (const r of [totalRes, activeRes, newRes, meetingRes, overdueRes, recentRes, pendingRes]) {
       if (r.error) throw new Error("DASHBOARD_FETCH_FAILED");
     }
 
@@ -359,6 +366,7 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
       permitted: true,
       metrics: {
         totalLeads: totalRes.count ?? 0,
+        activeLeads: activeRes.count ?? 0,
         newLeads: newRes.count ?? 0,
         meetingsBooked: meetingRes.count ?? 0,
         overdueTasks: overdueRes.count ?? 0,

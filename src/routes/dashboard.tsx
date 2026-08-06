@@ -214,8 +214,8 @@ function DashboardContent() {
 function DashboardSkeleton() {
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+        {Array.from({ length: 5 }).map((_, i) => (
           <Skeleton key={i} className="h-24 w-full rounded-2xl" />
         ))}
       </div>
@@ -249,9 +249,24 @@ function DashboardBody({
 }
 
 /* -------------------------------- metrics -------------------------------- */
+const METRIC_CARD_CLASS =
+  "rounded-2xl border border-border bg-surface p-5 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+function MetricCardBody({ label, value, hint }: { label: string; value: number; hint?: string }) {
+  return (
+    <>
+      <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        {label}
+      </div>
+      <div className="mt-2 text-3xl font-semibold text-foreground">{value.toLocaleString()}</div>
+      {hint ? <div className="mt-1 text-xs text-muted-foreground">{hint}</div> : null}
+    </>
+  );
+}
+
 function MetricCard({ label, value, hint }: { label: string; value: number; hint?: string }) {
   return (
-    <div className="rounded-2xl border border-border bg-surface p-5">
+    <div className={METRIC_CARD_CLASS}>
       <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </div>
@@ -267,9 +282,36 @@ function MetricGrid({
   metrics: Extract<DashboardSummaryResult, { permitted: true }>["metrics"];
 }) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <MetricCard label="Total visible leads" value={metrics.totalLeads} hint="All statuses" />
-      <MetricCard label="New leads" value={metrics.newLeads} hint="Status: New" />
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+      <Link
+        to="/admin/leads"
+        search={{ status: "all" }}
+        className={`${METRIC_CARD_CLASS} block transition-colors hover:bg-surface-2/40`}
+      >
+        <MetricCardBody
+          label="Total visible leads"
+          value={metrics.totalLeads}
+          hint="All statuses"
+        />
+      </Link>
+      <Link
+        to="/admin/leads"
+        search={{ pipeline: "active" }}
+        className={`${METRIC_CARD_CLASS} block transition-colors hover:bg-surface-2/40`}
+      >
+        <MetricCardBody
+          label="Active leads"
+          value={metrics.activeLeads}
+          hint="Contacted · Qualified · Meeting Booked · Proposal Sent"
+        />
+      </Link>
+      <Link
+        to="/admin/leads"
+        search={{ status: "New" }}
+        className={`${METRIC_CARD_CLASS} block transition-colors hover:bg-surface-2/40`}
+      >
+        <MetricCardBody label="New leads" value={metrics.newLeads} hint="Status: New" />
+      </Link>
       <MetricCard
         label="Meetings booked"
         value={metrics.meetingsBooked}
