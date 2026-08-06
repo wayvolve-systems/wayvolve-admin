@@ -60,6 +60,8 @@ import {
   type TaskMutationResult,
 } from "@/lib/lead-tasks.functions";
 import { LeadActivityTimeline } from "@/components/admin/LeadActivityTimeline";
+import { LeadMeetingsSection } from "@/components/admin/LeadMeetingsSection";
+
 import { buildDraftKey, clearDraft, readDraft, useAutosaveDraft } from "@/lib/session-form-draft";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -191,8 +193,12 @@ function LeadDetailPage() {
               <LeadNotesSection leadId={leadId} />
             </div>
             <div className="mt-6">
+              <LeadMeetingsSection leadId={leadId} leadStatus={detailQuery.data.status} />
+            </div>
+            <div className="mt-6">
               <LeadTasksSection leadId={leadId} />
             </div>
+
             <div className="mt-6">
               <LeadActivityTimeline leadId={leadId} />
             </div>
