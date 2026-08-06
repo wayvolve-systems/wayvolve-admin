@@ -69,10 +69,19 @@ function iconFor(eventType: string): LucideIcon {
       return RotateCcw;
     case "task_deleted":
       return Trash2;
+    case "meeting_scheduled":
+      return CalendarPlus;
+    case "meeting_rescheduled":
+      return CalendarClock;
+    case "meeting_cancelled":
+      return CalendarX;
+    case "meeting_completed":
+      return CalendarCheck;
     default:
       return Activity;
   }
 }
+
 
 function describe(record: LeadActivityRecord): string {
   const m = record.metadata;
