@@ -137,8 +137,32 @@ function describe(record: LeadActivityRecord): string {
       const title = metaString(m, "title");
       return title ? `Task deleted: ${title}` : "Task deleted";
     }
+    // Meeting entries use only safe trigger metadata — never purpose text,
+    // client issue detail, internal notes, outcomes, reasons or links.
+    case "meeting_scheduled": {
+      const type = metaString(m, "meeting_type");
+      const when = metaString(m, "scheduled_start");
+      const label = type ? `${type} scheduled` : "Meeting scheduled";
+      return when ? `${label} for ${formatExact(when)}` : label;
+    }
+    case "meeting_rescheduled": {
+      const to = metaString(m, "new_scheduled_start") ?? metaString(m, "scheduled_start");
+      const from = metaString(m, "previous_scheduled_start");
+      if (from && to) return `Meeting moved from ${formatExact(from)} to ${formatExact(to)}`;
+      if (to) return `Meeting moved to ${formatExact(to)}`;
+      return "Meeting rescheduled";
+    }
+    case "meeting_cancelled": {
+      const when = metaString(m, "scheduled_start");
+      return when ? `Meeting on ${formatExact(when)} cancelled` : "Meeting cancelled";
+    }
+    case "meeting_completed": {
+      const type = metaString(m, "meeting_type");
+      return type ? `${type} completed` : "Meeting completed";
+    }
     case "lead_submitted":
       return "Lead submitted through the website";
+
     default:
       return record.summary;
   }
