@@ -3,9 +3,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import {
+  applyDuplicateScope,
   applyLeadStatusScope,
   LEAD_STATUSES,
+  normalizeDuplicateScope,
   normalizeLeadStatusScope,
+  type DuplicateScope,
   type LeadStatus,
   type LeadStatusScope,
 } from "./lead-status";
@@ -28,6 +31,8 @@ export type LeadListRow = {
   source_page: string | null;
   call_volume: string | null;
   use_case: string | null;
+  duplicate_status: string;
+  is_possible_duplicate: boolean;
   created_at: string;
 };
 
@@ -45,6 +50,8 @@ export type LeadListInput = {
   /** "active" (default) | "all" | an exact LeadStatus. Invalid → "active". */
   status?: string | null;
   priority?: string | null;
+  /** "unique" (default) | "confirmed" | "all". Invalid → "unique". */
+  duplicates?: string | null;
 };
 
 const MAX_PAGE_SIZE = 100;
@@ -55,6 +62,7 @@ function sanitizeInput(input: LeadListInput | undefined): Required<
   search: string;
   scope: LeadStatusScope;
   priority: string | null;
+  duplicates: DuplicateScope;
 } {
   const page = Math.max(1, Math.floor(input?.page ?? 1));
   const pageSize = Math.min(MAX_PAGE_SIZE, Math.max(1, Math.floor(input?.pageSize ?? 20)));
@@ -64,8 +72,10 @@ function sanitizeInput(input: LeadListInput | undefined): Required<
     input?.priority && (LEAD_PRIORITIES as readonly string[]).includes(input.priority)
       ? input.priority
       : null;
-  return { page, pageSize, search: rawSearch, scope, priority };
+  const duplicates = normalizeDuplicateScope(input?.duplicates ?? undefined);
+  return { page, pageSize, search: rawSearch, scope, priority, duplicates };
 }
+
 
 /**
  * Build a safe `column.ilike.<value>` clause list for PostgREST's `.or()`.
