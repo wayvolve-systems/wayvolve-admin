@@ -168,6 +168,9 @@ function FollowUpTasksPage() {
   const view: TaskView = urlSearch.view ?? DEFAULT_TASK_VIEW;
   const search = urlSearch.q ?? "";
   const page = urlSearch.page ?? 1;
+  const dueWindow: TaskWindow = supportsTaskWindow(view)
+    ? (urlSearch.window ?? DEFAULT_TASK_WINDOW)
+    : DEFAULT_TASK_WINDOW;
 
   const [searchInput, setSearchInput] = useState(search);
   const lastUrlSearchRef = useRef(search);
