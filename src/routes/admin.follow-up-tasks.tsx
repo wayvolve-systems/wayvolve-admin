@@ -51,7 +51,11 @@ function normalizeTasksSearch(input: TasksSearch): TasksSearch {
   const pageNum = typeof input.page === "number" ? input.page : Number(input.page);
   if (Number.isFinite(pageNum) && pageNum > 1) out.page = Math.floor(pageNum);
   // The due window only exists on the Upcoming view; drop it everywhere else.
-  if (supportsTaskWindow(view) && isTaskWindow(input.window) && input.window !== DEFAULT_TASK_WINDOW)
+  if (
+    supportsTaskWindow(view) &&
+    isTaskWindow(input.window) &&
+    input.window !== DEFAULT_TASK_WINDOW
+  )
     out.window = input.window;
   return out;
 }
@@ -192,7 +196,12 @@ function FollowUpTasksPage() {
 
   useEffect(() => {
     if (!listStateReady) return;
-    const normalized = normalizeTasksSearch({ view, q: search || undefined, page, window: dueWindow });
+    const normalized = normalizeTasksSearch({
+      view,
+      q: search || undefined,
+      page,
+      window: dueWindow,
+    });
     if (hasTasksListState(normalized)) {
       intentionalCleanRef.current = false;
       writeTasksListState(normalized);
