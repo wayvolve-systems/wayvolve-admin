@@ -5,7 +5,13 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { authorizeCaller } from "./server-authorization";
 import { ASSIGNABLE_ROLES, buildIlikeOrExpression, MAX_SEARCH_LENGTH } from "./leads.functions";
 import { applyLeadStatusScope, type LeadStatusScope } from "./lead-status";
-import { normalizeTaskView, type TaskView } from "./task-overdue";
+import {
+  normalizeTaskView,
+  normalizeTaskWindow,
+  upcomingWindowUpperBound,
+  type TaskView,
+  type TaskWindow,
+} from "./task-overdue";
 
 export const TASK_TITLE_MAX_LENGTH = 200;
 export const TASK_DESCRIPTION_MAX_LENGTH = 2000;
@@ -318,12 +324,14 @@ export type FollowUpTaskListResult = {
   page: number;
   pageSize: number;
   view: TaskView;
+  window: TaskWindow;
 };
 
 type LeadTaskListInput = {
   view?: string;
   page?: number;
   search?: string | null;
+  window?: string;
 };
 
 type JoinedLeadTaskRow = {
@@ -348,6 +356,7 @@ export const listAllLeadTasks = createServerFn({ method: "POST" })
       view: normalizeTaskView(raw.view),
       page: Number.isFinite(pageNum) && pageNum > 1 ? Math.floor(pageNum) : 1,
       search: searchRaw ? searchRaw.slice(0, MAX_SEARCH_LENGTH) : null,
+      window: normalizeTaskWindow(raw.window),
     };
   })
   .handler(async ({ data, context }): Promise<FollowUpTaskListResult> => {
@@ -355,8 +364,11 @@ export const listAllLeadTasks = createServerFn({ method: "POST" })
     await authorizeCaller(supabase, userId, "leads.view");
 
     const { view, page, search } = data;
+    // The due window only applies to the Upcoming view.
+    const window: TaskWindow = view === "upcoming" ? data.window : "all";
     // One reference timestamp per request keeps count and rows consistent.
-    const nowIso = new Date().toISOString();
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
 
     let query = supabase
       .from("lead_tasks")
@@ -376,6 +388,9 @@ export const listAllLeadTasks = createServerFn({ method: "POST" })
         query = query.not("due_at", "is", null).lt("due_at", nowIso);
       } else if (view === "upcoming") {
         query = query.not("due_at", "is", null).gte("due_at", nowIso);
+        const upperIso = upcomingWindowUpperBound(nowMs, window);
+        // Exclusive upper bound keeps boundary records in exactly one window.
+        if (upperIso) query = query.lt("due_at", upperIso);
       } else if (view === "no-due") {
         query = query.is("due_at", null);
       }
@@ -444,5 +459,6 @@ export const listAllLeadTasks = createServerFn({ method: "POST" })
       page,
       pageSize: TASKS_PAGE_SIZE,
       view,
+      window,
     };
   });

@@ -26,28 +26,42 @@ import {
 } from "@/lib/lead-tasks.functions";
 import {
   DEFAULT_TASK_VIEW,
+  DEFAULT_TASK_WINDOW,
   isTaskOverdue,
   isTaskView,
+  isTaskWindow,
+  supportsTaskWindow,
   TASK_VIEW_LABELS,
   TASK_VIEWS,
+  TASK_WINDOW_LABELS,
+  TASK_WINDOWS,
   type TaskView,
+  type TaskWindow,
 } from "@/lib/task-overdue";
 
-type TasksSearch = { view?: TaskView; q?: string; page?: number };
+type TasksSearch = { view?: TaskView; q?: string; page?: number; window?: TaskWindow };
 
 const TASKS_LIST_STATE_KEY = "wayvolve:admin:follow-up-tasks:list-state";
 
 function normalizeTasksSearch(input: TasksSearch): TasksSearch {
   const out: TasksSearch = {};
-  if (isTaskView(input.view) && input.view !== DEFAULT_TASK_VIEW) out.view = input.view;
+  const view = isTaskView(input.view) ? input.view : DEFAULT_TASK_VIEW;
+  if (view !== DEFAULT_TASK_VIEW) out.view = view;
   if (typeof input.q === "string" && input.q.length > 0) out.q = input.q.slice(0, 100);
   const pageNum = typeof input.page === "number" ? input.page : Number(input.page);
   if (Number.isFinite(pageNum) && pageNum > 1) out.page = Math.floor(pageNum);
+  // The due window only exists on the Upcoming view; drop it everywhere else.
+  if (
+    supportsTaskWindow(view) &&
+    isTaskWindow(input.window) &&
+    input.window !== DEFAULT_TASK_WINDOW
+  )
+    out.window = input.window;
   return out;
 }
 
 function hasTasksListState(state: TasksSearch): boolean {
-  return Boolean(state.view || state.q || (state.page && state.page > 1));
+  return Boolean(state.view || state.q || state.window || (state.page && state.page > 1));
 }
 
 function canUseSessionStorage(): boolean {
@@ -106,6 +120,7 @@ export const Route = createFileRoute("/admin/follow-up-tasks")({
       view: isTaskView(raw.view) ? raw.view : undefined,
       q: typeof raw.q === "string" ? raw.q : undefined,
       page: typeof raw.page === "number" ? raw.page : Number(raw.page),
+      window: isTaskWindow(raw.window) ? raw.window : undefined,
     }),
   head: () => ({
     meta: [
@@ -157,6 +172,9 @@ function FollowUpTasksPage() {
   const view: TaskView = urlSearch.view ?? DEFAULT_TASK_VIEW;
   const search = urlSearch.q ?? "";
   const page = urlSearch.page ?? 1;
+  const dueWindow: TaskWindow = supportsTaskWindow(view)
+    ? (urlSearch.window ?? DEFAULT_TASK_WINDOW)
+    : DEFAULT_TASK_WINDOW;
 
   const [searchInput, setSearchInput] = useState(search);
   const lastUrlSearchRef = useRef(search);
@@ -178,7 +196,12 @@ function FollowUpTasksPage() {
 
   useEffect(() => {
     if (!listStateReady) return;
-    const normalized = normalizeTasksSearch({ view, q: search || undefined, page });
+    const normalized = normalizeTasksSearch({
+      view,
+      q: search || undefined,
+      page,
+      window: dueWindow,
+    });
     if (hasTasksListState(normalized)) {
       intentionalCleanRef.current = false;
       writeTasksListState(normalized);
@@ -188,7 +211,7 @@ function FollowUpTasksPage() {
       intentionalCleanRef.current = false;
       clearTasksListState();
     }
-  }, [listStateReady, page, search, view]);
+  }, [dueWindow, listStateReady, page, search, view]);
 
   const rememberIntentionalClean = (nextState: TasksSearch) => {
     if (hasTasksListState(nextState)) return;
@@ -208,7 +231,12 @@ function FollowUpTasksPage() {
     const handle = setTimeout(() => {
       lastUrlSearchRef.current = searchInput;
       rememberIntentionalClean(
-        normalizeTasksSearch({ view, q: searchInput || undefined, page: undefined }),
+        normalizeTasksSearch({
+          view,
+          q: searchInput || undefined,
+          page: undefined,
+          window: dueWindow,
+        }),
       );
       navigate({
         search: (prev: TasksSearch) =>
@@ -217,12 +245,17 @@ function FollowUpTasksPage() {
       });
     }, 300);
     return () => clearTimeout(handle);
-  }, [navigate, search, searchInput, view]);
+  }, [dueWindow, navigate, search, searchInput, view]);
 
   const setView = (next: TaskView) => {
     // Changing the view always resets to page 1.
     rememberIntentionalClean(
-      normalizeTasksSearch({ view: next, q: search || undefined, page: undefined }),
+      normalizeTasksSearch({
+        view: next,
+        q: search || undefined,
+        page: undefined,
+        window: dueWindow,
+      }),
     );
     navigate({
       search: (prev: TasksSearch) => normalizeTasksSearch({ ...prev, view: next, page: undefined }),
@@ -232,7 +265,12 @@ function FollowUpTasksPage() {
   const setPage = (updater: (p: number) => number) => {
     const next = Math.max(1, updater(page));
     rememberIntentionalClean(
-      normalizeTasksSearch({ view, q: search || undefined, page: next > 1 ? next : undefined }),
+      normalizeTasksSearch({
+        view,
+        q: search || undefined,
+        page: next > 1 ? next : undefined,
+        window: dueWindow,
+      }),
     );
     navigate({
       search: (prev: TasksSearch) =>
@@ -240,9 +278,21 @@ function FollowUpTasksPage() {
     });
   };
 
+  const setDueWindow = (next: TaskWindow) => {
+    // Changing the due window always resets to page 1.
+    rememberIntentionalClean(
+      normalizeTasksSearch({ view, q: search || undefined, page: undefined, window: next }),
+    );
+    navigate({
+      search: (prev: TasksSearch) =>
+        normalizeTasksSearch({ ...prev, window: next, page: undefined }),
+    });
+  };
+
   const query = useQuery<FollowUpTaskListResult>({
-    queryKey: ["follow-up-tasks", { view, search, page }],
-    queryFn: () => listAllLeadTasks({ data: { view, page, search: search || null } }),
+    queryKey: ["follow-up-tasks", { view, search, page, window: dueWindow }],
+    queryFn: () =>
+      listAllLeadTasks({ data: { view, page, search: search || null, window: dueWindow } }),
     placeholderData: keepPreviousData,
     staleTime: 15_000,
     enabled: listStateReady,
@@ -310,6 +360,23 @@ function FollowUpTasksPage() {
                 </option>
               ))}
             </select>
+            {supportsTaskWindow(view) ? (
+              <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                Due window
+                <select
+                  aria-label="Due window"
+                  value={dueWindow}
+                  onChange={(e) => setDueWindow(e.target.value as TaskWindow)}
+                  className="h-10 rounded-full border border-border bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {TASK_WINDOWS.map((w) => (
+                    <option key={w} value={w}>
+                      {TASK_WINDOW_LABELS[w]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
           </FilterBar>
 
           {query.isError ? (
