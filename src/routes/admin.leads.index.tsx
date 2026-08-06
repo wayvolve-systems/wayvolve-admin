@@ -24,18 +24,25 @@ import { Button } from "@/components/ui/button";
 import { RequireAuth } from "@/lib/auth";
 import { displaySource } from "@/lib/lead-source";
 import {
+  DEFAULT_DUPLICATE_SCOPE,
+  DUPLICATE_SCOPES,
+  duplicateScopeLabel,
   LEAD_SCOPE_ACTIVE,
   LEAD_SCOPE_ALL,
   LEAD_SCOPE_PIPELINE_ACTIVE,
   LEAD_STATUSES,
   isLeadStatus,
+  normalizeDuplicateScope,
+  type DuplicateScope,
 } from "@/lib/lead-status";
+import { duplicateRowBadge } from "@/lib/duplicate-review";
 import {
   exportLeadsCsv,
   LEAD_PRIORITIES,
   listLeads,
   type LeadExportResult,
   type LeadListResult,
+  type LeadListRow,
 } from "@/lib/leads.functions";
 
 type LeadsSearch = {
