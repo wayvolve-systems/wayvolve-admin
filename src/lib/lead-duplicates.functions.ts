@@ -112,3 +112,286 @@ export function duplicateReasonLabel(reason: string | null | undefined): string 
       return "—";
   }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Duplicate Review — Owner / Administrator only                               */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * All grouping and review work is delegated to the existing SECURITY DEFINER
+ * RPCs (`list_duplicate_lead_groups`, `count_duplicate_lead_groups`,
+ * `confirm_duplicate_lead_group`, `mark_duplicate_leads_not_duplicate`).
+ * These wrappers add application-level authorization (`duplicates.review`),
+ * input validation and safe error mapping only — no service-role client, no
+ * connected-component logic in TypeScript, no direct Lead updates and no
+ * `lead_activity` inserts.
+ */
+
+export type DuplicateGroupMember = {
+  id: string;
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+  businessName: string | null;
+  status: string | null;
+  source: string | null;
+  assignedTo: string | null;
+  createdAt: string | null;
+  isPossibleDuplicate: boolean;
+  duplicateReason: DuplicateMatchReason | null;
+  duplicateStatus: DuplicateReviewState;
+  duplicateOf: string | null;
+  duplicateReviewedAt: string | null;
+  duplicateReviewedBy: string | null;
+  isSuggestedOriginal: boolean;
+};
+
+export type DuplicateLeadGroup = {
+  groupKey: string;
+  suggestedOriginalId: string | null;
+  memberCount: number;
+  unreviewedCount: number;
+  originalCount: number;
+  confirmedDuplicateCount: number;
+  newestCreatedAt: string | null;
+  hasMultipleOriginals: boolean;
+  reviewState: "unreviewed" | "partially_reviewed" | "reviewed";
+  members: DuplicateGroupMember[];
+};
+
+export type DuplicateReviewFailure = { status: "error"; code: DuplicateReviewErrorCode };
+
+export type ListDuplicateLeadGroupsResult =
+  | { status: "ok"; groups: DuplicateLeadGroup[]; page: number; pageSize: number }
+  | DuplicateReviewFailure;
+
+export type CountDuplicateLeadGroupsResult =
+  | { status: "ok"; count: number }
+  | DuplicateReviewFailure;
+
+export type ReviewDuplicateGroupResult =
+  | {
+      status: "ok";
+      action: DuplicateReviewAction;
+      groupKey: string | null;
+      originalLeadId: string | null;
+      reviewedCount: number;
+    }
+  | DuplicateReviewFailure;
+
+function toInt(value: unknown): number {
+  const n = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : 0;
+}
+
+function toNullableString(value: unknown): string | null {
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+/** Map a database error message onto a safe, non-revealing error code. */
+function mapRpcError(error: unknown): DuplicateReviewErrorCode {
+  const message = error instanceof Error ? error.message : String((error as { message?: string })?.message ?? "");
+  if (message.includes("FORBIDDEN")) return "NOT_AUTHORIZED";
+  if (message.includes("DUPLICATE_GROUP_NOT_FOUND") || message.includes("LEAD_NOT_FOUND")) {
+    return "GROUP_NOT_FOUND";
+  }
+  if (message.includes("DUPLICATE_GROUP_CHANGED_RETRY")) return "GROUP_CHANGED_RETRY";
+  if (message.includes("ORIGINAL_HAS_UNSELECTED_CONFIRMED_DUPLICATES")) {
+    return "ORIGINAL_HAS_UNSELECTED_CONFIRMED_DUPLICATES";
+  }
+  if (
+    message.includes("INVALID_ORIGINAL_LEAD") ||
+    message.includes("INVALID_DUPLICATE_REVIEW_FILTER") ||
+    message.includes("NO_LEADS_SELECTED")
+  ) {
+    return "INVALID_REQUEST";
+  }
+  return "REVIEW_FAILED";
+}
+
+function normalizeMember(raw: unknown): DuplicateGroupMember | null {
+  if (!raw || typeof raw !== "object") return null;
+  const m = raw as Record<string, unknown>;
+  if (!isUuid(m["id"])) return null;
+  const reason = m["duplicate_reason"];
+  return {
+    id: m["id"],
+    name: toNullableString(m["name"]),
+    email: toNullableString(m["email"]),
+    phone: toNullableString(m["phone_normalized"]),
+    businessName: toNullableString(m["business_name"]),
+    status: toNullableString(m["status"]),
+    source: toNullableString(m["source"]),
+    assignedTo: toNullableString(m["assigned_to"]),
+    createdAt: toNullableString(m["created_at"]),
+    isPossibleDuplicate: m["is_possible_duplicate"] === true,
+    duplicateReason: isDuplicateMatchReason(reason) ? reason : null,
+    duplicateStatus: toDuplicateReviewState(m["duplicate_status"]),
+    duplicateOf: isUuid(m["duplicate_of"]) ? m["duplicate_of"] : null,
+    duplicateReviewedAt: toNullableString(m["duplicate_reviewed_at"]),
+    duplicateReviewedBy: isUuid(m["duplicate_reviewed_by"]) ? m["duplicate_reviewed_by"] : null,
+    isSuggestedOriginal: m["is_suggested_original"] === true,
+  };
+}
+
+function groupReviewState(
+  unreviewedCount: number,
+  memberCount: number,
+): DuplicateLeadGroup["reviewState"] {
+  if (unreviewedCount === 0) return "reviewed";
+  if (unreviewedCount >= memberCount) return "unreviewed";
+  return "partially_reviewed";
+}
+
+export const listDuplicateLeadGroups = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: { page?: number; pageSize?: number; filter?: DuplicateGroupFilter } | undefined) => ({
+      page: normalizeDuplicatePage(input?.page ?? 1),
+      pageSize: normalizeDuplicatePageSize(input?.pageSize),
+      filter: isDuplicateGroupFilter(input?.filter)
+        ? input.filter
+        : DEFAULT_DUPLICATE_GROUP_FILTER,
+    }),
+  )
+  .handler(async ({ data, context }): Promise<ListDuplicateLeadGroupsResult> => {
+    const { supabase, userId } = context;
+
+    try {
+      await authorizeCaller(supabase, userId, "duplicates.review");
+    } catch (err) {
+      if (isForbiddenError(err)) return { status: "error", code: "NOT_AUTHORIZED" };
+      throw err;
+    }
+
+    const { data: rows, error } = await supabase.rpc("list_duplicate_lead_groups", {
+      p_page: data.page,
+      p_page_size: data.pageSize,
+      p_review_filter: data.filter,
+    });
+    if (error) return { status: "error", code: mapRpcError(error) };
+
+    const groups: DuplicateLeadGroup[] = (rows ?? []).map((row) => {
+      const memberCount = toInt(row.member_count);
+      const unreviewedCount = toInt(row.unreviewed_count);
+      const members = Array.isArray(row.members)
+        ? row.members.map(normalizeMember).filter((m): m is DuplicateGroupMember => m !== null)
+        : [];
+      return {
+        groupKey: row.group_key,
+        suggestedOriginalId: isUuid(row.suggested_original_id) ? row.suggested_original_id : null,
+        memberCount,
+        unreviewedCount,
+        originalCount: toInt(row.original_count),
+        confirmedDuplicateCount: toInt(row.confirmed_duplicate_count),
+        newestCreatedAt: toNullableString(row.newest_created_at),
+        hasMultipleOriginals: row.has_multiple_originals === true,
+        reviewState: groupReviewState(unreviewedCount, memberCount),
+        members,
+      };
+    });
+
+    return { status: "ok", groups, page: data.page, pageSize: data.pageSize };
+  });
+
+export const countDuplicateLeadGroups = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { filter?: DuplicateGroupFilter } | undefined) => ({
+    filter: isDuplicateGroupFilter(input?.filter) ? input.filter : DEFAULT_DUPLICATE_GROUP_FILTER,
+  }))
+  .handler(async ({ data, context }): Promise<CountDuplicateLeadGroupsResult> => {
+    const { supabase, userId } = context;
+
+    try {
+      await authorizeCaller(supabase, userId, "duplicates.review");
+    } catch (err) {
+      if (isForbiddenError(err)) return { status: "error", code: "NOT_AUTHORIZED" };
+      throw err;
+    }
+
+    const { data: count, error } = await supabase.rpc("count_duplicate_lead_groups", {
+      p_review_filter: data.filter,
+    });
+    if (error) return { status: "error", code: mapRpcError(error) };
+
+    return { status: "ok", count: toInt(count) };
+  });
+
+export const reviewDuplicateGroup = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: {
+      action: DuplicateReviewAction;
+      originalLeadId?: string | null;
+      candidateLeadIds?: string[];
+    }) => {
+      const action = input?.action;
+      if (!isDuplicateReviewAction(action)) throw new Error("INVALID_REQUEST");
+
+      const originalLeadId = input?.originalLeadId ?? null;
+      if (actionRequiresOriginal(action) && !isUuid(originalLeadId)) {
+        throw new Error("INVALID_REQUEST");
+      }
+      if (originalLeadId !== null && !isUuid(originalLeadId)) throw new Error("INVALID_REQUEST");
+
+      const rawCandidates = input?.candidateLeadIds ?? [];
+      if (!Array.isArray(rawCandidates)) throw new Error("INVALID_REQUEST");
+      if (rawCandidates.length > DUPLICATE_REVIEW_MAX_CANDIDATES) {
+        throw new Error("INVALID_REQUEST");
+      }
+      if (!rawCandidates.every((id) => isUuid(id))) throw new Error("INVALID_REQUEST");
+      if (new Set(rawCandidates).size !== rawCandidates.length) throw new Error("INVALID_REQUEST");
+      if (originalLeadId && rawCandidates.includes(originalLeadId)) {
+        throw new Error("INVALID_REQUEST");
+      }
+      if (actionRequiresCandidates(action) && rawCandidates.length === 0) {
+        throw new Error("INVALID_REQUEST");
+      }
+
+      return {
+        action,
+        originalLeadId: isUuid(originalLeadId) ? originalLeadId : null,
+        candidateLeadIds: rawCandidates as string[],
+      };
+    },
+  )
+  .handler(async ({ data, context }): Promise<ReviewDuplicateGroupResult> => {
+    const { supabase, userId } = context;
+
+    try {
+      await authorizeCaller(supabase, userId, "duplicates.review");
+    } catch (err) {
+      if (isForbiddenError(err)) return { status: "error", code: "NOT_AUTHORIZED" };
+      throw err;
+    }
+
+    if (data.action === "mark_not_duplicate") {
+      const { data: result, error } = await supabase.rpc("mark_duplicate_leads_not_duplicate", {
+        p_lead_ids: data.candidateLeadIds,
+      });
+      if (error) return { status: "error", code: mapRpcError(error) };
+      const payload = (result ?? {}) as Record<string, unknown>;
+      return {
+        status: "ok",
+        action: data.action,
+        groupKey: null,
+        originalLeadId: null,
+        reviewedCount: toInt(payload["reviewed_count"]),
+      };
+    }
+
+    // confirm_duplicates and change_original are the same transactional RPC:
+    // the database assigns the Original, re-points and flattens the group.
+    const { data: result, error } = await supabase.rpc("confirm_duplicate_lead_group", {
+      p_original_id: data.originalLeadId!,
+    });
+    if (error) return { status: "error", code: mapRpcError(error) };
+    const payload = (result ?? {}) as Record<string, unknown>;
+    return {
+      status: "ok",
+      action: data.action,
+      groupKey: isUuid(payload["group_key"]) ? (payload["group_key"] as string) : null,
+      originalLeadId: data.originalLeadId,
+      reviewedCount: toInt(payload["confirmed_duplicate_count"]),
+    };
+  });
