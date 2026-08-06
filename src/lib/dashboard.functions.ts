@@ -239,17 +239,30 @@ export type DashboardPendingTask = {
   lead_name: string | null;
 };
 
+/** Summary-safe upcoming meeting row. No purpose/notes/link/outcome fields. */
+export type DashboardUpcomingMeeting = {
+  id: string;
+  lead_id: string;
+  lead_name: string | null;
+  business_name: string | null;
+  scheduled_start: string;
+  scheduled_end: string;
+  meeting_type: string;
+  mode: string;
+};
+
 export type DashboardSummary = {
   permitted: true;
   metrics: {
     totalLeads: number;
     activeLeads: number;
     newLeads: number;
-    meetingsBooked: number;
+    upcomingMeetings: number;
     overdueTasks: number;
   };
   recentLeads: DashboardRecentLead[];
   pendingTasks: DashboardPendingTask[];
+  upcomingMeetings: DashboardUpcomingMeeting[];
 };
 export type DashboardSummaryResult = DashboardSummary | { permitted: false };
 
@@ -266,51 +279,81 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
 
     const nowIso = new Date().toISOString();
 
-    const [totalRes, activeRes, newRes, meetingRes, overdueRes, recentRes, pendingRes] =
-      await Promise.all([
-        // Total visible leads intentionally spans every status.
-        supabase.from("leads").select("id", { count: "exact", head: true }),
+    const [
+      totalRes,
+      activeRes,
+      newRes,
+      meetingCountRes,
+      meetingRowsRes,
+      overdueRes,
+      recentRes,
+      pendingRes,
+    ] = await Promise.all([
+      // Total visible leads intentionally spans every status.
+      supabase.from("leads").select("id", { count: "exact", head: true }),
+      supabase
+        .from("leads")
+        .select("id", { count: "exact", head: true })
+        .in("status", ACTIVE_LEAD_STATUSES as unknown as string[]),
+      supabase.from("leads").select("id", { count: "exact", head: true }).eq("status", "New"),
+      // Upcoming meetings: real future Scheduled meetings visible under RLS.
+      supabase
+        .from("lead_meetings")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "Scheduled")
+        .gte("scheduled_start", nowIso),
+      // Nearest five upcoming meetings; summary-safe columns only.
+      supabase
+        .from("lead_meetings")
+        .select(
+          "id, lead_id, scheduled_start, scheduled_end, meeting_type, mode, leads!inner(name, business_name)",
+        )
+        .eq("status", "Scheduled")
+        .gte("scheduled_start", nowIso)
+        .order("scheduled_start", { ascending: true })
+        .order("id", { ascending: true })
+        .limit(5),
+      // Overdue queue excludes tasks whose lead is Disqualified / Spam / Archived.
+      applyLeadStatusScope(
+        supabase
+          .from("lead_tasks")
+          .select("id, leads!inner(status)", { count: "exact", head: true })
+          .is("completed_at", null)
+          .not("due_at", "is", null)
+          .lt("due_at", nowIso),
+        ACTIVE_SCOPE,
+        "leads.status",
+      ),
+      applyLeadStatusScope(
         supabase
           .from("leads")
-          .select("id", { count: "exact", head: true })
-          .in("status", ACTIVE_LEAD_STATUSES as unknown as string[]),
-        supabase.from("leads").select("id", { count: "exact", head: true }).eq("status", "New"),
+          .select("id, name, email, business_name, status, priority, created_at")
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .limit(5),
+        ACTIVE_SCOPE,
+      ),
+      applyLeadStatusScope(
         supabase
-          .from("leads")
-          .select("id", { count: "exact", head: true })
-          .eq("status", "Meeting Booked"),
-        // Overdue queue excludes tasks whose lead is Disqualified / Spam / Archived.
-        applyLeadStatusScope(
-          supabase
-            .from("lead_tasks")
-            .select("id, leads!inner(status)", { count: "exact", head: true })
-            .is("completed_at", null)
-            .not("due_at", "is", null)
-            .lt("due_at", nowIso),
-          ACTIVE_SCOPE,
-          "leads.status",
-        ),
-        applyLeadStatusScope(
-          supabase
-            .from("leads")
-            .select("id, name, email, business_name, status, priority, created_at")
-            .order("created_at", { ascending: false })
-            .order("id", { ascending: false })
-            .limit(5),
-          ACTIVE_SCOPE,
-        ),
-        applyLeadStatusScope(
-          supabase
-            .from("lead_tasks")
-            .select("id, lead_id, title, due_at, assigned_to, completed_at, leads!inner(status)")
-            .is("completed_at", null)
-            .limit(200),
-          ACTIVE_SCOPE,
-          "leads.status",
-        ),
-      ]);
+          .from("lead_tasks")
+          .select("id, lead_id, title, due_at, assigned_to, completed_at, leads!inner(status)")
+          .is("completed_at", null)
+          .limit(200),
+        ACTIVE_SCOPE,
+        "leads.status",
+      ),
+    ]);
 
-    for (const r of [totalRes, activeRes, newRes, meetingRes, overdueRes, recentRes, pendingRes]) {
+    for (const r of [
+      totalRes,
+      activeRes,
+      newRes,
+      meetingCountRes,
+      meetingRowsRes,
+      overdueRes,
+      recentRes,
+      pendingRes,
+    ]) {
       if (r.error) throw new Error("DASHBOARD_FETCH_FAILED");
     }
 
@@ -364,17 +407,39 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
       lead_name: leadNameById.get(t.lead_id) ?? null,
     }));
 
+    const upcomingMeetings: DashboardUpcomingMeeting[] = (
+      (meetingRowsRes.data ?? []) as unknown as Array<{
+        id: string;
+        lead_id: string;
+        scheduled_start: string;
+        scheduled_end: string;
+        meeting_type: string;
+        mode: string;
+        leads: { name: string | null; business_name: string | null } | null;
+      }>
+    ).map((m) => ({
+      id: m.id,
+      lead_id: m.lead_id,
+      lead_name: m.leads?.name ?? null,
+      business_name: m.leads?.business_name ?? null,
+      scheduled_start: m.scheduled_start,
+      scheduled_end: m.scheduled_end,
+      meeting_type: m.meeting_type,
+      mode: m.mode,
+    }));
+
     return {
       permitted: true,
       metrics: {
         totalLeads: totalRes.count ?? 0,
         activeLeads: activeRes.count ?? 0,
         newLeads: newRes.count ?? 0,
-        meetingsBooked: meetingRes.count ?? 0,
+        upcomingMeetings: meetingCountRes.count ?? 0,
         overdueTasks: overdueRes.count ?? 0,
       },
       recentLeads,
       pendingTasks,
+      upcomingMeetings,
     };
   });
 

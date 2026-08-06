@@ -76,6 +76,8 @@ type MeetingsSearch = {
   assignee?: string;
   q?: string;
   page?: number;
+  /** Optional meeting UUID; opens the shared Meeting Details dialog. */
+  meeting?: string;
 };
 
 function normalizeMeetingsSearch(input: MeetingsSearch): MeetingsSearch {
@@ -99,6 +101,8 @@ function normalizeMeetingsSearch(input: MeetingsSearch): MeetingsSearch {
   if (typeof input.q === "string" && input.q.length > 0) out.q = input.q.slice(0, 100);
   const pageNum = typeof input.page === "number" ? input.page : Number(input.page);
   if (Number.isFinite(pageNum) && pageNum > 1) out.page = Math.floor(pageNum);
+  // Invalid meeting identifiers are dropped rather than surfaced.
+  if (typeof input.meeting === "string" && UUID_RE.test(input.meeting)) out.meeting = input.meeting;
   return out;
 }
 
@@ -119,6 +123,7 @@ export const Route = createFileRoute("/admin/meetings/")({
       assignee: typeof raw.assignee === "string" ? raw.assignee : undefined,
       q: typeof raw.q === "string" ? raw.q : undefined,
       page: typeof raw.page === "number" ? raw.page : Number(raw.page),
+      meeting: typeof raw.meeting === "string" ? raw.meeting : undefined,
     }),
   head: () => ({
     meta: [
@@ -162,7 +167,14 @@ function MeetingsPage() {
   const search = urlSearch.q ?? "";
   const page = urlSearch.page ?? 1;
 
-  const [openMeetingId, setOpenMeetingId] = useState<string | null>(null);
+  // The details dialog is driven by the URL so Back / Forward open and close it.
+  const openMeetingId = urlSearch.meeting ?? null;
+  const setOpenMeetingId = (id: string | null) => {
+    void navigate({
+      search: (prev: MeetingsSearch) =>
+        normalizeMeetingsSearch({ ...prev, meeting: id ?? undefined }),
+    });
+  };
   const [searchInput, setSearchInput] = useState(search);
   const lastUrlSearchRef = useRef(search);
 
@@ -299,10 +311,14 @@ function MeetingsPage() {
   const invalidateAfterAction = (meetingId: string, leadId?: string) => {
     void queryClient.invalidateQueries({ queryKey: ["meetings"] });
     void queryClient.invalidateQueries({ queryKey: ["meeting", meetingId] });
-    if (leadId) {
-      void queryClient.invalidateQueries({ queryKey: ["lead-meetings", leadId] });
-      void queryClient.invalidateQueries({ queryKey: ["lead-activity", leadId] });
-    }
+    void queryClient.invalidateQueries({
+      queryKey: leadId ? ["lead-meetings", leadId] : ["lead-meetings"],
+    });
+    void queryClient.invalidateQueries({
+      queryKey: leadId ? ["lead-activity", leadId] : ["lead-activity"],
+    });
+    // Dashboard KPI + upcoming-meetings panel must reflect the change.
+    void queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
   };
 
   const openMeeting = rows.find((r) => r.id === openMeetingId) ?? null;

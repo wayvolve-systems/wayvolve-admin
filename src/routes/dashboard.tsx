@@ -11,7 +11,15 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AlertTriangle, ArrowRight, CalendarClock, Inbox, RefreshCw } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  CalendarClock,
+  CalendarDays,
+  Inbox,
+  RefreshCw,
+} from "lucide-react";
+import { formatMeetingDateTime } from "@/components/admin/MeetingDetailsDialog";
 
 const BAR_FILL = "#f5f5f4";
 const BAR_ACTIVE_FILL = "#ffffff";
@@ -246,6 +254,79 @@ function DashboardBody({
         <RecentLeadsCard leads={data.recentLeads} />
         <PendingTasksCard tasks={data.pendingTasks} />
       </div>
+      <UpcomingMeetingsCard meetings={data.upcomingMeetings} />
+    </div>
+  );
+}
+
+/* ---------------------------- upcoming meetings ---------------------------- */
+function UpcomingMeetingsCard({
+  meetings,
+}: {
+  meetings: Extract<DashboardSummaryResult, { permitted: true }>["upcomingMeetings"];
+}) {
+  return (
+    <div className="min-w-0">
+      <SectionCard
+        title="Upcoming meetings"
+        description="Your next scheduled meetings."
+        actions={
+          <Link
+            to="/admin/meetings"
+            search={{ status: "Scheduled", window: "upcoming" }}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 text-xs font-medium text-foreground hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            View all meetings
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+          </Link>
+        }
+      >
+        {meetings.length === 0 ? (
+          <EmptyState icon={CalendarDays} title="No upcoming meetings." />
+        ) : (
+          <ul className="flex flex-col divide-y divide-border">
+            {meetings.map((m) => (
+              <li
+                key={m.id}
+                className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+              >
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-medium text-foreground">
+                    {formatMeetingDateTime(m.scheduled_start)}
+                  </div>
+                  <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                    {m.lead_name || "Unnamed lead"}
+                    {m.business_name ? (
+                      <>
+                        <span className="mx-1.5" aria-hidden>
+                          ·
+                        </span>
+                        {m.business_name}
+                      </>
+                    ) : null}
+                    <span className="mx-1.5" aria-hidden>
+                      ·
+                    </span>
+                    {m.meeting_type}
+                    <span className="mx-1.5" aria-hidden>
+                      ·
+                    </span>
+                    {m.mode}
+                  </div>
+                </div>
+                <Link
+                  to="/admin/meetings"
+                  search={{ status: "Scheduled", window: "upcoming", meeting: m.id }}
+                  aria-label={`View meeting with ${m.lead_name || "lead"} on ${formatMeetingDateTime(m.scheduled_start)}`}
+                  className="inline-flex h-8 shrink-0 items-center self-start rounded-full border border-border bg-surface-2 px-3 text-xs font-medium text-foreground hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:self-auto"
+                >
+                  View meeting
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </SectionCard>
     </div>
   );
 }
@@ -263,18 +344,6 @@ function MetricCardBody({ label, value, hint }: { label: string; value: number; 
       <div className="mt-2 text-3xl font-semibold text-foreground">{value.toLocaleString()}</div>
       {hint ? <div className="mt-1 text-xs text-muted-foreground">{hint}</div> : null}
     </>
-  );
-}
-
-function MetricCard({ label, value, hint }: { label: string; value: number; hint?: string }) {
-  return (
-    <div className={METRIC_CARD_CLASS}>
-      <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        {label}
-      </div>
-      <div className="mt-2 text-3xl font-semibold text-foreground">{value.toLocaleString()}</div>
-      {hint ? <div className="mt-1 text-xs text-muted-foreground">{hint}</div> : null}
-    </div>
   );
 }
 
@@ -314,11 +383,18 @@ function MetricGrid({
       >
         <MetricCardBody label="New leads" value={metrics.newLeads} hint="Status: New" />
       </Link>
-      <MetricCard
-        label="Meetings booked"
-        value={metrics.meetingsBooked}
-        hint="Status: Meeting Booked"
-      />
+      <Link
+        to="/admin/meetings"
+        search={{ status: "Scheduled", window: "upcoming" }}
+        className={`${METRIC_CARD_CLASS} block transition-colors hover:bg-surface-2/40`}
+      >
+        <MetricCardBody
+          label="Upcoming meetings"
+          value={metrics.upcomingMeetings}
+          hint="Future scheduled meetings visible to you."
+        />
+      </Link>
+
       <Link
         to="/admin/follow-up-tasks"
         search={{ view: "overdue" }}
