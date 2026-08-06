@@ -127,10 +127,7 @@ async function loadProfiles(
 ): Promise<Map<string, MeetingPersonSummary>> {
   const unique = Array.from(new Set(ids.filter((v): v is string => !!v)));
   if (unique.length === 0) return new Map();
-  const { data } = await supabase
-    .from("profiles")
-    .select("id, full_name, email")
-    .in("id", unique);
+  const { data } = await supabase.from("profiles").select("id, full_name, email").in("id", unique);
   return new Map(
     (data ?? []).map((p) => [
       p.id as string,

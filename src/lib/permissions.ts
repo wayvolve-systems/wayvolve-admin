@@ -68,8 +68,6 @@ const CONTENT_EDITOR_PERMISSIONS: readonly Permission[] = [
 
 const VIEWER_PERMISSIONS: readonly Permission[] = ["dashboard.view", "content.view"];
 
-
-
 export const ROLE_PERMISSIONS: Record<RecognizedRole, readonly Permission[]> = {
   owner: OWNER_PERMISSIONS,
   administrator: ADMINISTRATOR_PERMISSIONS,

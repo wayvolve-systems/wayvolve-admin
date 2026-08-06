@@ -69,11 +69,7 @@ export function normalizeMeetingTitle(raw: unknown): string {
 }
 
 /** Trim, blank → null, enforce a maximum length. */
-export function normalizeOptionalText(
-  raw: unknown,
-  max: number,
-  errorCode: string,
-): string | null {
+export function normalizeOptionalText(raw: unknown, max: number, errorCode: string): string | null {
   if (raw === null || raw === undefined) return null;
   if (typeof raw !== "string") throw new Error(errorCode);
   const trimmed = raw.trim();
