@@ -314,11 +314,18 @@ function MetricGrid({
       >
         <MetricCardBody label="New leads" value={metrics.newLeads} hint="Status: New" />
       </Link>
-      <MetricCard
-        label="Meetings booked"
-        value={metrics.meetingsBooked}
-        hint="Status: Meeting Booked"
-      />
+      <Link
+        to="/admin/meetings"
+        search={{ status: "Scheduled", window: "upcoming" }}
+        className={`${METRIC_CARD_CLASS} block transition-colors hover:bg-surface-2/40`}
+      >
+        <MetricCardBody
+          label="Upcoming meetings"
+          value={metrics.upcomingMeetings}
+          hint="Future scheduled meetings visible to you."
+        />
+      </Link>
+
       <Link
         to="/admin/follow-up-tasks"
         search={{ view: "overdue" }}
