@@ -11,7 +11,16 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AlertTriangle, ArrowRight, CalendarClock, Inbox, RefreshCw } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  CalendarClock,
+  CalendarDays,
+  Inbox,
+  RefreshCw,
+} from "lucide-react";
+import { formatMeetingDateTime } from "@/components/admin/MeetingDetailsDialog";
+
 
 const BAR_FILL = "#f5f5f4";
 const BAR_ACTIVE_FILL = "#ffffff";
