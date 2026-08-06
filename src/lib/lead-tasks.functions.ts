@@ -458,5 +458,6 @@ export const listAllLeadTasks = createServerFn({ method: "POST" })
       page,
       pageSize: TASKS_PAGE_SIZE,
       view,
+      window,
     };
   });
