@@ -151,3 +151,92 @@ export function assertMeetingMode(raw: unknown): MeetingMode {
   if (!isMeetingMode(raw)) throw new Error("INVALID_MEETING_MODE");
   return raw;
 }
+
+/* ----------------------------- Meeting windows ---------------------------- */
+
+/**
+ * Date-window filters for the Meetings list. Only meaningful while the status
+ * filter is `Scheduled`; every other status shows full history.
+ *
+ * - upcoming → scheduled_start >= now (no upper bound)
+ * - today    → the current Asia/Kolkata calendar day
+ * - 7d       → now through the exclusive seven-day upper boundary
+ * - 14d      → now through the exclusive fourteen-day upper boundary
+ * - month    → now until the first moment of next month (Asia/Kolkata)
+ * - all      → every Scheduled record, including past scheduled meetings
+ *
+ * Upper bounds are always exclusive; lower bounds are inclusive.
+ */
+export const MEETING_WINDOWS = ["upcoming", "today", "7d", "14d", "month", "all"] as const;
+export type MeetingWindow = (typeof MEETING_WINDOWS)[number];
+
+export const DEFAULT_MEETING_WINDOW: MeetingWindow = "upcoming";
+
+export const MEETING_WINDOW_LABELS: Record<MeetingWindow, string> = {
+  upcoming: "All upcoming",
+  today: "Today",
+  "7d": "Next 7 days",
+  "14d": "Next 14 days",
+  month: "This month",
+  all: "All scheduled",
+};
+
+export function isMeetingWindow(value: unknown): value is MeetingWindow {
+  return typeof value === "string" && (MEETING_WINDOWS as readonly string[]).includes(value);
+}
+
+export function normalizeMeetingWindow(value: unknown): MeetingWindow {
+  return isMeetingWindow(value) ? value : DEFAULT_MEETING_WINDOW;
+}
+
+/** The date window only applies while filtering Scheduled meetings. */
+export function supportsMeetingWindow(status: MeetingStatus | null): boolean {
+  return status === "Scheduled";
+}
+
+/** Asia/Kolkata is a fixed +05:30 offset (no DST). */
+const IST_OFFSET_MS = 330 * 60_000;
+const DAY_MS = 86_400_000;
+
+/** First moment of the Asia/Kolkata calendar day containing `nowMs`, as UTC ms. */
+function istStartOfDayUtcMs(nowMs: number): number {
+  const ist = new Date(nowMs + IST_OFFSET_MS);
+  return (
+    Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate(), 0, 0, 0, 0) - IST_OFFSET_MS
+  );
+}
+
+/** First moment of the next Asia/Kolkata calendar month, as UTC ms. */
+function istStartOfNextMonthUtcMs(nowMs: number): number {
+  const ist = new Date(nowMs + IST_OFFSET_MS);
+  return Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() + 1, 1, 0, 0, 0, 0) - IST_OFFSET_MS;
+}
+
+/**
+ * Inclusive `from` / exclusive `to` ISO bounds for a Meetings date window.
+ * `null` means unbounded on that side.
+ */
+export function meetingWindowBounds(
+  nowMs: number,
+  window: MeetingWindow,
+): { from: string | null; to: string | null } {
+  const nowIso = new Date(nowMs).toISOString();
+  switch (window) {
+    case "all":
+      return { from: null, to: null };
+    case "today":
+      return {
+        from: new Date(istStartOfDayUtcMs(nowMs)).toISOString(),
+        to: new Date(istStartOfDayUtcMs(nowMs) + DAY_MS).toISOString(),
+      };
+    case "7d":
+      return { from: nowIso, to: new Date(nowMs + 7 * DAY_MS).toISOString() };
+    case "14d":
+      return { from: nowIso, to: new Date(nowMs + 14 * DAY_MS).toISOString() };
+    case "month":
+      return { from: nowIso, to: new Date(istStartOfNextMonthUtcMs(nowMs)).toISOString() };
+    case "upcoming":
+    default:
+      return { from: nowIso, to: null };
+  }
+}

@@ -21,6 +21,7 @@ import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AdminFollowUpTasksRouteImport } from './routes/admin.follow-up-tasks'
 import { Route as AdminAutomationRouteImport } from './routes/admin.automation'
 import { Route as AdminTestimonialsIndexRouteImport } from './routes/admin.testimonials.index'
+import { Route as AdminMeetingsIndexRouteImport } from './routes/admin.meetings.index'
 import { Route as AdminLeadsIndexRouteImport } from './routes/admin.leads.index'
 import { Route as AuthMfaEnrollRouteImport } from './routes/auth.mfa.enroll'
 import { Route as AuthMfaChallengeRouteImport } from './routes/auth.mfa.challenge'
@@ -88,6 +89,11 @@ const AdminTestimonialsIndexRoute = AdminTestimonialsIndexRouteImport.update({
   path: '/admin/testimonials/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminMeetingsIndexRoute = AdminMeetingsIndexRouteImport.update({
+  id: '/admin/meetings/',
+  path: '/admin/meetings/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminLeadsIndexRoute = AdminLeadsIndexRouteImport.update({
   id: '/admin/leads/',
   path: '/admin/leads/',
@@ -138,6 +144,7 @@ export interface FileRoutesByFullPath {
   '/auth/mfa/challenge': typeof AuthMfaChallengeRoute
   '/auth/mfa/enroll': typeof AuthMfaEnrollRoute
   '/admin/leads/': typeof AdminLeadsIndexRoute
+  '/admin/meetings/': typeof AdminMeetingsIndexRoute
   '/admin/testimonials/': typeof AdminTestimonialsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -158,6 +165,7 @@ export interface FileRoutesByTo {
   '/auth/mfa/challenge': typeof AuthMfaChallengeRoute
   '/auth/mfa/enroll': typeof AuthMfaEnrollRoute
   '/admin/leads': typeof AdminLeadsIndexRoute
+  '/admin/meetings': typeof AdminMeetingsIndexRoute
   '/admin/testimonials': typeof AdminTestimonialsIndexRoute
 }
 export interface FileRoutesById {
@@ -179,6 +187,7 @@ export interface FileRoutesById {
   '/auth/mfa/challenge': typeof AuthMfaChallengeRoute
   '/auth/mfa/enroll': typeof AuthMfaEnrollRoute
   '/admin/leads/': typeof AdminLeadsIndexRoute
+  '/admin/meetings/': typeof AdminMeetingsIndexRoute
   '/admin/testimonials/': typeof AdminTestimonialsIndexRoute
 }
 export interface FileRouteTypes {
@@ -201,6 +210,7 @@ export interface FileRouteTypes {
     | '/auth/mfa/challenge'
     | '/auth/mfa/enroll'
     | '/admin/leads/'
+    | '/admin/meetings/'
     | '/admin/testimonials/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -221,6 +231,7 @@ export interface FileRouteTypes {
     | '/auth/mfa/challenge'
     | '/auth/mfa/enroll'
     | '/admin/leads'
+    | '/admin/meetings'
     | '/admin/testimonials'
   id:
     | '__root__'
@@ -241,6 +252,7 @@ export interface FileRouteTypes {
     | '/auth/mfa/challenge'
     | '/auth/mfa/enroll'
     | '/admin/leads/'
+    | '/admin/meetings/'
     | '/admin/testimonials/'
   fileRoutesById: FileRoutesById
 }
@@ -262,6 +274,7 @@ export interface RootRouteChildren {
   AuthMfaChallengeRoute: typeof AuthMfaChallengeRoute
   AuthMfaEnrollRoute: typeof AuthMfaEnrollRoute
   AdminLeadsIndexRoute: typeof AdminLeadsIndexRoute
+  AdminMeetingsIndexRoute: typeof AdminMeetingsIndexRoute
   AdminTestimonialsIndexRoute: typeof AdminTestimonialsIndexRoute
 }
 
@@ -351,6 +364,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminTestimonialsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/meetings/': {
+      id: '/admin/meetings/'
+      path: '/admin/meetings'
+      fullPath: '/admin/meetings/'
+      preLoaderRoute: typeof AdminMeetingsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/leads/': {
       id: '/admin/leads/'
       path: '/admin/leads'
@@ -414,8 +434,19 @@ const rootRouteChildren: RootRouteChildren = {
   AuthMfaChallengeRoute: AuthMfaChallengeRoute,
   AuthMfaEnrollRoute: AuthMfaEnrollRoute,
   AdminLeadsIndexRoute: AdminLeadsIndexRoute,
+  AdminMeetingsIndexRoute: AdminMeetingsIndexRoute,
   AdminTestimonialsIndexRoute: AdminTestimonialsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
