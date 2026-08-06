@@ -90,7 +90,8 @@ export function DuplicateGroupCard({
   const headingId = `duplicate-group-${group.groupKey}`;
 
   const isChangeOriginal =
-    currentOriginalId !== null && selectedOriginalId !== null &&
+    currentOriginalId !== null &&
+    selectedOriginalId !== null &&
     selectedOriginalId !== currentOriginalId;
   // Nothing left to decide: an Original already exists and no member is unreviewed.
   const confirmIsNoop =
