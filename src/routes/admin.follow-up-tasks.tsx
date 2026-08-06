@@ -192,7 +192,7 @@ function FollowUpTasksPage() {
 
   useEffect(() => {
     if (!listStateReady) return;
-    const normalized = normalizeTasksSearch({ view, q: search || undefined, page });
+    const normalized = normalizeTasksSearch({ view, q: search || undefined, page, window: dueWindow });
     if (hasTasksListState(normalized)) {
       intentionalCleanRef.current = false;
       writeTasksListState(normalized);
@@ -202,7 +202,7 @@ function FollowUpTasksPage() {
       intentionalCleanRef.current = false;
       clearTasksListState();
     }
-  }, [listStateReady, page, search, view]);
+  }, [dueWindow, listStateReady, page, search, view]);
 
   const rememberIntentionalClean = (nextState: TasksSearch) => {
     if (hasTasksListState(nextState)) return;
@@ -222,7 +222,12 @@ function FollowUpTasksPage() {
     const handle = setTimeout(() => {
       lastUrlSearchRef.current = searchInput;
       rememberIntentionalClean(
-        normalizeTasksSearch({ view, q: searchInput || undefined, page: undefined }),
+        normalizeTasksSearch({
+          view,
+          q: searchInput || undefined,
+          page: undefined,
+          window: dueWindow,
+        }),
       );
       navigate({
         search: (prev: TasksSearch) =>
@@ -231,12 +236,17 @@ function FollowUpTasksPage() {
       });
     }, 300);
     return () => clearTimeout(handle);
-  }, [navigate, search, searchInput, view]);
+  }, [dueWindow, navigate, search, searchInput, view]);
 
   const setView = (next: TaskView) => {
     // Changing the view always resets to page 1.
     rememberIntentionalClean(
-      normalizeTasksSearch({ view: next, q: search || undefined, page: undefined }),
+      normalizeTasksSearch({
+        view: next,
+        q: search || undefined,
+        page: undefined,
+        window: dueWindow,
+      }),
     );
     navigate({
       search: (prev: TasksSearch) => normalizeTasksSearch({ ...prev, view: next, page: undefined }),
@@ -246,7 +256,12 @@ function FollowUpTasksPage() {
   const setPage = (updater: (p: number) => number) => {
     const next = Math.max(1, updater(page));
     rememberIntentionalClean(
-      normalizeTasksSearch({ view, q: search || undefined, page: next > 1 ? next : undefined }),
+      normalizeTasksSearch({
+        view,
+        q: search || undefined,
+        page: next > 1 ? next : undefined,
+        window: dueWindow,
+      }),
     );
     navigate({
       search: (prev: TasksSearch) =>
@@ -254,9 +269,21 @@ function FollowUpTasksPage() {
     });
   };
 
+  const setDueWindow = (next: TaskWindow) => {
+    // Changing the due window always resets to page 1.
+    rememberIntentionalClean(
+      normalizeTasksSearch({ view, q: search || undefined, page: undefined, window: next }),
+    );
+    navigate({
+      search: (prev: TasksSearch) =>
+        normalizeTasksSearch({ ...prev, window: next, page: undefined }),
+    });
+  };
+
   const query = useQuery<FollowUpTaskListResult>({
-    queryKey: ["follow-up-tasks", { view, search, page }],
-    queryFn: () => listAllLeadTasks({ data: { view, page, search: search || null } }),
+    queryKey: ["follow-up-tasks", { view, search, page, window: dueWindow }],
+    queryFn: () =>
+      listAllLeadTasks({ data: { view, page, search: search || null, window: dueWindow } }),
     placeholderData: keepPreviousData,
     staleTime: 15_000,
     enabled: listStateReady,
