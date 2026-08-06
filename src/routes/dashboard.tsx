@@ -77,7 +77,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { RequireAuth, useAuth } from "@/lib/auth";
-import { FOLLOW_UP_TASKS_ANCHOR, isTaskOverdue, TASKS_FILTER_OVERDUE } from "@/lib/task-overdue";
+import { isTaskOverdue } from "@/lib/task-overdue";
 
 import {
   getDashboardSummary,
@@ -87,12 +87,8 @@ import {
   type LeadVolumeResult,
 } from "@/lib/dashboard.functions";
 
-type DashboardSearch = { tasks?: typeof TASKS_FILTER_OVERDUE };
-
 export const Route = createFileRoute("/dashboard")({
   ssr: false,
-  validateSearch: (raw: Record<string, unknown>): DashboardSearch =>
-    raw.tasks === TASKS_FILTER_OVERDUE ? { tasks: TASKS_FILTER_OVERDUE } : {},
   head: () => ({
     meta: [
       { title: "Dashboard · Wayvolve Admin" },
@@ -335,9 +331,8 @@ function MetricGrid({
         hint="Status: Meeting Booked"
       />
       <Link
-        to="/dashboard"
-        search={{ tasks: TASKS_FILTER_OVERDUE }}
-        hash={FOLLOW_UP_TASKS_ANCHOR}
+        to="/admin/follow-up-tasks"
+        search={{ view: "overdue" }}
         className={`${METRIC_CARD_CLASS} block transition-colors hover:bg-surface-2/40`}
       >
         <MetricCardBody
