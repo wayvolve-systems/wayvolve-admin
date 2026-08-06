@@ -665,45 +665,47 @@ function PendingTasksCard({
           <ul className="flex flex-col divide-y divide-border">
             {visible.map((task) => {
               const state = taskState(task.due_at);
-
-            const state = taskState(task.due_at);
-            return (
-              <li key={task.id}>
-                <Link
-                  to="/admin/leads/$leadId"
-                  params={{ leadId: task.lead_id }}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 hover:bg-surface-2/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-medium text-foreground">{task.title}</div>
-                    <div className="mt-0.5 truncate text-xs text-muted-foreground">
-                      {task.lead_name ?? "Unavailable lead"}
-                      <span className="mx-1.5" aria-hidden>
-                        ·
-                      </span>
-                      {task.due_at ? (
-                        <span title={formatExact(task.due_at)}>{formatExact(task.due_at)}</span>
-                      ) : (
-                        <span>No due date</span>
-                      )}
+              return (
+                <li key={task.id}>
+                  <Link
+                    to="/admin/leads/$leadId"
+                    params={{ leadId: task.lead_id }}
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 hover:bg-surface-2/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-medium text-foreground">
+                        {task.title}
+                      </div>
+                      <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                        {task.lead_name ?? "Unavailable lead"}
+                        <span className="mx-1.5" aria-hidden>
+                          ·
+                        </span>
+                        {task.due_at ? (
+                          <span title={formatExact(task.due_at)}>{formatExact(task.due_at)}</span>
+                        ) : (
+                          <span>No due date</span>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  <StatusBadge tone={state.tone}>
-                    {state.label === "Overdue" ? (
-                      <>
-                        <AlertTriangle className="h-3 w-3" aria-hidden />
-                        {state.label}
-                      </>
-                    ) : (
-                      state.label
-                    )}
-                  </StatusBadge>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </SectionCard>
+                    <StatusBadge tone={state.tone}>
+                      {state.label === "Overdue" ? (
+                        <>
+                          <AlertTriangle className="h-3 w-3" aria-hidden />
+                          {state.label}
+                        </>
+                      ) : (
+                        state.label
+                      )}
+                    </StatusBadge>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </SectionCard>
+    </div>
   );
 }
+
