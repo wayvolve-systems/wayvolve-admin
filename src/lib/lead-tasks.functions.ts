@@ -5,7 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { authorizeCaller } from "./server-authorization";
 import { ASSIGNABLE_ROLES, buildIlikeOrExpression, MAX_SEARCH_LENGTH } from "./leads.functions";
 import { applyLeadStatusScope, type LeadStatusScope } from "./lead-status";
-import { isPendingTaskView, normalizeTaskView, type TaskView } from "./task-overdue";
+import { normalizeTaskView, type TaskView } from "./task-overdue";
 
 export const TASK_TITLE_MAX_LENGTH = 200;
 export const TASK_DESCRIPTION_MAX_LENGTH = 2000;
