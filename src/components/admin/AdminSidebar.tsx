@@ -66,6 +66,12 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: "leads.view",
       },
       {
+        label: "Duplicate Review",
+        href: "/admin/duplicate-leads",
+        icon: CopyCheck,
+        permission: "duplicates.review",
+      },
+      {
         label: "Meetings",
         href: "/admin/meetings",
         icon: CalendarDays,
