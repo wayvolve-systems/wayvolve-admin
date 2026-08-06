@@ -238,24 +238,13 @@ function DashboardBody({
   userId: string;
   data: Extract<DashboardSummaryResult, { permitted: true }>;
 }) {
-  const { tasks: tasksFilter } = Route.useSearch();
-  const overdueOnly = tasksFilter === TASKS_FILTER_OVERDUE;
-
-  // Scroll to the Follow-up tasks section when the overdue filter is applied.
-  useEffect(() => {
-    if (!overdueOnly) return;
-    document
-      .getElementById(FOLLOW_UP_TASKS_ANCHOR)
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [overdueOnly]);
-
   return (
     <div className="flex flex-col gap-6">
       <MetricGrid metrics={data.metrics} />
       <LeadVolumeCard userId={userId} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <RecentLeadsCard leads={data.recentLeads} />
-        <PendingTasksCard tasks={data.pendingTasks} overdueOnly={overdueOnly} />
+        <PendingTasksCard tasks={data.pendingTasks} />
       </div>
     </div>
   );
