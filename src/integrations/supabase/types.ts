@@ -319,6 +319,89 @@ export type Database = {
           },
         ]
       }
+      lead_meetings: {
+        Row: {
+          assigned_to: string
+          cancel_reason: string | null
+          cancelled_at: string | null
+          client_issue_detail: string | null
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          has_client_issue: boolean
+          id: string
+          internal_notes: string | null
+          lead_id: string
+          meeting_link: string | null
+          meeting_type: string
+          mode: string
+          outcome_summary: string | null
+          purpose_detail: string | null
+          scheduled_end: string
+          scheduled_start: string
+          status: string
+          title: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          assigned_to: string
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          client_issue_detail?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by: string
+          has_client_issue?: boolean
+          id?: string
+          internal_notes?: string | null
+          lead_id: string
+          meeting_link?: string | null
+          meeting_type: string
+          mode: string
+          outcome_summary?: string | null
+          purpose_detail?: string | null
+          scheduled_end: string
+          scheduled_start: string
+          status?: string
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          assigned_to?: string
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          client_issue_detail?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          has_client_issue?: boolean
+          id?: string
+          internal_notes?: string | null
+          lead_id?: string
+          meeting_link?: string | null
+          meeting_type?: string
+          mode?: string
+          outcome_summary?: string | null
+          purpose_detail?: string | null
+          scheduled_end?: string
+          scheduled_start?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_meetings_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lead_notes: {
         Row: {
           body: string
