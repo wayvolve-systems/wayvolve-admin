@@ -8,6 +8,7 @@ import { applyLeadStatusScope, type LeadStatusScope } from "./lead-status";
 import {
   normalizeTaskView,
   normalizeTaskWindow,
+  upcomingWindowUpperBound,
   type TaskView,
   type TaskWindow,
 } from "./task-overdue";
