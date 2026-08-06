@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AlertTriangle, ArrowRight, CalendarClock, Inbox, RefreshCw, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarClock, Inbox, RefreshCw } from "lucide-react";
 
 const BAR_FILL = "#f5f5f4";
 const BAR_ACTIVE_FILL = "#ffffff";
