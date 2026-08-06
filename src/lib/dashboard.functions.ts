@@ -239,19 +239,33 @@ export type DashboardPendingTask = {
   lead_name: string | null;
 };
 
+/** Summary-safe upcoming meeting row. No purpose/notes/link/outcome fields. */
+export type DashboardUpcomingMeeting = {
+  id: string;
+  lead_id: string;
+  lead_name: string | null;
+  business_name: string | null;
+  scheduled_start: string;
+  scheduled_end: string;
+  meeting_type: string;
+  mode: string;
+};
+
 export type DashboardSummary = {
   permitted: true;
   metrics: {
     totalLeads: number;
     activeLeads: number;
     newLeads: number;
-    meetingsBooked: number;
+    upcomingMeetings: number;
     overdueTasks: number;
   };
   recentLeads: DashboardRecentLead[];
   pendingTasks: DashboardPendingTask[];
+  upcomingMeetings: DashboardUpcomingMeeting[];
 };
 export type DashboardSummaryResult = DashboardSummary | { permitted: false };
+
 
 export const getDashboardSummary = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
