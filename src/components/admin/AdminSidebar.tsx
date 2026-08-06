@@ -1,5 +1,12 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { LayoutDashboard, LogOut, MessageSquareQuote, Users, Workflow } from "lucide-react";
+import {
+  LayoutDashboard,
+  ListChecks,
+  LogOut,
+  MessageSquareQuote,
+  Users,
+  Workflow,
+} from "lucide-react";
 import type { ComponentType, SVGProps } from "react";
 
 import { Button } from "@/components/ui/button";
