@@ -116,6 +116,7 @@ export const Route = createFileRoute("/admin/follow-up-tasks")({
       view: isTaskView(raw.view) ? raw.view : undefined,
       q: typeof raw.q === "string" ? raw.q : undefined,
       page: typeof raw.page === "number" ? raw.page : Number(raw.page),
+      window: isTaskWindow(raw.window) ? raw.window : undefined,
     }),
   head: () => ({
     meta: [
