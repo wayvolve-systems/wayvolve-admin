@@ -23,6 +23,7 @@ import { Route as AdminAutomationRouteImport } from './routes/admin.automation'
 import { Route as AdminTestimonialsIndexRouteImport } from './routes/admin.testimonials.index'
 import { Route as AdminMeetingsIndexRouteImport } from './routes/admin.meetings.index'
 import { Route as AdminLeadsIndexRouteImport } from './routes/admin.leads.index'
+import { Route as AdminDuplicateLeadsIndexRouteImport } from './routes/admin.duplicate-leads.index'
 import { Route as AuthMfaEnrollRouteImport } from './routes/auth.mfa.enroll'
 import { Route as AuthMfaChallengeRouteImport } from './routes/auth.mfa.challenge'
 import { Route as AdminTestimonialsNewRouteImport } from './routes/admin.testimonials.new'
@@ -99,6 +100,12 @@ const AdminLeadsIndexRoute = AdminLeadsIndexRouteImport.update({
   path: '/admin/leads/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminDuplicateLeadsIndexRoute =
+  AdminDuplicateLeadsIndexRouteImport.update({
+    id: '/admin/duplicate-leads/',
+    path: '/admin/duplicate-leads/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthMfaEnrollRoute = AuthMfaEnrollRouteImport.update({
   id: '/auth/mfa/enroll',
   path: '/auth/mfa/enroll',
@@ -143,6 +150,7 @@ export interface FileRoutesByFullPath {
   '/admin/testimonials/new': typeof AdminTestimonialsNewRoute
   '/auth/mfa/challenge': typeof AuthMfaChallengeRoute
   '/auth/mfa/enroll': typeof AuthMfaEnrollRoute
+  '/admin/duplicate-leads/': typeof AdminDuplicateLeadsIndexRoute
   '/admin/leads/': typeof AdminLeadsIndexRoute
   '/admin/meetings/': typeof AdminMeetingsIndexRoute
   '/admin/testimonials/': typeof AdminTestimonialsIndexRoute
@@ -164,6 +172,7 @@ export interface FileRoutesByTo {
   '/admin/testimonials/new': typeof AdminTestimonialsNewRoute
   '/auth/mfa/challenge': typeof AuthMfaChallengeRoute
   '/auth/mfa/enroll': typeof AuthMfaEnrollRoute
+  '/admin/duplicate-leads': typeof AdminDuplicateLeadsIndexRoute
   '/admin/leads': typeof AdminLeadsIndexRoute
   '/admin/meetings': typeof AdminMeetingsIndexRoute
   '/admin/testimonials': typeof AdminTestimonialsIndexRoute
@@ -186,6 +195,7 @@ export interface FileRoutesById {
   '/admin/testimonials/new': typeof AdminTestimonialsNewRoute
   '/auth/mfa/challenge': typeof AuthMfaChallengeRoute
   '/auth/mfa/enroll': typeof AuthMfaEnrollRoute
+  '/admin/duplicate-leads/': typeof AdminDuplicateLeadsIndexRoute
   '/admin/leads/': typeof AdminLeadsIndexRoute
   '/admin/meetings/': typeof AdminMeetingsIndexRoute
   '/admin/testimonials/': typeof AdminTestimonialsIndexRoute
@@ -209,6 +219,7 @@ export interface FileRouteTypes {
     | '/admin/testimonials/new'
     | '/auth/mfa/challenge'
     | '/auth/mfa/enroll'
+    | '/admin/duplicate-leads/'
     | '/admin/leads/'
     | '/admin/meetings/'
     | '/admin/testimonials/'
@@ -230,6 +241,7 @@ export interface FileRouteTypes {
     | '/admin/testimonials/new'
     | '/auth/mfa/challenge'
     | '/auth/mfa/enroll'
+    | '/admin/duplicate-leads'
     | '/admin/leads'
     | '/admin/meetings'
     | '/admin/testimonials'
@@ -251,6 +263,7 @@ export interface FileRouteTypes {
     | '/admin/testimonials/new'
     | '/auth/mfa/challenge'
     | '/auth/mfa/enroll'
+    | '/admin/duplicate-leads/'
     | '/admin/leads/'
     | '/admin/meetings/'
     | '/admin/testimonials/'
@@ -273,6 +286,7 @@ export interface RootRouteChildren {
   AdminTestimonialsNewRoute: typeof AdminTestimonialsNewRoute
   AuthMfaChallengeRoute: typeof AuthMfaChallengeRoute
   AuthMfaEnrollRoute: typeof AuthMfaEnrollRoute
+  AdminDuplicateLeadsIndexRoute: typeof AdminDuplicateLeadsIndexRoute
   AdminLeadsIndexRoute: typeof AdminLeadsIndexRoute
   AdminMeetingsIndexRoute: typeof AdminMeetingsIndexRoute
   AdminTestimonialsIndexRoute: typeof AdminTestimonialsIndexRoute
@@ -378,6 +392,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminLeadsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/duplicate-leads/': {
+      id: '/admin/duplicate-leads/'
+      path: '/admin/duplicate-leads'
+      fullPath: '/admin/duplicate-leads/'
+      preLoaderRoute: typeof AdminDuplicateLeadsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth/mfa/enroll': {
       id: '/auth/mfa/enroll'
       path: '/auth/mfa/enroll'
@@ -433,6 +454,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminTestimonialsNewRoute: AdminTestimonialsNewRoute,
   AuthMfaChallengeRoute: AuthMfaChallengeRoute,
   AuthMfaEnrollRoute: AuthMfaEnrollRoute,
+  AdminDuplicateLeadsIndexRoute: AdminDuplicateLeadsIndexRoute,
   AdminLeadsIndexRoute: AdminLeadsIndexRoute,
   AdminMeetingsIndexRoute: AdminMeetingsIndexRoute,
   AdminTestimonialsIndexRoute: AdminTestimonialsIndexRoute,
@@ -440,13 +462,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

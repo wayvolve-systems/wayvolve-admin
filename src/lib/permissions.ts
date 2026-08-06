@@ -81,6 +81,7 @@ export const ROLE_PERMISSIONS: Record<RecognizedRole, readonly Permission[]> = {
 /** Route → required permission mapping. Extend as new routes ship. */
 export const ROUTE_PERMISSIONS = {
   "/dashboard": "dashboard.view",
+  "/admin/duplicate-leads": "duplicates.review",
   "/admin/automation": "automation.view",
 } as const satisfies Record<string, Permission>;
 

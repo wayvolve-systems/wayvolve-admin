@@ -1,6 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   CalendarDays,
+  CopyCheck,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -63,6 +64,12 @@ export const NAV_GROUPS: NavGroup[] = [
         href: "/admin/leads",
         icon: Users,
         permission: "leads.view",
+      },
+      {
+        label: "Duplicate Review",
+        href: "/admin/duplicate-leads",
+        icon: CopyCheck,
+        permission: "duplicates.review",
       },
       {
         label: "Meetings",
