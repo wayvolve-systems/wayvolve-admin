@@ -21,7 +21,6 @@ import {
   isDuplicateMatchReason,
 } from "./duplicate-review";
 
-
 /**
  * Owner / Administrator-only duplicate-review read.
  *
@@ -190,7 +189,8 @@ function toNullableString(value: unknown): string | null {
 
 /** Map a database error message onto a safe, non-revealing error code. */
 function mapRpcError(error: unknown): DuplicateReviewErrorCode {
-  const message = error instanceof Error ? error.message : String((error as { message?: string })?.message ?? "");
+  const message =
+    error instanceof Error ? error.message : String((error as { message?: string })?.message ?? "");
   if (message.includes("FORBIDDEN")) return "NOT_AUTHORIZED";
   if (message.includes("DUPLICATE_GROUP_NOT_FOUND") || message.includes("LEAD_NOT_FOUND")) {
     return "GROUP_NOT_FOUND";
@@ -249,9 +249,7 @@ export const listDuplicateLeadGroups = createServerFn({ method: "POST" })
     (input: { page?: number; pageSize?: number; filter?: DuplicateGroupFilter } | undefined) => ({
       page: normalizeDuplicatePage(input?.page ?? 1),
       pageSize: normalizeDuplicatePageSize(input?.pageSize),
-      filter: isDuplicateGroupFilter(input?.filter)
-        ? input.filter
-        : DEFAULT_DUPLICATE_GROUP_FILTER,
+      filter: isDuplicateGroupFilter(input?.filter) ? input.filter : DEFAULT_DUPLICATE_GROUP_FILTER,
     }),
   )
   .handler(async ({ data, context }): Promise<ListDuplicateLeadGroupsResult> => {
