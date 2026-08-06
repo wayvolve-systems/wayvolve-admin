@@ -113,3 +113,56 @@ export function applyLeadStatusScope<T extends StatusFilterable<T>>(
   if (scope.kind === "exact") return query.eq(column, scope.status);
   return query.not(column, "in", NON_PIPELINE_IN_LIST);
 }
+
+/* --------------------------- Duplicate visibility -------------------------- */
+
+/**
+ * Duplicate-visibility scope, applied alongside {@link applyLeadStatusScope}.
+ *
+ * `leads.duplicate_status` is NOT NULL, so a plain `neq` / `eq` predicate is
+ * sufficient and safe — no `or(...is.null)` fallback is required.
+ */
+export const DUPLICATE_SCOPES = ["unique", "confirmed", "all"] as const;
+export type DuplicateScope = (typeof DUPLICATE_SCOPES)[number];
+
+export const DEFAULT_DUPLICATE_SCOPE: DuplicateScope = "unique";
+
+/** The single duplicate_status value hidden by the Unique scope. */
+export const CONFIRMED_DUPLICATE_STATUS = "confirmed_duplicate";
+
+const DUPLICATE_SCOPE_LABELS: Record<DuplicateScope, string> = {
+  unique: "Unique Leads",
+  confirmed: "Confirmed duplicates",
+  all: "All records",
+};
+
+/** Any unknown / empty / invalid input safely falls back to `unique`. */
+export function normalizeDuplicateScope(raw: unknown): DuplicateScope {
+  return typeof raw === "string" && (DUPLICATE_SCOPES as readonly string[]).includes(raw)
+    ? (raw as DuplicateScope)
+    : DEFAULT_DUPLICATE_SCOPE;
+}
+
+export function duplicateScopeLabel(scope: DuplicateScope): string {
+  return DUPLICATE_SCOPE_LABELS[scope];
+}
+
+type DuplicateFilterable<T> = {
+  eq(column: string, value: string): T;
+  neq(column: string, value: string): T;
+};
+
+/**
+ * Apply a duplicate-visibility scope to a PostgREST query builder.
+ * Shared by the Leads list, its count/pagination, the CSV export and every
+ * Dashboard lead metric so they can never drift apart.
+ */
+export function applyDuplicateScope<T extends DuplicateFilterable<T>>(
+  query: T,
+  scope: DuplicateScope,
+  column = "duplicate_status",
+): T {
+  if (scope === "all") return query;
+  if (scope === "confirmed") return query.eq(column, CONFIRMED_DUPLICATE_STATUS);
+  return query.neq(column, CONFIRMED_DUPLICATE_STATUS);
+}
