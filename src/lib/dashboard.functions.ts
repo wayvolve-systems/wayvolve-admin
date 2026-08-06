@@ -9,6 +9,7 @@ import {
   type LeadStatusScope,
 } from "./lead-status";
 import { authorizeCaller, isForbiddenError } from "./server-authorization";
+import { isTaskOverdue } from "./task-overdue";
 
 /** Operational Dashboard queues only consider active-pipeline leads. */
 const ACTIVE_SCOPE: LeadStatusScope = { kind: "active" };
@@ -337,11 +338,12 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
     const noDue: typeof allPending = [];
     for (const t of allPending) {
       if (!t.due_at) noDue.push(t);
-      else if (new Date(t.due_at).getTime() < nowMs) overdue.push(t);
+      else if (isTaskOverdue(t, nowMs)) overdue.push(t);
       else upcoming.push(t);
     }
     overdue.sort((a, b) => (a.due_at! < b.due_at! ? -1 : a.due_at! > b.due_at! ? 1 : 0));
     upcoming.sort((a, b) => (a.due_at! < b.due_at! ? -1 : a.due_at! > b.due_at! ? 1 : 0));
+
     const pickedTasks = [...overdue, ...upcoming, ...noDue].slice(0, 5);
 
     let leadNameById = new Map<string, string>();
