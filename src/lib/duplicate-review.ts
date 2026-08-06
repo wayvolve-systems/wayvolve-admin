@@ -207,7 +207,7 @@ export function duplicateReviewErrorMessage(code: unknown): string {
 
 export type DuplicateBadge = {
   label: string;
-  tone: "neutral" | "warning" | "danger" | "success";
+  tone: "neutral" | "warning" | "destructive" | "success";
 };
 
 /**
@@ -220,7 +220,7 @@ export function duplicateRowBadge(
 ): DuplicateBadge | null {
   switch (toDuplicateReviewState(duplicateStatus)) {
     case "confirmed_duplicate":
-      return { label: "Confirmed duplicate", tone: "danger" };
+      return { label: "Confirmed duplicate", tone: "destructive" };
     case "original":
       return { label: "Original", tone: "success" };
     case "not_duplicate":
