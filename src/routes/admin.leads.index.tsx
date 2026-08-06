@@ -671,15 +671,28 @@ function LeadsPage() {
   );
 }
 
+function DuplicateRowBadge({ row }: { row: LeadListRow }) {
+  const badge = duplicateRowBadge(row.duplicate_status, row.is_possible_duplicate);
+  if (!badge) return null;
+  return (
+    <div className="mt-1">
+      <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
+    </div>
+  );
+}
+
 function ExportCsvButton({
   search,
   status,
   priority,
+  duplicates,
 }: {
   search: string;
   status: string;
   priority: string;
+  duplicates: DuplicateScope;
 }) {
+
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const mutation = useMutation<LeadExportResult>({
     mutationFn: () =>
