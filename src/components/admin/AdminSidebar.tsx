@@ -1,6 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   CalendarDays,
+  CopyCheck,
   LayoutDashboard,
   ListChecks,
   LogOut,
