@@ -108,12 +108,12 @@ export const listLeads = createServerFn({ method: "POST" })
   .inputValidator((input: LeadListInput | undefined) => input ?? {})
   .handler(async ({ data, context }): Promise<LeadListResult> => {
     const { supabase } = context;
-    const { page, pageSize, search, scope, priority } = sanitizeInput(data);
+    const { page, pageSize, search, scope, priority, duplicates } = sanitizeInput(data);
 
     let query = supabase
       .from("leads")
       .select(
-        "id, name, business_name, email, phone_normalized, status, priority, assigned_to, source, source_page, call_volume, use_case, created_at",
+        "id, name, business_name, email, phone_normalized, status, priority, assigned_to, source, source_page, call_volume, use_case, duplicate_status, is_possible_duplicate, created_at",
         { count: "exact" },
       )
       // Deterministic ordering: newest first, with `id` as a stable tie-breaker
@@ -121,9 +121,11 @@ export const listLeads = createServerFn({ method: "POST" })
       .order("created_at", { ascending: false })
       .order("id", { ascending: false });
 
-    // Shared scope helper — count and pagination inherit the same exclusion.
+    // Shared scope helpers — count and pagination inherit the same exclusions.
     query = applyLeadStatusScope(query, scope);
+    query = applyDuplicateScope(query, duplicates);
     if (priority) query = query.eq("priority", priority);
+
 
     if (search) {
       query = query.or(buildIlikeOrExpression(search, SEARCH_COLUMNS));
