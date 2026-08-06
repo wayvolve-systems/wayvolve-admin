@@ -351,6 +351,23 @@ function FollowUpTasksPage() {
                 </option>
               ))}
             </select>
+            {supportsTaskWindow(view) ? (
+              <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                Due window
+                <select
+                  aria-label="Due window"
+                  value={dueWindow}
+                  onChange={(e) => setDueWindow(e.target.value as TaskWindow)}
+                  className="h-10 rounded-full border border-border bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {TASK_WINDOWS.map((w) => (
+                    <option key={w} value={w}>
+                      {TASK_WINDOW_LABELS[w]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
           </FilterBar>
 
           {query.isError ? (
