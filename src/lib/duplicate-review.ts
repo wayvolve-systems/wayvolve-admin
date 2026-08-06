@@ -200,3 +200,32 @@ export function duplicateReviewErrorMessage(code: unknown): string {
     ? DUPLICATE_REVIEW_ERROR_MESSAGES[code as DuplicateReviewErrorCode]
     : DUPLICATE_REVIEW_ERROR_MESSAGES.REVIEW_FAILED;
 }
+
+/* -------------------------------------------------------------------------- */
+/* List badge presentation                                                     */
+/* -------------------------------------------------------------------------- */
+
+export type DuplicateBadge = {
+  label: string;
+  tone: "neutral" | "warning" | "danger" | "success";
+};
+
+/**
+ * Badge for a Leads-list row. `unreviewed` only earns a badge when detection
+ * actually flagged the Lead — ordinary Leads stay unlabelled.
+ */
+export function duplicateRowBadge(
+  duplicateStatus: unknown,
+  isPossibleDuplicate: boolean,
+): DuplicateBadge | null {
+  switch (toDuplicateReviewState(duplicateStatus)) {
+    case "confirmed_duplicate":
+      return { label: "Confirmed duplicate", tone: "danger" };
+    case "original":
+      return { label: "Original", tone: "success" };
+    case "not_duplicate":
+      return { label: "Not duplicate", tone: "neutral" };
+    default:
+      return isPossibleDuplicate ? { label: "Needs duplicate review", tone: "warning" } : null;
+  }
+}
