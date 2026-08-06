@@ -45,10 +45,18 @@ type LeadsSearch = {
   /** "active" → the four Active Lead statuses. Mutually exclusive with `status`. */
   pipeline?: "active";
   priority?: string;
+  /** Omitted → Unique leads (confirmed duplicates hidden). */
+  duplicates?: DuplicateScope;
   page?: number;
 };
 
 const VALID_LEAD_PRIORITIES = new Set<string>(LEAD_PRIORITIES);
+
+/** Only non-default duplicate scopes are kept in the URL. */
+function normalizeDuplicatesParam(raw: unknown): DuplicateScope | undefined {
+  const scope = normalizeDuplicateScope(raw);
+  return scope === DEFAULT_DUPLICATE_SCOPE ? undefined : scope;
+}
 
 /** "all" or an exact LeadStatus; anything else (including "active") → undefined. */
 function normalizeStatusParam(raw: unknown): string | undefined {
@@ -70,6 +78,8 @@ export const Route = createFileRoute("/admin/leads/")({
 
     if (typeof raw.priority === "string" && VALID_LEAD_PRIORITIES.has(raw.priority))
       out.priority = raw.priority;
+    const dup = normalizeDuplicatesParam(raw.duplicates);
+    if (dup) out.duplicates = dup;
     const pageNum = typeof raw.page === "number" ? raw.page : Number(raw.page);
     if (Number.isFinite(pageNum) && pageNum > 1) out.page = Math.floor(pageNum);
     return out;
@@ -107,6 +117,8 @@ function normalizeLeadsSearch(input: LeadsSearch): LeadsSearch {
   if (typeof input.priority === "string" && VALID_LEAD_PRIORITIES.has(input.priority)) {
     out.priority = input.priority;
   }
+  const dup = normalizeDuplicatesParam(input.duplicates);
+  if (dup) out.duplicates = dup;
   const pageNum = typeof input.page === "number" ? input.page : Number(input.page);
   if (Number.isFinite(pageNum) && pageNum > 1) out.page = Math.floor(pageNum);
   return out;
@@ -114,7 +126,12 @@ function normalizeLeadsSearch(input: LeadsSearch): LeadsSearch {
 
 function hasLeadsListState(state: LeadsSearch): boolean {
   return Boolean(
-    state.q || state.status || state.pipeline || state.priority || (state.page && state.page > 1),
+    state.q ||
+      state.status ||
+      state.pipeline ||
+      state.priority ||
+      state.duplicates ||
+      (state.page && state.page > 1),
   );
 }
 
@@ -195,6 +212,7 @@ function LeadsPage() {
   /** Value sent to the server and shown in the status control. */
   const statusFilter = pipeline === "active" ? LEAD_SCOPE_PIPELINE_ACTIVE : status;
   const priority = urlSearch.priority ?? "";
+  const duplicates = normalizeDuplicateScope(urlSearch.duplicates);
   const page = urlSearch.page ?? 1;
 
   const [searchInput, setSearchInput] = useState(search);
@@ -222,6 +240,7 @@ function LeadsPage() {
       status: status || undefined,
       pipeline,
       priority: priority || undefined,
+      duplicates: urlSearch.duplicates,
       page,
     });
     if (hasLeadsListState(normalized)) {
@@ -258,6 +277,9 @@ function LeadsPage() {
           status: status || undefined,
           pipeline,
           priority: priority || undefined,
+        duplicates: urlSearch.duplicates,
+          duplicates: urlSearch.duplicates,
+      duplicates: urlSearch.duplicates,
           page: undefined,
         }),
       );
@@ -284,6 +306,8 @@ function LeadsPage() {
         status: nextStatus,
         pipeline: nextPipeline,
         priority: priority || undefined,
+        duplicates: urlSearch.duplicates,
+      duplicates: urlSearch.duplicates,
         page: undefined,
       }),
     );
@@ -304,12 +328,30 @@ function LeadsPage() {
         status: status || undefined,
         pipeline,
         priority: value || undefined,
+        duplicates: urlSearch.duplicates,
         page: undefined,
       }),
     );
     navigate({
       search: (prev: LeadsSearch) =>
         normalizeLeadsSearch({ ...prev, priority: value || undefined, page: undefined }),
+    });
+  };
+  const setDuplicates = (value: string) => {
+    const next = normalizeDuplicatesParam(value);
+    rememberIntentionalClean(
+      normalizeLeadsSearch({
+        q: search || undefined,
+        status: status || undefined,
+        pipeline,
+        priority: priority || undefined,
+        duplicates: next,
+        page: undefined,
+      }),
+    );
+    navigate({
+      search: (prev: LeadsSearch) =>
+        normalizeLeadsSearch({ ...prev, duplicates: next, page: undefined }),
     });
   };
   const setPage = (updater: (p: number) => number) => {
@@ -320,6 +362,8 @@ function LeadsPage() {
         status: status || undefined,
         pipeline,
         priority: priority || undefined,
+        duplicates: urlSearch.duplicates,
+      duplicates: urlSearch.duplicates,
         page: next > 1 ? next : undefined,
       }),
     );
@@ -330,7 +374,7 @@ function LeadsPage() {
   };
 
   const query = useQuery<LeadListResult>({
-    queryKey: ["leads", { search, status: statusFilter, priority, page }],
+    queryKey: ["leads", { search, status: statusFilter, priority, duplicates, page }],
     queryFn: () =>
       listLeads({
         data: {
@@ -339,6 +383,7 @@ function LeadsPage() {
           search: search || undefined,
           status: statusFilter || null,
           priority: priority || null,
+          duplicates,
         },
       }),
     placeholderData: keepPreviousData,
@@ -355,6 +400,9 @@ function LeadsPage() {
           status: status || undefined,
           pipeline,
           priority: priority || undefined,
+        duplicates: urlSearch.duplicates,
+          duplicates: urlSearch.duplicates,
+      duplicates: urlSearch.duplicates,
           page: undefined,
         }),
       );
@@ -395,7 +443,12 @@ function LeadsPage() {
               <span className="text-xs text-muted-foreground" aria-live="polite">
                 {rangeLabel}
               </span>
-              <ExportCsvButton search={search} status={statusFilter} priority={priority} />
+              <ExportCsvButton
+                search={search}
+                status={statusFilter}
+                priority={priority}
+                duplicates={duplicates}
+              />
             </div>
           }
         />
@@ -443,6 +496,18 @@ function LeadsPage() {
                 </option>
               ))}
             </select>
+            <select
+              aria-label="Filter by duplicate visibility"
+              value={duplicates}
+              onChange={(e) => setDuplicates(e.target.value)}
+              className="h-10 rounded-full border border-border bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {DUPLICATE_SCOPES.map((scope) => (
+                <option key={scope} value={scope}>
+                  {duplicateScopeLabel(scope)}
+                </option>
+              ))}
+            </select>
           </FilterBar>
 
           {query.isError ? (
@@ -467,7 +532,11 @@ function LeadsPage() {
             <EmptyState
               icon={Inbox}
               title="No leads match"
-              description="Try clearing filters or adjusting your search."
+              description={
+                duplicates === "unique"
+                  ? "Confirmed duplicates are hidden. Try clearing filters, adjusting your search, or switching duplicate visibility."
+                  : "Try clearing filters or adjusting your search."
+              }
             />
           ) : (
             <>
@@ -497,6 +566,7 @@ function LeadsPage() {
                         >
                           {r.name}
                         </Link>
+                        <DuplicateRowBadge row={r} />
                       </td>
                       <td className="px-4 py-3 text-sm text-muted-foreground">{r.business_name}</td>
                       <td className="px-4 py-3 text-sm text-muted-foreground">
@@ -547,6 +617,7 @@ function LeadsPage() {
                           <div className="truncate text-xs text-muted-foreground">
                             {r.business_name}
                           </div>
+                          <DuplicateRowBadge row={r} />
                         </div>
                         <StatusBadge tone={statusTone(r.status)}>{r.status}</StatusBadge>
                       </div>
@@ -623,6 +694,7 @@ function ExportCsvButton({
           search: search || undefined,
           status: status || null,
           priority: priority || null,
+          duplicates,
         },
       }),
     onSuccess: (result) => {
