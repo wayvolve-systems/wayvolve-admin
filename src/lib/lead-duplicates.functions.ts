@@ -2,6 +2,25 @@ import { createServerFn } from "@tanstack/react-start";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { authorizeCaller, isForbiddenError } from "./server-authorization";
+import {
+  DEFAULT_DUPLICATE_GROUP_FILTER,
+  actionRequiresCandidates,
+  actionRequiresOriginal,
+  isDuplicateGroupFilter,
+  isDuplicateReviewAction,
+  isUuid,
+  normalizeDuplicatePage,
+  normalizeDuplicatePageSize,
+  toDuplicateReviewState,
+  type DuplicateGroupFilter,
+  type DuplicateMatchReason,
+  type DuplicateReviewAction,
+  type DuplicateReviewErrorCode,
+  type DuplicateReviewState,
+  DUPLICATE_REVIEW_MAX_CANDIDATES,
+  isDuplicateMatchReason,
+} from "./duplicate-review";
+
 
 /**
  * Owner / Administrator-only duplicate-review read.
