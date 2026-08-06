@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   ClipboardList,
   Flag,
+  Copy,
   Globe2,
   MessageSquare,
   MessageSquarePlus,
@@ -49,6 +50,10 @@ function iconFor(eventType: string): LucideIcon {
   switch (eventType) {
     case "lead_submitted":
       return Globe2;
+    case "duplicate_confirmed":
+    case "duplicate_original_changed":
+    case "duplicate_rejected":
+      return Copy;
     case "lead_assigned":
       return UserPlus;
     case "lead_unassigned":
