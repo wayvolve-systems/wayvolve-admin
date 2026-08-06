@@ -564,8 +564,13 @@ const EXPORT_COLUMN_LIST = [
   "assigned_to",
   "source",
   "source_page",
+  // Audit-friendly duplicate columns. Normalized email/phone are deliberately
+  // NOT exported.
+  "duplicate_status",
+  "duplicate_of",
   "created_at",
 ] as const;
+
 const EXPORT_COLUMNS = EXPORT_COLUMN_LIST.join(", ");
 
 type LeadRow = Database["public"]["Tables"]["leads"]["Row"];
