@@ -56,3 +56,40 @@ export const TASK_VIEW_LABELS: Record<TaskView, string> = {
   "no-due": "No due date",
   completed: "Completed",
 };
+
+/* ---------------------------- Upcoming windows ---------------------------- */
+
+/**
+ * Due-window filters for the Upcoming view only.
+ *
+ * - all   → no upper bound
+ * - 7d    → due_at < now + 7 days
+ * - 14d   → due_at < now + 14 days
+ * - month → due_at < first moment of next month (Asia/Kolkata calendar)
+ *
+ * Upper bounds are always exclusive.
+ */
+export const TASK_WINDOWS = ["all", "7d", "14d", "month"] as const;
+export type TaskWindow = (typeof TASK_WINDOWS)[number];
+
+export const DEFAULT_TASK_WINDOW: TaskWindow = "all";
+
+export function isTaskWindow(value: unknown): value is TaskWindow {
+  return typeof value === "string" && (TASK_WINDOWS as readonly string[]).includes(value);
+}
+
+export function normalizeTaskWindow(value: unknown): TaskWindow {
+  return isTaskWindow(value) ? value : DEFAULT_TASK_WINDOW;
+}
+
+/** The due-window filter only applies to the Upcoming view. */
+export function supportsTaskWindow(view: TaskView): boolean {
+  return view === "upcoming";
+}
+
+export const TASK_WINDOW_LABELS: Record<TaskWindow, string> = {
+  all: "All upcoming",
+  "7d": "Next 7 days",
+  "14d": "Next 14 days",
+  month: "This month",
+};
