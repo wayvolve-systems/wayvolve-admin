@@ -409,8 +409,8 @@ function MeetingsPage() {
               >
                 <option value="">Anyone assigned</option>
                 {(assigneesQuery.data ?? []).map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.full_name ?? u.email ?? u.id}
+                  <option key={u.user_id} value={u.user_id}>
+                    {u.full_name ?? u.email}
                   </option>
                 ))}
               </select>
