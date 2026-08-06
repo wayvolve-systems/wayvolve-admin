@@ -160,6 +160,12 @@ function describe(record: LeadActivityRecord): string {
     }
     case "lead_submitted":
       return "Lead submitted through the website";
+    case "duplicate_confirmed":
+      return "Marked as a confirmed duplicate during duplicate review";
+    case "duplicate_original_changed":
+      return "Selected as the Original lead during duplicate review";
+    case "duplicate_rejected":
+      return "Marked as Not duplicate during duplicate review";
 
     default:
       return record.summary;

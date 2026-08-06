@@ -27,6 +27,7 @@ import {
   getLeadDuplicateReview,
   type LeadDuplicateReviewResult,
 } from "@/lib/lead-duplicates.functions";
+import { duplicateReviewStateLabel } from "@/lib/duplicate-review";
 import {
   LEAD_NOTE_MAX_LENGTH,
   LEAD_PRIORITIES,
@@ -236,7 +237,7 @@ function LeadDuplicateReviewSection({ leadId }: { leadId: string }) {
   return (
     <SectionCard
       title="Duplicate review"
-      description="Automatic duplicate detection results. Read-only."
+      description="Duplicate detection and review outcome. Read-only."
     >
       <div className="grid gap-4">
         <ReadOnlyRow
@@ -245,9 +246,33 @@ function LeadDuplicateReviewSection({ leadId }: { leadId: string }) {
             <StatusBadge tone={flagged ? "warning" : "neutral"}>{flagged ? "Yes" : "No"}</StatusBadge>
           }
         />
+        <ReadOnlyRow
+          label="Review status"
+          value={
+            <StatusBadge
+              tone={
+                review.duplicate_status === "confirmed_duplicate"
+                  ? "destructive"
+                  : review.duplicate_status === "original"
+                    ? "success"
+                    : review.duplicate_status === "not_duplicate"
+                      ? "neutral"
+                      : "warning"
+              }
+            >
+              {duplicateReviewStateLabel(review.duplicate_status)}
+            </StatusBadge>
+          }
+        />
+        {review.duplicate_status === "confirmed_duplicate" ? (
+          <p className="text-xs text-muted-foreground">
+            This lead is a confirmed duplicate and is excluded from Leads-list, Dashboard and export
+            totals by default.
+          </p>
+        ) : null}
         <ReadOnlyRow label="Match reason" value={duplicateReasonLabel(review.duplicate_reason)} />
         <ReadOnlyRow
-          label="Duplicate lead"
+          label={review.duplicate_status === "confirmed_duplicate" ? "Original lead" : "Duplicate lead"}
           value={
             review.duplicate_of ? (
               <Link
@@ -255,7 +280,9 @@ function LeadDuplicateReviewSection({ leadId }: { leadId: string }) {
                 params={{ leadId: review.duplicate_of }}
                 className="underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
               >
-                View matched lead
+                {review.duplicate_status === "confirmed_duplicate"
+                  ? "View original lead"
+                  : "View matched lead"}
               </Link>
             ) : (
               "—"
