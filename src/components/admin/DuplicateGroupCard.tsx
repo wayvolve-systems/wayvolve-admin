@@ -375,19 +375,39 @@ function DuplicateMemberRow({
       </div>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
-        <div className="flex items-center gap-2">
-          <Checkbox
-            id={checkboxId}
-            checked={checked}
-            disabled={isSelectedOriginal}
-            onCheckedChange={(value) => onToggleChecked(value === true)}
-          />
-          <label htmlFor={checkboxId} className="text-xs text-muted-foreground">
-            {isSelectedOriginal
-              ? "Selected as Original — cannot be marked Not duplicate"
-              : `Select ${displayName} for Not duplicate`}
-          </label>
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id={checkboxId}
+              checked={checked}
+              disabled={isSelectedOriginal}
+              onCheckedChange={(value) => onToggleChecked(value === true)}
+            />
+            <label htmlFor={checkboxId} className="text-xs text-muted-foreground">
+              {isSelectedOriginal
+                ? "Selected as Original — cannot be marked Not duplicate"
+                : `Select ${displayName} for Not duplicate`}
+            </label>
+          </div>
+          {showSpamSelection ? (
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id={spamCheckboxId}
+                checked={spamEligible && spamChecked}
+                disabled={!spamEligible}
+                onCheckedChange={(value) => onToggleSpamChecked(value === true)}
+              />
+              <label htmlFor={spamCheckboxId} className="text-xs text-muted-foreground">
+                {isAlreadySpam
+                  ? "Already marked Spam"
+                  : spamEligible
+                    ? `Select ${displayName} for Spam`
+                    : "Not eligible for Spam"}
+              </label>
+            </div>
+          ) : null}
         </div>
+
         <Link
           to="/admin/leads/$leadId"
           params={{ leadId: member.id }}
