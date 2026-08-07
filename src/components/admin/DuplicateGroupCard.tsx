@@ -65,14 +65,23 @@ function initialOriginalId(group: DuplicateLeadGroup): string | null {
 export function DuplicateGroupCard({
   group,
   pending,
+  spamPending = false,
   onReview,
+  onMarkSpam,
 }: {
   group: DuplicateLeadGroup;
   pending: boolean;
+  spamPending?: boolean;
   onReview: (input: {
     action: DuplicateReviewAction;
     originalLeadId: string | null;
     candidateLeadIds: string[];
+    memberIds: string[];
+  }) => void;
+  onMarkSpam?: (input: {
+    scope: "selected" | "all";
+    originalLeadId: string;
+    leadIds: string[];
     memberIds: string[];
   }) => void;
 }) {
@@ -84,6 +93,8 @@ export function DuplicateGroupCard({
     initialOriginalId(group),
   );
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
+  // Spam selection is deliberately independent from the Not-duplicate state.
+  const [spamCheckedIds, setSpamCheckedIds] = useState<string[]>([]);
 
   const memberIds = group.members.map((m) => m.id);
   const radioName = `duplicate-original-${group.groupKey}`;
@@ -105,9 +116,38 @@ export function DuplicateGroupCard({
     .filter((m) => m.duplicateStatus === "unreviewed" && m.id !== selectedOriginalId)
     .map((m) => m.id);
 
+  /**
+   * Spam eligibility: confirmed duplicates that point directly at the current
+   * Original and are not already Spam. The Original is never eligible.
+   */
+  const confirmedMembers = useMemo(
+    () =>
+      currentOriginalId === null
+        ? []
+        : group.members.filter(
+            (m) =>
+              m.id !== currentOriginalId &&
+              m.duplicateStatus === "confirmed_duplicate" &&
+              m.duplicateOf === currentOriginalId,
+          ),
+    [group.members, currentOriginalId],
+  );
+  const spamEligibleIds = confirmedMembers.filter((m) => m.status !== "Spam").map((m) => m.id);
+  const showSpamControls =
+    Boolean(onMarkSpam) && currentOriginalId !== null && confirmedMembers.length > 0;
+  const selectedSpamIds = spamCheckedIds.filter((id) => spamEligibleIds.includes(id));
+  const spamBusy = pending || spamPending;
+
   const toggleChecked = (id: string, next: boolean) => {
     setCheckedIds((prev) => (next ? [...new Set([...prev, id])] : prev.filter((v) => v !== id)));
   };
+
+  const toggleSpamChecked = (id: string, next: boolean) => {
+    setSpamCheckedIds((prev) =>
+      next ? [...new Set([...prev, id])] : prev.filter((v) => v !== id),
+    );
+  };
+
 
   return (
     <SectionCard
