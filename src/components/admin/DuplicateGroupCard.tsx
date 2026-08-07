@@ -293,7 +293,81 @@ export function DuplicateGroupCard({
           {notDuplicateIds.length} selected
         </span>
       </div>
+
+      {showSpamControls && onMarkSpam && currentOriginalId ? (
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+          <ConfirmDialog
+            trigger={
+              <Button
+                size="sm"
+                variant="outline"
+                className="rounded-full"
+                disabled={spamBusy || selectedSpamIds.length === 0}
+              >
+                <ShieldAlert className="mr-2 h-4 w-4" aria-hidden />
+                Mark selected as Spam
+              </Button>
+            }
+            title={`Mark ${selectedSpamIds.length} confirmed duplicate lead${
+              selectedSpamIds.length === 1 ? "" : "s"
+            } as Spam?`}
+            description="The selected records stay stored and their duplicate relationship stays intact. Only their lead status becomes Spam. The Original lead is not changed, and nothing is deleted or merged."
+            confirmLabel="Mark as Spam"
+            onConfirm={() =>
+              onMarkSpam({
+                scope: "selected",
+                originalLeadId: currentOriginalId,
+                leadIds: selectedSpamIds,
+                memberIds,
+              })
+            }
+          />
+
+          <ConfirmDialog
+            trigger={
+              <Button
+                size="sm"
+                variant="outline"
+                className="rounded-full"
+                disabled={spamBusy || spamEligibleIds.length === 0}
+              >
+                Mark all confirmed duplicates as Spam
+              </Button>
+            }
+            title={`Mark all ${spamEligibleIds.length} confirmed duplicate lead${
+              spamEligibleIds.length === 1 ? "" : "s"
+            } as Spam?`}
+            description="Every confirmed duplicate under this Original will have its lead status set to Spam. The Original, Not-duplicate leads, unreviewed candidates and records already marked Spam are excluded. All records stay stored and their duplicate relationships stay intact — nothing is deleted or merged."
+            confirmLabel="Mark all as Spam"
+            onConfirm={() =>
+              onMarkSpam({
+                scope: "all",
+                originalLeadId: currentOriginalId,
+                leadIds: spamEligibleIds,
+                memberIds,
+              })
+            }
+          />
+
+          {spamCheckedIds.length > 0 ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="rounded-full"
+              disabled={spamBusy}
+              onClick={() => setSpamCheckedIds([])}
+            >
+              Clear Spam selection
+            </Button>
+          ) : null}
+
+          <span className="text-xs text-muted-foreground" aria-live="polite">
+            {selectedSpamIds.length} selected for Spam · {spamEligibleIds.length} eligible
+          </span>
+        </div>
+      ) : null}
     </SectionCard>
+
   );
 }
 
