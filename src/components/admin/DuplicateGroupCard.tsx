@@ -192,7 +192,7 @@ export function DuplicateGroupCard({
         </p>
       ) : null}
 
-      <fieldset disabled={pending} className="min-w-0">
+      <fieldset disabled={spamBusy} className="min-w-0">
         <legend className="sr-only">Choose the Original lead for this duplicate group</legend>
         <div role="radiogroup" aria-labelledby={headingId} className="flex flex-col gap-3">
           {group.members.map((member) => (
@@ -208,10 +208,15 @@ export function DuplicateGroupCard({
               checked={checkedIds.includes(member.id)}
               onSelectOriginal={() => setSelectedOriginalId(member.id)}
               onToggleChecked={(next) => toggleChecked(member.id, next)}
+              showSpamSelection={showSpamControls}
+              spamEligible={spamEligibleIds.includes(member.id)}
+              spamChecked={spamCheckedIds.includes(member.id)}
+              onToggleSpamChecked={(next) => toggleSpamChecked(member.id, next)}
             />
           ))}
         </div>
       </fieldset>
+
 
       <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-border pt-4">
         <ConfirmDialog
