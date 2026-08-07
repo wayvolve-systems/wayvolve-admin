@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { AlertTriangle, CopyCheck, Users } from "lucide-react";
+import { AlertTriangle, CopyCheck, ShieldAlert, Users } from "lucide-react";
 
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { SectionCard, StatusBadge, type StatusTone } from "@/components/admin/primitives";
@@ -65,14 +65,23 @@ function initialOriginalId(group: DuplicateLeadGroup): string | null {
 export function DuplicateGroupCard({
   group,
   pending,
+  spamPending = false,
   onReview,
+  onMarkSpam,
 }: {
   group: DuplicateLeadGroup;
   pending: boolean;
+  spamPending?: boolean;
   onReview: (input: {
     action: DuplicateReviewAction;
     originalLeadId: string | null;
     candidateLeadIds: string[];
+    memberIds: string[];
+  }) => void;
+  onMarkSpam?: (input: {
+    scope: "selected" | "all";
+    originalLeadId: string;
+    leadIds: string[];
     memberIds: string[];
   }) => void;
 }) {
@@ -84,6 +93,8 @@ export function DuplicateGroupCard({
     initialOriginalId(group),
   );
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
+  // Spam selection is deliberately independent from the Not-duplicate state.
+  const [spamCheckedIds, setSpamCheckedIds] = useState<string[]>([]);
 
   const memberIds = group.members.map((m) => m.id);
   const radioName = `duplicate-original-${group.groupKey}`;
@@ -105,8 +116,36 @@ export function DuplicateGroupCard({
     .filter((m) => m.duplicateStatus === "unreviewed" && m.id !== selectedOriginalId)
     .map((m) => m.id);
 
+  /**
+   * Spam eligibility: confirmed duplicates that point directly at the current
+   * Original and are not already Spam. The Original is never eligible.
+   */
+  const confirmedMembers = useMemo(
+    () =>
+      currentOriginalId === null
+        ? []
+        : group.members.filter(
+            (m) =>
+              m.id !== currentOriginalId &&
+              m.duplicateStatus === "confirmed_duplicate" &&
+              m.duplicateOf === currentOriginalId,
+          ),
+    [group.members, currentOriginalId],
+  );
+  const spamEligibleIds = confirmedMembers.filter((m) => m.status !== "Spam").map((m) => m.id);
+  const showSpamControls =
+    Boolean(onMarkSpam) && currentOriginalId !== null && confirmedMembers.length > 0;
+  const selectedSpamIds = spamCheckedIds.filter((id) => spamEligibleIds.includes(id));
+  const spamBusy = pending || spamPending;
+
   const toggleChecked = (id: string, next: boolean) => {
     setCheckedIds((prev) => (next ? [...new Set([...prev, id])] : prev.filter((v) => v !== id)));
+  };
+
+  const toggleSpamChecked = (id: string, next: boolean) => {
+    setSpamCheckedIds((prev) =>
+      next ? [...new Set([...prev, id])] : prev.filter((v) => v !== id),
+    );
   };
 
   return (
@@ -152,7 +191,7 @@ export function DuplicateGroupCard({
         </p>
       ) : null}
 
-      <fieldset disabled={pending} className="min-w-0">
+      <fieldset disabled={spamBusy} className="min-w-0">
         <legend className="sr-only">Choose the Original lead for this duplicate group</legend>
         <div role="radiogroup" aria-labelledby={headingId} className="flex flex-col gap-3">
           {group.members.map((member) => (
@@ -168,6 +207,10 @@ export function DuplicateGroupCard({
               checked={checkedIds.includes(member.id)}
               onSelectOriginal={() => setSelectedOriginalId(member.id)}
               onToggleChecked={(next) => toggleChecked(member.id, next)}
+              showSpamSelection={showSpamControls}
+              spamEligible={spamEligibleIds.includes(member.id)}
+              spamChecked={spamCheckedIds.includes(member.id)}
+              onToggleSpamChecked={(next) => toggleSpamChecked(member.id, next)}
             />
           ))}
         </div>
@@ -248,6 +291,79 @@ export function DuplicateGroupCard({
           {notDuplicateIds.length} selected
         </span>
       </div>
+
+      {showSpamControls && onMarkSpam && currentOriginalId ? (
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+          <ConfirmDialog
+            trigger={
+              <Button
+                size="sm"
+                variant="outline"
+                className="rounded-full"
+                disabled={spamBusy || selectedSpamIds.length === 0}
+              >
+                <ShieldAlert className="mr-2 h-4 w-4" aria-hidden />
+                Mark selected as Spam
+              </Button>
+            }
+            title={`Mark ${selectedSpamIds.length} confirmed duplicate lead${
+              selectedSpamIds.length === 1 ? "" : "s"
+            } as Spam?`}
+            description="The selected records stay stored and their duplicate relationship stays intact. Only their lead status becomes Spam. The Original lead is not changed, and nothing is deleted or merged."
+            confirmLabel="Mark as Spam"
+            onConfirm={() =>
+              onMarkSpam({
+                scope: "selected",
+                originalLeadId: currentOriginalId,
+                leadIds: selectedSpamIds,
+                memberIds,
+              })
+            }
+          />
+
+          <ConfirmDialog
+            trigger={
+              <Button
+                size="sm"
+                variant="outline"
+                className="rounded-full"
+                disabled={spamBusy || spamEligibleIds.length === 0}
+              >
+                Mark all confirmed duplicates as Spam
+              </Button>
+            }
+            title={`Mark all ${spamEligibleIds.length} confirmed duplicate lead${
+              spamEligibleIds.length === 1 ? "" : "s"
+            } as Spam?`}
+            description="Every confirmed duplicate under this Original will have its lead status set to Spam. The Original, Not-duplicate leads, unreviewed candidates and records already marked Spam are excluded. All records stay stored and their duplicate relationships stay intact — nothing is deleted or merged."
+            confirmLabel="Mark all as Spam"
+            onConfirm={() =>
+              onMarkSpam({
+                scope: "all",
+                originalLeadId: currentOriginalId,
+                leadIds: spamEligibleIds,
+                memberIds,
+              })
+            }
+          />
+
+          {spamCheckedIds.length > 0 ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="rounded-full"
+              disabled={spamBusy}
+              onClick={() => setSpamCheckedIds([])}
+            >
+              Clear Spam selection
+            </Button>
+          ) : null}
+
+          <span className="text-xs text-muted-foreground" aria-live="polite">
+            {selectedSpamIds.length} selected for Spam · {spamEligibleIds.length} eligible
+          </span>
+        </div>
+      ) : null}
     </SectionCard>
   );
 }
@@ -261,6 +377,10 @@ function DuplicateMemberRow({
   checked,
   onSelectOriginal,
   onToggleChecked,
+  showSpamSelection,
+  spamEligible,
+  spamChecked,
+  onToggleSpamChecked,
 }: {
   member: DuplicateGroupMember;
   radioName: string;
@@ -270,9 +390,16 @@ function DuplicateMemberRow({
   checked: boolean;
   onSelectOriginal: () => void;
   onToggleChecked: (next: boolean) => void;
+  showSpamSelection: boolean;
+  spamEligible: boolean;
+  spamChecked: boolean;
+  onToggleSpamChecked: (next: boolean) => void;
 }) {
   const radioId = `${radioName}-radio-${member.id}`;
   const checkboxId = `${radioName}-check-${member.id}`;
+  const spamCheckboxId = `${radioName}-spam-${member.id}`;
+  const isAlreadySpam = member.status === "Spam";
+
   const displayName = member.name || "Unnamed lead";
 
   return (
@@ -330,19 +457,39 @@ function DuplicateMemberRow({
       </div>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
-        <div className="flex items-center gap-2">
-          <Checkbox
-            id={checkboxId}
-            checked={checked}
-            disabled={isSelectedOriginal}
-            onCheckedChange={(value) => onToggleChecked(value === true)}
-          />
-          <label htmlFor={checkboxId} className="text-xs text-muted-foreground">
-            {isSelectedOriginal
-              ? "Selected as Original — cannot be marked Not duplicate"
-              : `Select ${displayName} for Not duplicate`}
-          </label>
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id={checkboxId}
+              checked={checked}
+              disabled={isSelectedOriginal}
+              onCheckedChange={(value) => onToggleChecked(value === true)}
+            />
+            <label htmlFor={checkboxId} className="text-xs text-muted-foreground">
+              {isSelectedOriginal
+                ? "Selected as Original — cannot be marked Not duplicate"
+                : `Select ${displayName} for Not duplicate`}
+            </label>
+          </div>
+          {showSpamSelection ? (
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id={spamCheckboxId}
+                checked={spamEligible && spamChecked}
+                disabled={!spamEligible}
+                onCheckedChange={(value) => onToggleSpamChecked(value === true)}
+              />
+              <label htmlFor={spamCheckboxId} className="text-xs text-muted-foreground">
+                {isAlreadySpam
+                  ? "Already marked Spam"
+                  : spamEligible
+                    ? `Select ${displayName} for Spam`
+                    : "Not eligible for Spam"}
+              </label>
+            </div>
+          ) : null}
         </div>
+
         <Link
           to="/admin/leads/$leadId"
           params={{ leadId: member.id }}

@@ -395,3 +395,96 @@ export const reviewDuplicateGroup = createServerFn({ method: "POST" })
       reviewedCount: toInt(payload["confirmed_duplicate_count"]),
     };
   });
+
+/* -------------------------------------------------------------------------- */
+/* Confirmed-duplicate Spam handling — Owner / Administrator only              */
+/* -------------------------------------------------------------------------- */
+
+/** Defensive upper bound on a single Spam bulk request. */
+export const DUPLICATE_SPAM_MAX_IDS = 50;
+
+export type MarkDuplicateLeadsAsSpamResult =
+  | {
+      status: "ok";
+      updatedLeadIds: string[];
+      updatedCount: number;
+      alreadySpamCount: number;
+    }
+  | DuplicateReviewFailure;
+
+/**
+ * Bulk-marks confirmed duplicate Leads as Spam.
+ *
+ * Only Lead `status` changes. Duplicate relationships (`duplicate_status`,
+ * `duplicate_of`) are untouched, nothing is deleted or merged, the Original is
+ * never included, and Activity is produced by the existing Lead-status
+ * triggers — this function never writes to `lead_activity`.
+ */
+export const markDuplicateLeadsAsSpam = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { originalLeadId: string; leadIds: string[] }) => {
+    const originalLeadId = input?.originalLeadId;
+    if (!isUuid(originalLeadId)) throw new Error("INVALID_REQUEST");
+
+    const leadIds = input?.leadIds;
+    if (!Array.isArray(leadIds) || leadIds.length === 0) throw new Error("INVALID_REQUEST");
+    if (leadIds.length > DUPLICATE_SPAM_MAX_IDS) throw new Error("INVALID_REQUEST");
+    if (!leadIds.every((id) => isUuid(id))) throw new Error("INVALID_REQUEST");
+    if (new Set(leadIds).size !== leadIds.length) throw new Error("INVALID_REQUEST");
+    if (leadIds.includes(originalLeadId)) throw new Error("INVALID_REQUEST");
+
+    return { originalLeadId, leadIds: leadIds as string[] };
+  })
+  .handler(async ({ data, context }): Promise<MarkDuplicateLeadsAsSpamResult> => {
+    const { supabase, userId } = context;
+
+    try {
+      await authorizeCaller(supabase, userId, "duplicates.review");
+    } catch (err) {
+      if (isForbiddenError(err)) return { status: "error", code: "NOT_AUTHORIZED" };
+      throw err;
+    }
+
+    const { data: rows, error: readError } = await supabase
+      .from("leads")
+      .select("id, status, duplicate_status, duplicate_of")
+      .in("id", data.leadIds);
+    if (readError) return { status: "error", code: "REVIEW_FAILED" };
+
+    const found = rows ?? [];
+    // Every selected Lead must be visible, confirmed, and point at the Original.
+    if (found.length !== data.leadIds.length) {
+      return { status: "error", code: "GROUP_CHANGED_RETRY" };
+    }
+    const valid = found.every(
+      (row) =>
+        row.id !== data.originalLeadId &&
+        toDuplicateReviewState(row.duplicate_status) === "confirmed_duplicate" &&
+        row.duplicate_of === data.originalLeadId,
+    );
+    if (!valid) return { status: "error", code: "GROUP_CHANGED_RETRY" };
+
+    const alreadySpamCount = found.filter((row) => row.status === "Spam").length;
+    const pendingIds = found.filter((row) => row.status !== "Spam").map((row) => row.id);
+
+    if (pendingIds.length === 0) {
+      return { status: "ok", updatedLeadIds: [], updatedCount: 0, alreadySpamCount };
+    }
+
+    // Single atomic update for all validated IDs; triggers handle updated_at
+    // and the Lead-status Activity entries.
+    const { data: updated, error: updateError } = await supabase
+      .from("leads")
+      .update({ status: "Spam" })
+      .in("id", pendingIds)
+      .select("id");
+    if (updateError) return { status: "error", code: "REVIEW_FAILED" };
+
+    const updatedLeadIds = (updated ?? []).map((row) => row.id);
+    return {
+      status: "ok",
+      updatedLeadIds,
+      updatedCount: updatedLeadIds.length,
+      alreadySpamCount,
+    };
+  });

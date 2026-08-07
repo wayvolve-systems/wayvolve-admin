@@ -28,9 +28,11 @@ import {
 import {
   countDuplicateLeadGroups,
   listDuplicateLeadGroups,
+  markDuplicateLeadsAsSpam,
   reviewDuplicateGroup,
   type CountDuplicateLeadGroupsResult,
   type ListDuplicateLeadGroupsResult,
+  type MarkDuplicateLeadsAsSpamResult,
   type ReviewDuplicateGroupResult,
 } from "@/lib/lead-duplicates.functions";
 
@@ -158,6 +160,52 @@ function DuplicateReviewPage() {
       queryClient.invalidateQueries({ queryKey: ["duplicate-lead-group-count"] });
       queryClient.invalidateQueries({ queryKey: ["leads"] });
       // Dashboard counts and Lead Volume now depend on duplicate status.
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-lead-volume"] });
+
+      for (const leadId of input.memberIds) {
+        queryClient.invalidateQueries({ queryKey: ["lead-duplicate-review", leadId] });
+        queryClient.invalidateQueries({ queryKey: ["lead-activity", leadId] });
+        queryClient.invalidateQueries({ queryKey: ["lead", leadId] });
+      }
+    },
+  });
+
+  const [pendingSpamGroupKey, setPendingSpamGroupKey] = useState<string | null>(null);
+
+  const spamMutation = useMutation<
+    MarkDuplicateLeadsAsSpamResult,
+    Error,
+    {
+      groupKey: string;
+      scope: "selected" | "all";
+      originalLeadId: string;
+      leadIds: string[];
+      memberIds: string[];
+    }
+  >({
+    mutationFn: (input) =>
+      markDuplicateLeadsAsSpam({
+        data: { originalLeadId: input.originalLeadId, leadIds: input.leadIds },
+      }),
+    onMutate: (input) => setPendingSpamGroupKey(input.groupKey),
+    onSettled: () => setPendingSpamGroupKey(null),
+    onError: () => setFeedback({ tone: "error", message: duplicateReviewErrorMessage(null) }),
+    onSuccess: (result, input) => {
+      if (result.status === "error") {
+        setFeedback({ tone: "error", message: duplicateReviewErrorMessage(result.code) });
+        return;
+      }
+      setFeedback({
+        tone: "success",
+        message:
+          input.scope === "all"
+            ? "All confirmed duplicate Leads marked as Spam"
+            : "Selected duplicate Leads marked as Spam",
+      });
+      queryClient.invalidateQueries({ queryKey: ["duplicate-lead-groups"] });
+      queryClient.invalidateQueries({ queryKey: ["duplicate-lead-group-count"] });
+      queryClient.invalidateQueries({ queryKey: ["leads"] });
       queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-lead-volume"] });
 
@@ -311,6 +359,16 @@ function DuplicateReviewPage() {
                       action,
                       originalLeadId,
                       candidateLeadIds,
+                      memberIds,
+                    })
+                  }
+                  spamPending={spamMutation.isPending && pendingSpamGroupKey === group.groupKey}
+                  onMarkSpam={({ scope, originalLeadId, leadIds, memberIds }) =>
+                    spamMutation.mutate({
+                      groupKey: group.groupKey,
+                      scope,
+                      originalLeadId,
+                      leadIds,
                       memberIds,
                     })
                   }
