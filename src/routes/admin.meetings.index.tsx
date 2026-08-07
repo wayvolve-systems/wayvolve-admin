@@ -619,17 +619,17 @@ function MeetingActions({ meeting, onView }: { meeting: MeetingSummary; onView: 
         type="button"
         onClick={onView}
         aria-label={`View meeting ${meeting.title}`}
-        className="inline-flex h-8 items-center rounded-full border border-border bg-surface-2 px-3 text-xs font-medium text-foreground hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex h-8 items-center rounded-full border border-border bg-surface-2 px-2.5 text-xs font-medium text-foreground hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        View meeting
+        View
       </button>
       <Link
         to="/admin/leads/$leadId"
         params={{ leadId: meeting.lead_id }}
         aria-label={`View lead for meeting ${meeting.title}`}
-        className="inline-flex h-8 items-center rounded-full border border-border bg-surface-2 px-3 text-xs font-medium text-foreground hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex h-8 items-center rounded-full border border-border bg-surface-2 px-2.5 text-xs font-medium text-foreground hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        View lead
+        Lead
       </Link>
     </>
   );
