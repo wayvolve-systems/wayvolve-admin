@@ -36,7 +36,6 @@ import {
   type ReviewDuplicateGroupResult,
 } from "@/lib/lead-duplicates.functions";
 
-
 type DuplicateSearch = { review?: DuplicateGroupFilter; page?: number };
 
 function normalizeSearch(input: DuplicateSearch): DuplicateSearch {
@@ -218,8 +217,6 @@ function DuplicateReviewPage() {
     },
   });
 
-
-
   const listResult = groupsQuery.data;
   const forbidden =
     (listResult?.status === "error" && listResult.code === "NOT_AUTHORIZED") ||
@@ -376,7 +373,6 @@ function DuplicateReviewPage() {
                     })
                   }
                 />
-
               ))}
             </div>
 
