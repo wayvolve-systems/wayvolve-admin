@@ -306,6 +306,10 @@ function DuplicateMemberRow({
   checked,
   onSelectOriginal,
   onToggleChecked,
+  showSpamSelection,
+  spamEligible,
+  spamChecked,
+  onToggleSpamChecked,
 }: {
   member: DuplicateGroupMember;
   radioName: string;
@@ -315,9 +319,16 @@ function DuplicateMemberRow({
   checked: boolean;
   onSelectOriginal: () => void;
   onToggleChecked: (next: boolean) => void;
+  showSpamSelection: boolean;
+  spamEligible: boolean;
+  spamChecked: boolean;
+  onToggleSpamChecked: (next: boolean) => void;
 }) {
   const radioId = `${radioName}-radio-${member.id}`;
   const checkboxId = `${radioName}-check-${member.id}`;
+  const spamCheckboxId = `${radioName}-spam-${member.id}`;
+  const isAlreadySpam = member.status === "Spam";
+
   const displayName = member.name || "Unnamed lead";
 
   return (
