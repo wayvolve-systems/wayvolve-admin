@@ -365,7 +365,18 @@ function DuplicateReviewPage() {
                       memberIds,
                     })
                   }
+                  spamPending={spamMutation.isPending && pendingSpamGroupKey === group.groupKey}
+                  onMarkSpam={({ scope, originalLeadId, leadIds, memberIds }) =>
+                    spamMutation.mutate({
+                      groupKey: group.groupKey,
+                      scope,
+                      originalLeadId,
+                      leadIds,
+                      memberIds,
+                    })
+                  }
                 />
+
               ))}
             </div>
 
