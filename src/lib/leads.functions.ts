@@ -106,7 +106,8 @@ export const listLeads = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: LeadListInput | undefined) => input ?? {})
   .handler(async ({ data, context }): Promise<LeadListResult> => {
-    const { supabase } = context;
+    const { supabase, userId } = context;
+    await authorizeCaller(supabase, userId, "leads.view");
     const { page, pageSize, search, scope, priority, duplicates } = sanitizeInput(data);
 
     let query = supabase
