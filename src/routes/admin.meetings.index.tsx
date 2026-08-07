@@ -493,7 +493,10 @@ function MeetingsPage() {
                       </td>
                       <td className="px-3 py-3 text-sm">
                         <div className="min-w-0">
-                          <span className="block truncate text-foreground" title={m.lead_name ?? undefined}>
+                          <span
+                            className="block truncate text-foreground"
+                            title={m.lead_name ?? undefined}
+                          >
                             {m.lead_name || "—"}
                           </span>
                           {m.lead_business_name ? (
