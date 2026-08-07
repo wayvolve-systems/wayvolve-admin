@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { AlertTriangle, CopyCheck, Users } from "lucide-react";
+import { AlertTriangle, CopyCheck, ShieldAlert, Users } from "lucide-react";
 
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { SectionCard, StatusBadge, type StatusTone } from "@/components/admin/primitives";
