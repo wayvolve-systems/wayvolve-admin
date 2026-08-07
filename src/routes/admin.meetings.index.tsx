@@ -484,53 +484,49 @@ function MeetingsPage() {
               <div className="hidden md:block">
                 <DataTableShell
                   caption="Meetings"
-                  columns={[
-                    "When",
-                    "Lead",
-                    "Business",
-                    "Type",
-                    "Purpose",
-                    "Mode",
-                    "Assigned",
-                    "Status",
-                    "",
-                  ]}
+                  columns={["When", "Lead", "Type", "Mode", "Assigned", "Status", ""]}
                 >
                   {rows.map((m) => (
                     <tr key={m.id} className="border-b border-border last:border-b-0">
-                      <td className="whitespace-nowrap px-4 py-3 text-sm text-foreground">
+                      <td className="whitespace-nowrap px-3 py-3 text-sm text-foreground">
                         {formatMeetingDateTime(m.scheduled_start)}
                       </td>
-                      <td className="px-4 py-3 text-sm text-foreground">{m.lead_name || "—"}</td>
-                      <td className="px-4 py-3 text-sm text-muted-foreground">
-                        {m.lead_business_name || "—"}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-sm text-muted-foreground">
-                        {m.meeting_type}
-                      </td>
-                      <td className="max-w-xs px-4 py-3 text-sm text-foreground">
-                        <span className="block truncate" title={m.title}>
-                          {m.title}
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-sm text-muted-foreground">
-                        {m.mode}
-                      </td>
-                      <td className="px-4 py-3 text-sm text-muted-foreground">
-                        {m.assigned_full_name || "Unassigned"}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <StatusBadge tone={meetingStatusTone(m.status)}>{m.status}</StatusBadge>
-                          {isPastScheduled(m) ? (
-                            <StatusBadge tone="warning">Past scheduled</StatusBadge>
-                          ) : null}
-                          {m.has_client_issue ? (
-                            <StatusBadge tone="warning">Client issue</StatusBadge>
+                      <td className="px-3 py-3 text-sm">
+                        <div className="min-w-0">
+                          <span className="block truncate text-foreground" title={m.lead_name ?? undefined}>
+                            {m.lead_name || "—"}
+                          </span>
+                          {m.lead_business_name ? (
+                            <span
+                              className="block truncate text-xs text-muted-foreground"
+                              title={m.lead_business_name}
+                            >
+                              {m.lead_business_name}
+                            </span>
                           ) : null}
                         </div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="whitespace-nowrap px-3 py-3 text-sm text-muted-foreground">
+                        {m.meeting_type}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3 text-sm text-muted-foreground">
+                        {m.mode}
+                      </td>
+                      <td className="px-3 py-3 text-sm text-muted-foreground">
+                        {m.assigned_full_name || "Unassigned"}
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <StatusBadge tone={meetingStatusTone(m.status)}>{m.status}</StatusBadge>
+                          {isPastScheduled(m) ? (
+                            <StatusBadge tone="warning">Past</StatusBadge>
+                          ) : null}
+                          {m.has_client_issue ? (
+                            <StatusBadge tone="warning">Issue</StatusBadge>
+                          ) : null}
+                        </div>
+                      </td>
+                      <td className="px-3 py-3">
                         <div className="flex items-center justify-end gap-2">
                           <MeetingActions meeting={m} onView={() => setOpenMeetingId(m.id)} />
                         </div>
