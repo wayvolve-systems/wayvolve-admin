@@ -28,11 +28,14 @@ import {
 import {
   countDuplicateLeadGroups,
   listDuplicateLeadGroups,
+  markDuplicateLeadsAsSpam,
   reviewDuplicateGroup,
   type CountDuplicateLeadGroupsResult,
   type ListDuplicateLeadGroupsResult,
+  type MarkDuplicateLeadsAsSpamResult,
   type ReviewDuplicateGroupResult,
 } from "@/lib/lead-duplicates.functions";
+
 
 type DuplicateSearch = { review?: DuplicateGroupFilter; page?: number };
 
