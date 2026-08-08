@@ -9,12 +9,7 @@ export function WayvolveMark({ className }: { className?: string }) {
         className,
       )}
     >
-      <img
-        src={logoAsset.url}
-        alt="Wayvolve"
-        className="h-7 w-auto shrink-0"
-        draggable={false}
-      />
+      <img src={logoAsset.url} alt="Wayvolve" className="h-7 w-auto shrink-0" draggable={false} />
       <span className="eyebrow ml-1 mt-0.5 rounded-full border border-border px-2 py-0.5 text-[10px]">
         Admin
       </span>
