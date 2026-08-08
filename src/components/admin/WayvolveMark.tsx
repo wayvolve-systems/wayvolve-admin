@@ -13,7 +13,7 @@ export function WayvolveMark({
       <span
         className={cn(
           "inline-flex items-center justify-center overflow-hidden",
-          "h-7 w-7 shrink-0",
+          "h-7 w-9 shrink-0",
           className,
         )}
         aria-label="Wayvolve"
@@ -22,7 +22,7 @@ export function WayvolveMark({
           src={logoAsset.url}
           alt="Wayvolve"
           className="h-7 w-auto max-w-none shrink-0 object-left"
-          style={{ objectFit: "cover", width: "1.75rem", objectPosition: "left center" }}
+          style={{ objectFit: "cover", width: "2.25rem", objectPosition: "left center" }}
           draggable={false}
         />
       </span>
