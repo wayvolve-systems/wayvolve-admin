@@ -51,13 +51,13 @@ import {
 } from "@/lib/meeting-status";
 import { listAssignableUsers, type AssignableUser } from "@/lib/leads.functions";
 
-const DEFAULT_STATUS: MeetingStatus = "Scheduled";
+const DEFAULT_STATUS: MeetingStatus | "all" = "all";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * URL search contract for /admin/meetings.
  *
- * - `status`   Scheduled | Completed | Cancelled | all   (default Scheduled)
+ * - `status`   Scheduled | Completed | Cancelled | all   (default all)
  * - `window`   upcoming | today | 7d | 14d | month | all (Scheduled only, default upcoming)
  * - `type`     First Call | Follow-up Call
  * - `mode`     Phone | Google Meet | Zoom | In-person | Other
@@ -366,12 +366,12 @@ function MeetingsPage() {
               }
               className={SELECT_CLASS}
             >
+              <option value="all">All meetings</option>
               {MEETING_STATUSES.map((s) => (
                 <option key={s} value={s}>
                   {MEETING_STATUS_LABELS[s]}
                 </option>
               ))}
-              <option value="all">All statuses</option>
             </select>
             {showWindow ? (
               <label className="flex items-center gap-2 text-sm text-muted-foreground">

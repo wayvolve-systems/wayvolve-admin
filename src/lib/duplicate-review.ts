@@ -76,16 +76,16 @@ export function duplicateMatchReasonLabel(value: unknown): string {
 /* Group list filters (must match the database RPC's accepted values)          */
 /* -------------------------------------------------------------------------- */
 
-export const DUPLICATE_GROUP_FILTERS = ["unreviewed", "confirmed", "all"] as const;
+export const DUPLICATE_GROUP_FILTERS = ["all", "unreviewed", "confirmed"] as const;
 
 export type DuplicateGroupFilter = (typeof DUPLICATE_GROUP_FILTERS)[number];
 
-export const DEFAULT_DUPLICATE_GROUP_FILTER: DuplicateGroupFilter = "unreviewed";
+export const DEFAULT_DUPLICATE_GROUP_FILTER: DuplicateGroupFilter = "all";
 
 const DUPLICATE_GROUP_FILTER_LABELS: Record<DuplicateGroupFilter, string> = {
   unreviewed: "Needs review",
   confirmed: "Reviewed",
-  all: "All groups",
+  all: "All review statuses",
 };
 
 export function isDuplicateGroupFilter(value: unknown): value is DuplicateGroupFilter {

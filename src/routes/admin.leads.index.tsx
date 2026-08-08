@@ -24,7 +24,6 @@ import { Button } from "@/components/ui/button";
 import { RequireAuth } from "@/lib/auth";
 import { displaySource } from "@/lib/lead-source";
 import {
-  DEFAULT_DUPLICATE_SCOPE,
   DUPLICATE_SCOPES,
   duplicateScopeLabel,
   LEAD_SCOPE_ACTIVE,
@@ -57,17 +56,21 @@ type LeadsSearch = {
   page?: number;
 };
 
+/** Duplicate scope pre-selected in the UI when the URL carries none. */
+const UI_DEFAULT_DUPLICATE_SCOPE: DuplicateScope = "all";
+
 const VALID_LEAD_PRIORITIES = new Set<string>(LEAD_PRIORITIES);
 
 /** Only non-default duplicate scopes are kept in the URL. */
 function normalizeDuplicatesParam(raw: unknown): DuplicateScope | undefined {
   const scope = normalizeDuplicateScope(raw);
-  return scope === DEFAULT_DUPLICATE_SCOPE ? undefined : scope;
+  return scope === UI_DEFAULT_DUPLICATE_SCOPE ? undefined : scope;
 }
 
-/** "all" or an exact LeadStatus; anything else (including "active") → undefined. */
+/** "all", "active" (Pipeline Leads) or an exact LeadStatus; anything else → undefined. */
 function normalizeStatusParam(raw: unknown): string | undefined {
   if (raw === LEAD_SCOPE_ALL) return LEAD_SCOPE_ALL;
+  if (raw === LEAD_SCOPE_ACTIVE) return LEAD_SCOPE_ACTIVE;
   return isLeadStatus(raw) ? raw : undefined;
 }
 
@@ -105,6 +108,12 @@ export const Route = createFileRoute("/admin/leads/")({
     </RequireAuth>
   ),
 });
+
+/** Display order: the "All records" option is first and pre-selected. */
+const DUPLICATE_SCOPE_ORDER: readonly DuplicateScope[] = [
+  "all",
+  ...DUPLICATE_SCOPES.filter((s) => s !== "all"),
+];
 
 const PAGE_SIZE = 20;
 const LEADS_LIST_STATE_KEY = "wayvolve:admin:leads:list-state";
@@ -217,9 +226,12 @@ function LeadsPage() {
   const status = urlSearch.status ?? "";
   const pipeline = urlSearch.pipeline;
   /** Value sent to the server and shown in the status control. */
-  const statusFilter = pipeline === "active" ? LEAD_SCOPE_PIPELINE_ACTIVE : status;
+  const statusFilter =
+    pipeline === "active" ? LEAD_SCOPE_PIPELINE_ACTIVE : status || LEAD_SCOPE_ALL;
   const priority = urlSearch.priority ?? "";
-  const duplicates = normalizeDuplicateScope(urlSearch.duplicates);
+  const duplicates = urlSearch.duplicates
+    ? normalizeDuplicateScope(urlSearch.duplicates)
+    : UI_DEFAULT_DUPLICATE_SCOPE;
   const page = urlSearch.page ?? 1;
 
   const [searchInput, setSearchInput] = useState(search);
@@ -470,13 +482,13 @@ function LeadsPage() {
             />
             <select
               aria-label="Filter by status"
-              value={statusFilter || LEAD_SCOPE_ACTIVE}
+              value={statusFilter}
               onChange={(e) => setStatus(e.target.value)}
               className="h-10 rounded-full border border-border bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <option value={LEAD_SCOPE_ACTIVE}>Active pipeline</option>
               <option value={LEAD_SCOPE_ALL}>All statuses</option>
-              <option value={LEAD_SCOPE_PIPELINE_ACTIVE}>Active leads</option>
+              <option value={LEAD_SCOPE_ACTIVE}>Pipeline Leads</option>
+              <option value={LEAD_SCOPE_PIPELINE_ACTIVE}>Active Leads</option>
 
               {LEAD_STATUSES.map((s) => (
                 <option key={s} value={s}>
@@ -503,7 +515,7 @@ function LeadsPage() {
               onChange={(e) => setDuplicates(e.target.value)}
               className="h-10 rounded-full border border-border bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {DUPLICATE_SCOPES.map((scope) => (
+              {DUPLICATE_SCOPE_ORDER.map((scope) => (
                 <option key={scope} value={scope}>
                   {duplicateScopeLabel(scope)}
                 </option>
