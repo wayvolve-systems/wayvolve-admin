@@ -1,11 +1,35 @@
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
 import { AdminSidebar } from "./AdminSidebar";
 import { TopHeader } from "./TopHeader";
 
+const COLLAPSE_STORAGE_KEY = "wayvolve.admin.sidebarCollapsed";
+
 export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    try {
+      setCollapsed(window.localStorage.getItem(COLLAPSE_STORAGE_KEY) === "true");
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(COLLAPSE_STORAGE_KEY, String(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -28,15 +52,19 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-h-screen">
         <aside
           aria-label="Sidebar"
-          className="hidden w-72 shrink-0 border-r border-border lg:block"
+          className={cn(
+            "hidden shrink-0 border-r border-border transition-[width] duration-200 lg:block",
+            collapsed ? "w-20" : "w-72",
+          )}
         >
           <div className="sticky top-0 h-screen">
-            <AdminSidebar />
+            <AdminSidebar collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
           </div>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
           <TopHeader onOpenMobileNav={() => setMobileOpen(true)} />
+
           <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
             {children}
           </main>
