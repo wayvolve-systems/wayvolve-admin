@@ -1,7 +1,34 @@
 import { cn } from "@/lib/utils";
 import logoAsset from "@/assets/wayvolve-lockup-v5.png.asset.json";
 
-export function WayvolveMark({ className }: { className?: string }) {
+export function WayvolveMark({
+  className,
+  iconOnly = false,
+}: {
+  className?: string;
+  iconOnly?: boolean;
+}) {
+  if (iconOnly) {
+    return (
+      <span
+        className={cn(
+          "inline-flex items-center justify-center overflow-hidden",
+          "h-7 w-7 shrink-0",
+          className,
+        )}
+        aria-label="Wayvolve"
+      >
+        <img
+          src={logoAsset.url}
+          alt="Wayvolve"
+          className="h-7 w-auto max-w-none shrink-0 object-left"
+          style={{ objectFit: "cover", width: "1.75rem", objectPosition: "left center" }}
+          draggable={false}
+        />
+      </span>
+    );
+  }
+
   return (
     <span
       className={cn(
