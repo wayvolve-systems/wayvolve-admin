@@ -6,17 +6,26 @@ import {
   ListChecks,
   LogOut,
   MessageSquareQuote,
+  PanelLeftClose,
+  PanelLeftOpen,
   Users,
   Workflow,
 } from "lucide-react";
 import type { ComponentType, SVGProps } from "react";
 
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permission-gate";
 import type { Permission } from "@/lib/permissions";
 import { WayvolveMark } from "./WayvolveMark";
+
 
 function formatRoleLabel(role: string | null | undefined): string {
   switch (role) {
