@@ -24,7 +24,6 @@ import { Button } from "@/components/ui/button";
 import { RequireAuth } from "@/lib/auth";
 import { displaySource } from "@/lib/lead-source";
 import {
-  DEFAULT_DUPLICATE_SCOPE,
   DUPLICATE_SCOPES,
   duplicateScopeLabel,
   LEAD_SCOPE_ACTIVE,
