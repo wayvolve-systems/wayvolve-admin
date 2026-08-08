@@ -14,18 +14,12 @@ import {
 import type { ComponentType, SVGProps } from "react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permission-gate";
 import type { Permission } from "@/lib/permissions";
 import { WayvolveMark } from "./WayvolveMark";
-
 
 function formatRoleLabel(role: string | null | undefined): string {
   switch (role) {
@@ -230,12 +224,7 @@ export function AdminSidebar({
           ))}
         </div>
 
-        <div
-          className={cn(
-            "border-t border-sidebar-border py-4",
-            collapsed ? "px-2" : "px-5",
-          )}
-        >
+        <div className={cn("border-t border-sidebar-border py-4", collapsed ? "px-2" : "px-5")}>
           {me ? (
             collapsed ? (
               <Tooltip>
@@ -284,4 +273,3 @@ export function AdminSidebar({
     </TooltipProvider>
   );
 }
-
