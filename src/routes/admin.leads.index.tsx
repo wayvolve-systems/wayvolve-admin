@@ -226,7 +226,8 @@ function LeadsPage() {
   const status = urlSearch.status ?? "";
   const pipeline = urlSearch.pipeline;
   /** Value sent to the server and shown in the status control. */
-  const statusFilter = pipeline === "active" ? LEAD_SCOPE_PIPELINE_ACTIVE : status || LEAD_SCOPE_ALL;
+  const statusFilter =
+    pipeline === "active" ? LEAD_SCOPE_PIPELINE_ACTIVE : status || LEAD_SCOPE_ALL;
   const priority = urlSearch.priority ?? "";
   const duplicates = urlSearch.duplicates
     ? normalizeDuplicateScope(urlSearch.duplicates)
