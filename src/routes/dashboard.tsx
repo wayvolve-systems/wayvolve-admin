@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -27,7 +27,13 @@ const AXIS_TICK = "#a8a29e";
 const AXIS_LINE = "#404040";
 const GRID_LINE = "#292524";
 
-type LeadVolumeBucket = { key: string; label: string; count: number };
+type LeadVolumeBucket = {
+  key: string;
+  label: string;
+  count: number;
+  startAt?: string;
+  endAt?: string;
+};
 
 function LeadVolumeTooltip({
   active,
@@ -86,6 +92,8 @@ import {
 } from "@/components/ui/select";
 import { RequireAuth, useAuth } from "@/lib/auth";
 import { isTaskOverdue } from "@/lib/task-overdue";
+import { istDayKeyFromIso, istInclusiveEndDayKey } from "@/lib/lead-date-filter";
+import { LEAD_SCOPE_VOLUME } from "@/lib/lead-status";
 
 import {
   getDashboardSummary,
@@ -446,6 +454,25 @@ function LeadVolumeCard({ userId }: { userId: string }) {
   const total = useMemo(() => buckets.reduce((s, b) => s + b.count, 0), [buckets]);
   const isPermissionDenied = query.data && query.data.permitted === false;
 
+  const navigate = useNavigate();
+  /** Open the Leads list filtered to exactly the leads this bar counted. */
+  const drillDown = (bucket: LeadVolumeBucket | undefined) => {
+    if (!bucket?.startAt) return;
+    const fromDay = istDayKeyFromIso(bucket.startAt);
+    const toDay = istInclusiveEndDayKey(bucket.endAt ?? bucket.startAt);
+    const single = fromDay === toDay;
+    void navigate({
+      to: "/admin/leads",
+      search: {
+        status: LEAD_SCOPE_VOLUME,
+        duplicates: "unique",
+        dmode: single ? "single" : "range",
+        dfrom: fromDay,
+        ...(single ? {} : { dto: toDay }),
+      },
+    });
+  };
+
   // Reduce X-axis tick density for wide daily ranges.
   const tickInterval = range === "daily_30" ? 3 : range === "daily_15" ? 1 : 0;
   const isWeekly = range.startsWith("weekly_");
@@ -588,6 +615,8 @@ function LeadVolumeCard({ userId }: { userId: string }) {
                     activeBar={{ fill: BAR_ACTIVE_FILL }}
                     radius={[4, 4, 0, 0]}
                     isAnimationActive={false}
+                    cursor="pointer"
+                    onClick={(entry: unknown) => drillDown(entry as LeadVolumeBucket)}
                   >
                     <LabelList
                       dataKey="count"
