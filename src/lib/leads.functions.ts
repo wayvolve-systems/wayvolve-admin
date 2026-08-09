@@ -12,6 +12,7 @@ import {
   type LeadStatus,
   type LeadStatusScope,
 } from "./lead-status";
+import { createdDateBounds, normalizeCreatedDateFilter } from "./lead-date-filter";
 import { authorizeCaller } from "./server-authorization";
 
 export const LEAD_PRIORITIES = ["Low", "Normal", "High", "Urgent"] as const;
@@ -52,6 +53,12 @@ export type LeadListInput = {
   priority?: string | null;
   /** "unique" (default) | "confirmed" | "all". Invalid → "unique". */
   duplicates?: string | null;
+  /** Created-date filter mode: "all" (default) | "single" | "range". */
+  dateMode?: string | null;
+  /** IST calendar day `YYYY-MM-DD` — the single date, or the range start. */
+  dateFrom?: string | null;
+  /** IST calendar day `YYYY-MM-DD` — the inclusive range end. */
+  dateTo?: string | null;
 };
 
 const MAX_PAGE_SIZE = 100;
@@ -63,6 +70,7 @@ function sanitizeInput(input: LeadListInput | undefined): Required<
   scope: LeadStatusScope;
   priority: string | null;
   duplicates: DuplicateScope;
+  createdBounds: { startIso: string; endIso: string } | null;
 } {
   const page = Math.max(1, Math.floor(input?.page ?? 1));
   const pageSize = Math.min(MAX_PAGE_SIZE, Math.max(1, Math.floor(input?.pageSize ?? 20)));
@@ -73,7 +81,28 @@ function sanitizeInput(input: LeadListInput | undefined): Required<
       ? input.priority
       : null;
   const duplicates = normalizeDuplicateScope(input?.duplicates ?? undefined);
-  return { page, pageSize, search: rawSearch, scope, priority, duplicates };
+  const createdBounds = createdDateBounds(
+    normalizeCreatedDateFilter(
+      input?.dateMode ?? undefined,
+      input?.dateFrom ?? undefined,
+      input?.dateTo ?? undefined,
+    ),
+  );
+  return { page, pageSize, search: rawSearch, scope, priority, duplicates, createdBounds };
+}
+
+type CreatedDateFilterable<T> = {
+  gte(column: string, value: string): T;
+  lt(column: string, value: string): T;
+};
+
+/** Apply the half-open IST created-date window shared by list and export. */
+function applyCreatedDateBounds<T extends CreatedDateFilterable<T>>(
+  query: T,
+  bounds: { startIso: string; endIso: string } | null,
+): T {
+  if (!bounds) return query;
+  return query.gte("created_at", bounds.startIso).lt("created_at", bounds.endIso);
 }
 
 /**
@@ -108,7 +137,8 @@ export const listLeads = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<LeadListResult> => {
     const { supabase, userId } = context;
     await authorizeCaller(supabase, userId, "leads.view");
-    const { page, pageSize, search, scope, priority, duplicates } = sanitizeInput(data);
+    const { page, pageSize, search, scope, priority, duplicates, createdBounds } =
+      sanitizeInput(data);
 
     let query = supabase
       .from("leads")
@@ -124,6 +154,8 @@ export const listLeads = createServerFn({ method: "POST" })
     // Shared scope helpers — count and pagination inherit the same exclusions.
     query = applyLeadStatusScope(query, scope);
     query = applyDuplicateScope(query, duplicates);
+    query = applyCreatedDateBounds(query, createdBounds);
+
     if (priority) query = query.eq("priority", priority);
 
     if (search) {
@@ -622,7 +654,7 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<LeadExportResult> => {
     const { supabase, userId } = context;
     await authorizeCaller(supabase, userId, "leads.view");
-    const { search, scope, priority, duplicates } = sanitizeInput(data);
+    const { search, scope, priority, duplicates, createdBounds } = sanitizeInput(data);
 
     const all: ExportRow[] = [];
     let offset = 0;
@@ -643,6 +675,8 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
         .range(offset, offset + size - 1);
       q = applyLeadStatusScope(q, scope);
       q = applyDuplicateScope(q, duplicates);
+      q = applyCreatedDateBounds(q, createdBounds);
+
       if (priority) q = q.eq("priority", priority);
       if (search) q = q.or(buildIlikeOrExpression(search, SEARCH_COLUMNS));
 
@@ -665,6 +699,8 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
         .range(LEAD_EXPORT_MAX_ROWS, LEAD_EXPORT_MAX_ROWS);
       probeQ = applyLeadStatusScope(probeQ, scope);
       probeQ = applyDuplicateScope(probeQ, duplicates);
+      probeQ = applyCreatedDateBounds(probeQ, createdBounds);
+
       if (priority) probeQ = probeQ.eq("priority", priority);
       if (search) probeQ = probeQ.or(buildIlikeOrExpression(search, SEARCH_COLUMNS));
 

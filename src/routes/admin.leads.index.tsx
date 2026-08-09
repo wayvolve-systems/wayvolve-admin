@@ -29,12 +29,20 @@ import {
   LEAD_SCOPE_ACTIVE,
   LEAD_SCOPE_ALL,
   LEAD_SCOPE_PIPELINE_ACTIVE,
+  LEAD_SCOPE_VOLUME,
   LEAD_STATUSES,
   isLeadStatus,
   normalizeDuplicateScope,
   type DuplicateScope,
 } from "@/lib/lead-status";
+import {
+  normalizeCreatedDateFilter,
+  normalizeDayKey,
+  todayIstDayKey,
+} from "@/lib/lead-date-filter";
+
 import { duplicateRowBadge } from "@/lib/duplicate-review";
+
 import {
   exportLeadsCsv,
   LEAD_PRIORITIES,
@@ -53,6 +61,12 @@ type LeadsSearch = {
   priority?: string;
   /** Omitted → Unique leads (confirmed duplicates hidden). */
   duplicates?: DuplicateScope;
+  /** Created-date mode. Omitted → All dates. */
+  dmode?: "single" | "range";
+  /** IST `YYYY-MM-DD`: the single date, or the range start. */
+  dfrom?: string;
+  /** IST `YYYY-MM-DD`: the inclusive range end. */
+  dto?: string;
   page?: number;
 };
 
@@ -67,11 +81,24 @@ function normalizeDuplicatesParam(raw: unknown): DuplicateScope | undefined {
   return scope === UI_DEFAULT_DUPLICATE_SCOPE ? undefined : scope;
 }
 
-/** "all", "active" (Pipeline Leads) or an exact LeadStatus; anything else → undefined. */
+/** "all", "active" (Pipeline Leads), "volume" (chart drill-down) or an exact LeadStatus. */
 function normalizeStatusParam(raw: unknown): string | undefined {
   if (raw === LEAD_SCOPE_ALL) return LEAD_SCOPE_ALL;
   if (raw === LEAD_SCOPE_ACTIVE) return LEAD_SCOPE_ACTIVE;
+  if (raw === LEAD_SCOPE_VOLUME) return LEAD_SCOPE_VOLUME;
   return isLeadStatus(raw) ? raw : undefined;
+}
+
+/** Extract only the created-date params that survive normalization. */
+function pickDateParams(raw: {
+  dmode?: unknown;
+  dfrom?: unknown;
+  dto?: unknown;
+}): Pick<LeadsSearch, "dmode" | "dfrom" | "dto"> {
+  const filter = normalizeCreatedDateFilter(raw.dmode, raw.dfrom, raw.dto);
+  if (filter.mode === "single") return { dmode: "single", dfrom: filter.day };
+  if (filter.mode === "range") return { dmode: "range", dfrom: filter.from, dto: filter.to };
+  return {};
 }
 
 export const Route = createFileRoute("/admin/leads/")({
@@ -90,10 +117,12 @@ export const Route = createFileRoute("/admin/leads/")({
       out.priority = raw.priority;
     const dup = normalizeDuplicatesParam(raw.duplicates);
     if (dup) out.duplicates = dup;
+    Object.assign(out, pickDateParams(raw));
     const pageNum = typeof raw.page === "number" ? raw.page : Number(raw.page);
     if (Number.isFinite(pageNum) && pageNum > 1) out.page = Math.floor(pageNum);
     return out;
   },
+
   head: () => ({
     meta: [
       { title: "Leads · Wayvolve Admin" },
@@ -135,6 +164,7 @@ function normalizeLeadsSearch(input: LeadsSearch): LeadsSearch {
   }
   const dup = normalizeDuplicatesParam(input.duplicates);
   if (dup) out.duplicates = dup;
+  Object.assign(out, pickDateParams(input));
   const pageNum = typeof input.page === "number" ? input.page : Number(input.page);
   if (Number.isFinite(pageNum) && pageNum > 1) out.page = Math.floor(pageNum);
   return out;
@@ -147,6 +177,7 @@ function hasLeadsListState(state: LeadsSearch): boolean {
     state.pipeline ||
     state.priority ||
     state.duplicates ||
+    state.dmode ||
     (state.page && state.page > 1),
   );
 }
@@ -233,6 +264,9 @@ function LeadsPage() {
     ? normalizeDuplicateScope(urlSearch.duplicates)
     : UI_DEFAULT_DUPLICATE_SCOPE;
   const page = urlSearch.page ?? 1;
+  const dateMode: "all" | "single" | "range" = urlSearch.dmode ?? "all";
+  const dateFrom = urlSearch.dfrom ?? "";
+  const dateTo = urlSearch.dto ?? "";
 
   const [searchInput, setSearchInput] = useState(search);
   const lastUrlSearchRef = useRef(search);
@@ -254,14 +288,7 @@ function LeadsPage() {
 
   useEffect(() => {
     if (!listStateReady) return;
-    const normalized = normalizeLeadsSearch({
-      q: search || undefined,
-      status: status || undefined,
-      pipeline,
-      priority: priority || undefined,
-      duplicates: urlSearch.duplicates,
-      page,
-    });
+    const normalized = normalizeLeadsSearch(urlSearch);
     if (hasLeadsListState(normalized)) {
       intentionalCleanRef.current = false;
       writeLeadsListState(normalized);
@@ -271,12 +298,21 @@ function LeadsPage() {
       intentionalCleanRef.current = false;
       clearLeadsListState();
     }
-  }, [listStateReady, page, pipeline, priority, search, status, urlSearch.duplicates]);
+  }, [listStateReady, urlSearch]);
 
   const rememberIntentionalClean = (nextState: LeadsSearch) => {
     if (hasLeadsListState(nextState)) return;
     intentionalCleanRef.current = true;
     clearLeadsListState();
+  };
+
+  /** Apply a partial change on top of the current URL state. */
+  const applySearch = (patch: Partial<LeadsSearch>, replace = false) => {
+    rememberIntentionalClean(normalizeLeadsSearch({ ...urlSearch, ...patch }));
+    navigate({
+      search: (prev: LeadsSearch) => normalizeLeadsSearch({ ...prev, ...patch }),
+      replace,
+    });
   };
 
   useEffect(() => {
@@ -290,106 +326,85 @@ function LeadsPage() {
     if (searchInput === search) return;
     const handle = setTimeout(() => {
       lastUrlSearchRef.current = searchInput;
-      rememberIntentionalClean(
-        normalizeLeadsSearch({
-          q: searchInput ? searchInput : undefined,
-          status: status || undefined,
-          pipeline,
-          priority: priority || undefined,
-          duplicates: urlSearch.duplicates,
-          page: undefined,
-        }),
-      );
+      const patch: Partial<LeadsSearch> = {
+        q: searchInput ? searchInput : undefined,
+        page: undefined,
+      };
+      rememberIntentionalClean(normalizeLeadsSearch({ ...urlSearch, ...patch }));
       navigate({
-        search: (prev: LeadsSearch) =>
-          normalizeLeadsSearch({
-            ...prev,
-            q: searchInput ? searchInput : undefined,
-            page: undefined,
-          }),
+        search: (prev: LeadsSearch) => normalizeLeadsSearch({ ...prev, ...patch }),
         replace: true,
       });
     }, 300);
     return () => clearTimeout(handle);
-  }, [navigate, pipeline, priority, search, searchInput, status, urlSearch.duplicates]);
+  }, [navigate, search, searchInput, urlSearch]);
 
   const setStatus = (value: string) => {
     const isPipeline = value === LEAD_SCOPE_PIPELINE_ACTIVE;
-    const nextStatus = isPipeline ? undefined : value || undefined;
-    const nextPipeline: "active" | undefined = isPipeline ? "active" : undefined;
-    rememberIntentionalClean(
-      normalizeLeadsSearch({
-        q: search || undefined,
-        status: nextStatus,
-        pipeline: nextPipeline,
-        priority: priority || undefined,
-        duplicates: urlSearch.duplicates,
-        page: undefined,
-      }),
-    );
-    navigate({
-      search: (prev: LeadsSearch) =>
-        normalizeLeadsSearch({
-          ...prev,
-          status: nextStatus,
-          pipeline: nextPipeline,
-          page: undefined,
-        }),
+    applySearch({
+      status: isPipeline ? undefined : value || undefined,
+      pipeline: isPipeline ? "active" : undefined,
+      page: undefined,
     });
   };
   const setPriority = (value: string) => {
-    rememberIntentionalClean(
-      normalizeLeadsSearch({
-        q: search || undefined,
-        status: status || undefined,
-        pipeline,
-        priority: value || undefined,
-        duplicates: urlSearch.duplicates,
-        page: undefined,
-      }),
-    );
-    navigate({
-      search: (prev: LeadsSearch) =>
-        normalizeLeadsSearch({ ...prev, priority: value || undefined, page: undefined }),
-    });
+    applySearch({ priority: value || undefined, page: undefined });
   };
   const setDuplicates = (value: string) => {
-    const next = normalizeDuplicatesParam(value);
-    rememberIntentionalClean(
-      normalizeLeadsSearch({
-        q: search || undefined,
-        status: status || undefined,
-        pipeline,
-        priority: priority || undefined,
-        duplicates: next,
+    applySearch({ duplicates: normalizeDuplicatesParam(value), page: undefined });
+  };
+  const setDateMode = (mode: "all" | "single" | "range") => {
+    if (mode === "all") {
+      applySearch({ dmode: undefined, dfrom: undefined, dto: undefined, page: undefined });
+      return;
+    }
+    const today = todayIstDayKey();
+    if (mode === "single") {
+      applySearch({
+        dmode: "single",
+        dfrom: dateFrom || dateTo || today,
+        dto: undefined,
         page: undefined,
-      }),
-    );
-    navigate({
-      search: (prev: LeadsSearch) =>
-        normalizeLeadsSearch({ ...prev, duplicates: next, page: undefined }),
+      });
+      return;
+    }
+    const start = dateFrom || dateTo || today;
+    applySearch({
+      dmode: "range",
+      dfrom: start,
+      dto: dateTo && dateTo >= start ? dateTo : start,
+      page: undefined,
     });
+  };
+  const setDateFrom = (value: string) => {
+    const day = normalizeDayKey(value);
+    if (dateMode === "single") {
+      applySearch({
+        dmode: day ? "single" : undefined,
+        dfrom: day,
+        dto: undefined,
+        page: undefined,
+      });
+      return;
+    }
+    applySearch({ dfrom: day, page: undefined });
+  };
+  const setDateTo = (value: string) => {
+    applySearch({ dto: normalizeDayKey(value), page: undefined });
+  };
+  const clearDateFilter = () => {
+    applySearch({ dmode: undefined, dfrom: undefined, dto: undefined, page: undefined });
   };
   const setPage = (updater: (p: number) => number) => {
     const next = Math.max(1, updater(page));
-    rememberIntentionalClean(
-      normalizeLeadsSearch({
-        q: search || undefined,
-        status: status || undefined,
-        pipeline,
-        priority: priority || undefined,
-        duplicates: urlSearch.duplicates,
-        page: next > 1 ? next : undefined,
-      }),
-    );
-    navigate({
-      search: (prev: LeadsSearch) =>
-        normalizeLeadsSearch({ ...prev, page: next > 1 ? next : undefined }),
-    });
+    applySearch({ page: next > 1 ? next : undefined });
   };
 
   const query = useQuery<LeadListResult>({
-    queryKey: ["leads", { search, status: statusFilter, priority, duplicates, page }],
+    queryKey: [
+      "leads",
+      { search, status: statusFilter, priority, duplicates, dateMode, dateFrom, dateTo, page },
+    ],
     queryFn: () =>
       listLeads({
         data: {
@@ -399,6 +414,9 @@ function LeadsPage() {
           status: statusFilter || null,
           priority: priority || null,
           duplicates,
+          dateMode,
+          dateFrom: dateFrom || null,
+          dateTo: dateTo || null,
         },
       }),
     placeholderData: keepPreviousData,
@@ -409,22 +427,14 @@ function LeadsPage() {
   useEffect(() => {
     if (!query.data) return;
     if (page > 1 && query.data.rows.length === 0) {
-      rememberIntentionalClean(
-        normalizeLeadsSearch({
-          q: search || undefined,
-          status: status || undefined,
-          pipeline,
-          priority: priority || undefined,
-          duplicates: urlSearch.duplicates,
-          page: undefined,
-        }),
-      );
+      const patch: Partial<LeadsSearch> = { page: undefined };
+      rememberIntentionalClean(normalizeLeadsSearch({ ...urlSearch, ...patch }));
       navigate({
-        search: (prev: LeadsSearch) => normalizeLeadsSearch({ ...prev, page: undefined }),
+        search: (prev: LeadsSearch) => normalizeLeadsSearch({ ...prev, ...patch }),
         replace: true,
       });
     }
-  }, [navigate, page, pipeline, priority, query.data, search, status, urlSearch.duplicates]);
+  }, [navigate, page, query.data, urlSearch]);
 
   const rows = query.data?.rows ?? [];
   const total = query.data?.total ?? null;
@@ -461,6 +471,9 @@ function LeadsPage() {
                 status={statusFilter}
                 priority={priority}
                 duplicates={duplicates}
+                dateMode={dateMode}
+                dateFrom={dateFrom}
+                dateTo={dateTo}
               />
             </div>
           }
@@ -521,6 +534,46 @@ function LeadsPage() {
                 </option>
               ))}
             </select>
+            <select
+              aria-label="Filter by created date"
+              value={dateMode}
+              onChange={(e) => setDateMode(e.target.value as "all" | "single" | "range")}
+              className="h-10 rounded-full border border-border bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <option value="all">All dates</option>
+              <option value="single">Single date</option>
+              <option value="range">Date range</option>
+            </select>
+            {dateMode !== "all" ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="date"
+                  aria-label={dateMode === "single" ? "Created on" : "Created from"}
+                  value={dateFrom}
+                  onChange={(e) => setDateFrom(e.target.value)}
+                  className="h-10 rounded-full border border-border bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                />
+                {dateMode === "range" ? (
+                  <>
+                    <span className="text-xs text-muted-foreground">to</span>
+                    <input
+                      type="date"
+                      aria-label="Created to"
+                      value={dateTo}
+                      onChange={(e) => setDateTo(e.target.value)}
+                      className="h-10 rounded-full border border-border bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    />
+                  </>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={clearDateFilter}
+                  className="h-10 rounded-full border border-border px-3 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Clear dates
+                </button>
+              </div>
+            ) : null}
           </FilterBar>
 
           {query.isError ? (
@@ -705,11 +758,17 @@ function ExportCsvButton({
   status,
   priority,
   duplicates,
+  dateMode,
+  dateFrom,
+  dateTo,
 }: {
   search: string;
   status: string;
   priority: string;
   duplicates: DuplicateScope;
+  dateMode: "all" | "single" | "range";
+  dateFrom: string;
+  dateTo: string;
 }) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const mutation = useMutation<LeadExportResult>({
@@ -720,8 +779,12 @@ function ExportCsvButton({
           status: status || null,
           priority: priority || null,
           duplicates,
+          dateMode,
+          dateFrom: dateFrom || null,
+          dateTo: dateTo || null,
         },
       }),
+
     onSuccess: (result) => {
       if (result.status === "too_many") {
         setErrorMsg(result.message);
