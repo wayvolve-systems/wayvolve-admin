@@ -27,29 +27,35 @@ function ChallengePage() {
   const [code, setCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const startedRef = useRef(false);
+  // Monotonic run token: only the LATEST initialization run may write state.
+  // Stale runs are ignored, but they can never block a later run.
+  const runIdRef = useRef(0);
 
+  const userId = session?.user?.id ?? null;
+  const meResolved = !!me;
   const isActiveOwner = !!me && me.hasProfile && me.isActive && me.role === "owner";
 
   useEffect(() => {
     if (sessionLoading) return;
-    if (!session) {
+    if (!userId) {
       navigate({ to: "/auth/login", replace: true });
       return;
     }
-    if (meLoading || meError || !me) return;
+    if (meLoading || meError || !meResolved) return;
     if (!isActiveOwner) {
       navigate({ to: "/auth/unauthorized", replace: true });
       return;
     }
-    if (startedRef.current) return;
-    startedRef.current = true;
 
-    let cancelled = false;
+    const runId = ++runIdRef.current;
+    const isCurrent = () => runIdRef.current === runId;
+
+    // Challenge initialization is READ-ONLY (AAL + factor lookup), so it is
+    // always safe to re-run.
     (async () => {
       try {
         const aal = await getAal();
-        if (cancelled) return;
+        if (!isCurrent()) return;
         if (aal.currentLevel === "aal2") {
           navigate({ to: "/dashboard", replace: true });
           return;
@@ -59,22 +65,23 @@ function ChallengePage() {
           return;
         }
         const verified = await getVerifiedTotpFactor();
-        if (cancelled) return;
+        if (!isCurrent()) return;
         if (!verified) {
           navigate({ to: "/auth/mfa/enroll", replace: true });
           return;
         }
         setFactorId(verified.id);
       } catch {
-        if (!cancelled) setError("We couldn't load your verification options. Please try again.");
+        if (isCurrent()) {
+          setError("We couldn't load your verification options. Please try again.");
+        }
       } finally {
-        if (!cancelled) setPreparing(false);
+        // Always clear the loading state for the latest run — a cancelled or
+        // superseded run must never leave the page spinning forever.
+        if (isCurrent()) setPreparing(false);
       }
     })();
-    return () => {
-      cancelled = true;
-    };
-  }, [session, sessionLoading, me, meLoading, meError, isActiveOwner, navigate]);
+  }, [userId, sessionLoading, meResolved, meLoading, meError, isActiveOwner, navigate]);
 
   async function handleVerify(e: React.FormEvent) {
     e.preventDefault();
