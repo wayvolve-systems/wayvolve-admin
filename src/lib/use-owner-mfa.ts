@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { getOwnerMfaDestination, type OwnerMfaDestination } from "./mfa";
 
@@ -15,8 +15,9 @@ export type OwnerMfaGate =
  * when the session changes — it is never stored or logged.
  */
 export function useOwnerMfaGate(enabled: boolean, sessionToken: string | null): OwnerMfaGate {
-  const [gate, setGate] = useState<OwnerMfaGate>(enabled ? { status: "loading" } : { status: "disabled" });
-  const [nonce, setNonce] = useState(0);
+  const [gate, setGate] = useState<OwnerMfaGate>(
+    enabled ? { status: "loading" } : { status: "disabled" },
+  );
 
   useEffect(() => {
     if (!enabled || !sessionToken) {
@@ -36,16 +37,7 @@ export function useOwnerMfaGate(enabled: boolean, sessionToken: string | null): 
     return () => {
       cancelled = true;
     };
-  }, [enabled, sessionToken, nonce]);
-
-  // Exposed indirectly: bumping the nonce re-runs resolution.
-  useRefreshBinding(setNonce);
+  }, [enabled, sessionToken]);
 
   return gate;
-}
-
-/** Registers nothing today; kept as a stable no-op hook for future refresh hooks. */
-function useRefreshBinding(setNonce: (updater: (n: number) => number) => void) {
-  const noop = useCallback(() => setNonce((n) => n + 1), [setNonce]);
-  void noop;
 }
