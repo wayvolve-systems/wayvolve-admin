@@ -15,6 +15,7 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { getMe, type MeResult } from "./me.functions";
 import { hasPermission, type Permission } from "./permissions";
+import { useOwnerMfaGate } from "./use-owner-mfa";
 
 export const RECOGNIZED_ROLES = [
   "owner",
@@ -263,6 +264,19 @@ export function RequireAuth({
   const navigate = useNavigate();
   const [handlingInactive, setHandlingInactive] = useState(false);
 
+  // Owner MFA gate. Only owners are enforced in this stage; every other role
+  // keeps its existing behaviour untouched.
+  const ownerActive =
+    !sessionLoading &&
+    !!session &&
+    !meLoading &&
+    !meError &&
+    !!me &&
+    me.hasProfile &&
+    me.isActive &&
+    me.role === "owner";
+  const mfaGate = useOwnerMfaGate(ownerActive, session?.access_token ?? null);
+
   useEffect(() => {
     // Strict evaluation order. Never redirect while any auth signal is
     // still loading OR errored — a transient failure must not be turned
@@ -290,6 +304,14 @@ export function RequireAuth({
       navigate({ to: "/auth/unauthorized", replace: true });
       return;
     }
+    // Owner sessions that have not satisfied MFA never reach protected
+    // content: they are sent to the enrol/challenge route first. The MFA
+    // routes themselves do not use RequireAuth, so no loop is possible.
+    if (mfaGate.status === "resolved" && mfaGate.destination !== "allow") {
+      navigate({ to: mfaGate.destination, replace: true });
+      return;
+    }
+    if (mfaGate.status === "loading") return;
     if (permission && !hasPermission(me.role, permission)) {
       navigate({ to: "/auth/unauthorized", replace: true });
     }
@@ -303,15 +325,20 @@ export function RequireAuth({
     signOut,
     handlingInactive,
     permission,
+    mfaGate,
   ]);
 
   // Recoverable network/server failure loading the current-user query.
   // Show an actionable error UI instead of an infinite spinner.
-  if (!sessionLoading && session && meError) {
+  if (!sessionLoading && session && (meError || mfaGate.status === "error")) {
     return (
       <AuthErrorState onRetry={() => refetchMe()} onSignOut={() => void signOut("/auth/login")} />
     );
   }
+
+  const mfaSatisfied =
+    mfaGate.status === "disabled" ||
+    (mfaGate.status === "resolved" && mfaGate.destination === "allow");
 
   const ready =
     !sessionLoading &&
@@ -323,6 +350,7 @@ export function RequireAuth({
     !!me.role &&
     me.isActive &&
     isRecognizedRole(me.role) &&
+    mfaSatisfied &&
     (!permission || hasPermission(me.role, permission));
 
   if (!ready) return <FullPageLoading />;
