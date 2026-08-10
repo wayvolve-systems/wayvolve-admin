@@ -40,7 +40,8 @@ export async function getOwnerMfaDestination(): Promise<OwnerMfaDestination> {
 
 type TotpFactor = { id: string; status: string; friendly_name?: string | undefined };
 
-async function listTotpFactors(): Promise<TotpFactor[]> {
+/** VERIFIED totp factors only — used for login challenges. */
+async function listVerifiedTotpFactors(): Promise<TotpFactor[]> {
   const { data, error } = await supabase.auth.mfa.listFactors();
   if (error || !data) throw new Error("MFA_FACTORS_UNAVAILABLE");
   return (data.totp ?? []).map((f) => ({
@@ -50,18 +51,35 @@ async function listTotpFactors(): Promise<TotpFactor[]> {
   }));
 }
 
+/**
+ * UNVERIFIED totp factors, read from the COMPLETE factor collection
+ * (`data.all`). `data.totp` only contains verified factors, so stale
+ * unverified enrollments are invisible there.
+ */
+async function listUnverifiedTotpFactors(): Promise<TotpFactor[]> {
+  const { data, error } = await supabase.auth.mfa.listFactors();
+  if (error || !data) throw new Error("MFA_FACTORS_UNAVAILABLE");
+  return (data.all ?? [])
+    .filter((f) => f.factor_type === "totp" && f.status !== "verified")
+    .map((f) => ({
+      id: f.id,
+      status: f.status,
+      friendly_name: f.friendly_name ?? undefined,
+    }));
+}
+
 export async function getVerifiedTotpFactor(): Promise<TotpFactor | null> {
-  const factors = await listTotpFactors();
+  const factors = await listVerifiedTotpFactors();
   return factors.find((f) => f.status === "verified") ?? null;
 }
 
 /** Remove leftover UNVERIFIED totp factors. Verified factors are never touched. */
 export async function cleanupUnverifiedTotpFactors(): Promise<void> {
-  const factors = await listTotpFactors();
-  for (const factor of factors) {
-    if (factor.status !== "verified") {
-      await supabase.auth.mfa.unenroll({ factorId: factor.id });
-    }
+  const stale = await listUnverifiedTotpFactors();
+  for (const factor of stale) {
+    // Defensive: never unenroll anything that is verified.
+    if (factor.status === "verified") continue;
+    await supabase.auth.mfa.unenroll({ factorId: factor.id });
   }
 }
 
@@ -92,6 +110,35 @@ export async function startTotpEnrollment(friendlyName: string): Promise<TotpEnr
   };
 }
 
+/**
+ * Single-flight enrollment keyed by the authenticated user id.
+ *
+ * React StrictMode / HMR / effect re-runs must never create a second factor:
+ * concurrent callers await the SAME in-flight promise, and a settled
+ * enrollment is reused (in memory only) until it is explicitly cleared after
+ * successful verification or a failure.
+ */
+const enrollmentSingleFlight = new Map<string, Promise<TotpEnrollment>>();
+
+export function ensureTotpEnrollment(
+  userId: string,
+  friendlyName: string,
+): Promise<TotpEnrollment> {
+  const existing = enrollmentSingleFlight.get(userId);
+  if (existing) return existing;
+  const created = startTotpEnrollment(friendlyName).catch((err: unknown) => {
+    enrollmentSingleFlight.delete(userId);
+    throw err;
+  });
+  enrollmentSingleFlight.set(userId, created);
+  return created;
+}
+
+/** Drop the in-memory enrollment handle (after successful verification). */
+export function clearTotpEnrollment(userId: string): void {
+  enrollmentSingleFlight.delete(userId);
+}
+
 /** Challenge + verify a factor with a user-supplied code. Returns true on success. */
 export async function challengeAndVerify(factorId: string, code: string): Promise<boolean> {
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
@@ -99,3 +146,4 @@ export async function challengeAndVerify(factorId: string, code: string): Promis
 }
 
 export const MFA_FRIENDLY_NAME = "Wayvolve Admin Authenticator";
+
