@@ -83,6 +83,14 @@ export async function authorizeCaller(
   }
   const role = raw as RecognizedRole;
 
+  // Owner sessions must be MFA-elevated. The value comes only from the JWT
+  // claims already verified by `requireSupabaseAuth` — never from client
+  // input. Rejection reuses the same generic error as every other failure so
+  // the caller cannot distinguish MFA from role/profile/permission denial.
+  if (role === "owner" && claims.aal !== REQUIRED_OWNER_AAL) {
+    throw new ForbiddenError();
+  }
+
   if (!hasPermission(role, permission)) throw new ForbiddenError();
 
   return { userId, role };
