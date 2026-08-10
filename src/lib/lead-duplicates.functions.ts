@@ -63,13 +63,13 @@ export const getLeadDuplicateReview = createServerFn({ method: "POST" })
     return { leadId };
   })
   .handler(async ({ data, context }): Promise<LeadDuplicateReviewResult> => {
-    const { supabase, userId } = context;
+    const { supabase, userId, claims } = context;
 
     let role: string;
     try {
       // `audit_logs.view` is held by owner + administrator only, matching the
       // intended audience; the explicit role check below is authoritative.
-      const caller = await authorizeCaller(supabase, userId, "audit_logs.view");
+      const caller = await authorizeCaller(supabase, userId, "audit_logs.view", claims);
       role = caller.role;
     } catch (err) {
       if (isForbiddenError(err)) return { status: "not_authorized" };
@@ -255,10 +255,10 @@ export const listDuplicateLeadGroups = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data, context }): Promise<ListDuplicateLeadGroupsResult> => {
-    const { supabase, userId } = context;
+    const { supabase, userId, claims } = context;
 
     try {
-      await authorizeCaller(supabase, userId, "duplicates.review");
+      await authorizeCaller(supabase, userId, "duplicates.review", claims);
     } catch (err) {
       if (isForbiddenError(err)) return { status: "error", code: "NOT_AUTHORIZED" };
       throw err;
@@ -300,10 +300,10 @@ export const countDuplicateLeadGroups = createServerFn({ method: "POST" })
     filter: isDuplicateGroupFilter(input?.filter) ? input.filter : DEFAULT_DUPLICATE_GROUP_FILTER,
   }))
   .handler(async ({ data, context }): Promise<CountDuplicateLeadGroupsResult> => {
-    const { supabase, userId } = context;
+    const { supabase, userId, claims } = context;
 
     try {
-      await authorizeCaller(supabase, userId, "duplicates.review");
+      await authorizeCaller(supabase, userId, "duplicates.review", claims);
     } catch (err) {
       if (isForbiddenError(err)) return { status: "error", code: "NOT_AUTHORIZED" };
       throw err;
@@ -356,10 +356,10 @@ export const reviewDuplicateGroup = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data, context }): Promise<ReviewDuplicateGroupResult> => {
-    const { supabase, userId } = context;
+    const { supabase, userId, claims } = context;
 
     try {
-      await authorizeCaller(supabase, userId, "duplicates.review");
+      await authorizeCaller(supabase, userId, "duplicates.review", claims);
     } catch (err) {
       if (isForbiddenError(err)) return { status: "error", code: "NOT_AUTHORIZED" };
       throw err;
@@ -436,10 +436,10 @@ export const markDuplicateLeadsAsSpam = createServerFn({ method: "POST" })
     return { originalLeadId, leadIds: leadIds as string[] };
   })
   .handler(async ({ data, context }): Promise<MarkDuplicateLeadsAsSpamResult> => {
-    const { supabase, userId } = context;
+    const { supabase, userId, claims } = context;
 
     try {
-      await authorizeCaller(supabase, userId, "duplicates.review");
+      await authorizeCaller(supabase, userId, "duplicates.review", claims);
     } catch (err) {
       if (isForbiddenError(err)) return { status: "error", code: "NOT_AUTHORIZED" };
       throw err;

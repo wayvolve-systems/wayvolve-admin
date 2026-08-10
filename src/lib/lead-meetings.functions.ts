@@ -288,8 +288,8 @@ export const listMeetings = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data, context }): Promise<MeetingListResult> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "meetings.view");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "meetings.view", claims);
 
     let query = supabase
       .from("lead_meetings")
@@ -346,8 +346,8 @@ export const listLeadMeetings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { leadId: string }) => ({ leadId: assertUuid(input?.leadId) }))
   .handler(async ({ data, context }): Promise<MeetingSummary[]> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "meetings.view");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "meetings.view", claims);
 
     const { data: rows, error } = await supabase
       .from("lead_meetings")
@@ -371,8 +371,8 @@ export const getMeetingById = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { meetingId: string }) => ({ meetingId: assertUuid(input?.meetingId) }))
   .handler(async ({ data, context }): Promise<MeetingDetail> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "meetings.view");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "meetings.view", claims);
     const detail = await fetchDetail(supabase, data.meetingId);
     if (!detail) throw new Error(NOT_FOUND);
     return detail;
@@ -414,8 +414,8 @@ export const createMeeting = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data, context }): Promise<MeetingMutationResult> => {
-    const { supabase, userId } = context;
-    const caller = await authorizeCaller(supabase, userId, "meetings.manage");
+    const { supabase, userId, claims } = context;
+    const caller = await authorizeCaller(supabase, userId, "meetings.manage", claims);
     await assertLeadAccessible(supabase, data.leadId);
     const assignedTo = await resolveAssignee(supabase, caller, data.assignedTo);
 
@@ -479,8 +479,8 @@ export const updateMeeting = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data, context }): Promise<MeetingMutationResult> => {
-    const { supabase, userId } = context;
-    const caller = await authorizeCaller(supabase, userId, "meetings.manage");
+    const { supabase, userId, claims } = context;
+    const caller = await authorizeCaller(supabase, userId, "meetings.manage", claims);
 
     const { data: existing } = await supabase
       .from("lead_meetings")
@@ -530,8 +530,8 @@ export const rescheduleMeeting = createServerFn({ method: "POST" })
     ...normalizeSchedule(input?.scheduledStart, input?.scheduledEnd),
   }))
   .handler(async ({ data, context }): Promise<MeetingMutationResult> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "meetings.manage");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "meetings.manage", claims);
 
     // Status condition keeps concurrent transitions safe; the database
     // trigger records the `meeting_rescheduled` activity entry.
@@ -560,8 +560,8 @@ export const cancelMeeting = createServerFn({ method: "POST" })
     cancelReason: normalizeCancelReason(input?.cancelReason),
   }))
   .handler(async ({ data, context }): Promise<MeetingMutationResult> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "meetings.manage");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "meetings.manage", claims);
 
     const cancelledAt = new Date().toISOString();
     const { data: updated, error } = await supabase
@@ -602,8 +602,8 @@ export const completeMeeting = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data, context }): Promise<CompleteMeetingResult> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "meetings.manage");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "meetings.manage", claims);
 
     const completedAt = new Date();
     const { data: existing } = await supabase

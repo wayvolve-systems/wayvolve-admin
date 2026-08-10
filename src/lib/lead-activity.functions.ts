@@ -97,8 +97,8 @@ export const listLeadActivity = createServerFn({ method: "POST" })
         : 0,
   }))
   .handler(async ({ data, context }): Promise<LeadActivityPage> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "leads.view");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "leads.view", claims);
 
     const from = data.offset;
     const to = from + ACTIVITY_PAGE_SIZE; // fetch one extra to detect next page

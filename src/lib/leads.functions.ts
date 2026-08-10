@@ -135,8 +135,8 @@ export const listLeads = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: LeadListInput | undefined) => input ?? {})
   .handler(async ({ data, context }): Promise<LeadListResult> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "leads.view");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "leads.view", claims);
     const { page, pageSize, search, scope, priority, duplicates, createdBounds } =
       sanitizeInput(data);
 
@@ -242,8 +242,8 @@ export const getLeadById = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { leadId: string }) => ({ leadId: assertUuid(input?.leadId) }))
   .handler(async ({ data, context }): Promise<LeadDetail | null> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "leads.view");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "leads.view", claims);
     const { data: row, error } = await supabase
       .from("leads")
       .select(LEAD_DETAIL_COLUMNS)
@@ -275,8 +275,8 @@ export type AssignableUser = {
 export const listAssignableUsers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<AssignableUser[]> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "leads.assign");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "leads.assign", claims);
 
     const { data: roles, error: rolesErr } = await supabase
       .from("user_roles")
@@ -343,8 +343,8 @@ export const updateLeadStatus = createServerFn({ method: "POST" })
     return { leadId, status: input.status as LeadStatus };
   })
   .handler(async ({ data, context }): Promise<LeadMutationResult> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "leads.update");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "leads.update", claims);
 
     const { data: updated, error } = await supabase
       .from("leads")
@@ -369,8 +369,8 @@ export const updateLeadPriority = createServerFn({ method: "POST" })
     return { leadId, priority: input.priority as LeadPriority };
   })
   .handler(async ({ data, context }): Promise<LeadMutationResult> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "leads.update");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "leads.update", claims);
 
     const { data: updated, error } = await supabase
       .from("leads")
@@ -396,8 +396,8 @@ export const updateLeadAssignment = createServerFn({ method: "POST" })
     return { leadId, assignedTo };
   })
   .handler(async ({ data, context }): Promise<LeadMutationResult> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "leads.assign");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "leads.assign", claims);
 
     if (data.assignedTo) {
       // Re-validate the assignee server-side: must be active + operational role.
@@ -493,8 +493,8 @@ export const listLeadNotes = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { leadId: string }) => ({ leadId: assertUuid(input?.leadId) }))
   .handler(async ({ data, context }): Promise<LeadNote[]> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "leads.view");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "leads.view", claims);
     const { data: rows, error } = await supabase
       .from("lead_notes")
       .select(NOTE_COLUMNS)
@@ -516,8 +516,8 @@ export const createLeadNote = createServerFn({ method: "POST" })
     body: sanitizeNoteBody(input?.body),
   }))
   .handler(async ({ data, context }): Promise<NoteMutationResult> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "leads.update");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "leads.update", claims);
     const { data: inserted, error } = await supabase
       .from("lead_notes")
       .insert({ lead_id: data.leadId, body: data.body, created_by: userId })
@@ -536,8 +536,8 @@ export const updateLeadNote = createServerFn({ method: "POST" })
     body: sanitizeNoteBody(input?.body),
   }))
   .handler(async ({ data, context }): Promise<NoteMutationResult> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "leads.update");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "leads.update", claims);
     const { data: updated, error } = await supabase
       .from("lead_notes")
       .update({ body: data.body })
@@ -558,8 +558,8 @@ export const deleteLeadNote = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { noteId: string }) => ({ noteId: assertUuid(input?.noteId) }))
   .handler(async ({ data, context }): Promise<NoteDeleteResult> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "leads.update");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "leads.update", claims);
     const { data: deleted, error } = await supabase
       .from("lead_notes")
       .delete()
@@ -652,8 +652,8 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: LeadListInput | undefined) => input ?? {})
   .handler(async ({ data, context }): Promise<LeadExportResult> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "leads.view");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "leads.view", claims);
     const { search, scope, priority, duplicates, createdBounds } = sanitizeInput(data);
 
     const all: ExportRow[] = [];
