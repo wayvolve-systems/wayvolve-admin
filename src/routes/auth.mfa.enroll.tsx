@@ -36,52 +36,56 @@ function EnrollPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showSecret, setShowSecret] = useState(false);
-  const startedRef = useRef(false);
+  // Monotonic run token: only the LATEST run may write state; stale runs are
+  // ignored but can never block a later run from reaching an outcome.
+  const runIdRef = useRef(0);
 
+  const userId = session?.user?.id ?? null;
+  const meResolved = !!me;
   const isActiveOwner = !!me && me.hasProfile && me.isActive && me.role === "owner";
 
   useEffect(() => {
     if (sessionLoading) return;
-    if (!session) {
+    if (!userId) {
       navigate({ to: "/auth/login", replace: true });
       return;
     }
-    if (meLoading || meError || !me) return;
+    if (meLoading || meError || !meResolved) return;
     if (!isActiveOwner) {
       navigate({ to: "/auth/unauthorized", replace: true });
       return;
     }
-    if (startedRef.current) return;
-    startedRef.current = true;
 
-    let cancelled = false;
+    const runId = ++runIdRef.current;
+    const isCurrent = () => runIdRef.current === runId;
+
     (async () => {
       try {
         const aal = await getAal();
-        if (cancelled) return;
+        if (!isCurrent()) return;
         if (aal.currentLevel === "aal2") {
           navigate({ to: "/dashboard", replace: true });
           return;
         }
         const verified = await getVerifiedTotpFactor();
-        if (cancelled) return;
+        if (!isCurrent()) return;
         if (verified) {
           navigate({ to: "/auth/mfa/challenge", replace: true });
           return;
         }
-        const created = await startTotpEnrollment(MFA_FRIENDLY_NAME);
-        if (cancelled) return;
+        // Single-flight, keyed by user: duplicate effect runs (StrictMode /
+        // HMR / dependency churn) await the SAME enrollment promise, so at
+        // most one factor is ever created.
+        const created = await ensureTotpEnrollment(userId, MFA_FRIENDLY_NAME);
+        if (!isCurrent()) return;
         setEnrollment(created);
       } catch {
-        if (!cancelled) setError("We couldn't start authenticator setup. Please try again.");
+        if (isCurrent()) setError("We couldn't start authenticator setup. Please try again.");
       } finally {
-        if (!cancelled) setPreparing(false);
+        if (isCurrent()) setPreparing(false);
       }
     })();
-    return () => {
-      cancelled = true;
-    };
-  }, [session, sessionLoading, me, meLoading, meError, isActiveOwner, navigate]);
+  }, [userId, sessionLoading, meResolved, meLoading, meError, isActiveOwner, navigate]);
 
   async function handleVerify(e: React.FormEvent) {
     e.preventDefault();
@@ -102,6 +106,7 @@ function EnrollPage() {
         setSubmitting(false);
         return;
       }
+      if (userId) clearTotpEnrollment(userId);
       setEnrollment(null);
       setCode("");
       navigate({ to: "/dashboard", replace: true });
@@ -110,6 +115,7 @@ function EnrollPage() {
       setSubmitting(false);
     }
   }
+
 
   if (sessionLoading || meLoading || preparing) {
     return (
