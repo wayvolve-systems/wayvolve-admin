@@ -14,7 +14,6 @@ import {
   type TotpEnrollment,
 } from "@/lib/mfa";
 
-
 export const Route = createFileRoute("/auth/mfa/enroll")({
   ssr: false,
   head: () => ({
@@ -117,7 +116,6 @@ function EnrollPage() {
       setSubmitting(false);
     }
   }
-
 
   if (sessionLoading || meLoading || preparing) {
     return (

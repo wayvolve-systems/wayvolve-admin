@@ -83,7 +83,6 @@ function ChallengePage() {
     })();
   }, [userId, sessionLoading, meResolved, meLoading, meError, isActiveOwner, navigate]);
 
-
   async function handleVerify(e: React.FormEvent) {
     e.preventDefault();
     if (submitting || !factorId) return;
