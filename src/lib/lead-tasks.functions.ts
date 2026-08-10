@@ -149,8 +149,8 @@ export const listLeadTasks = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { leadId: string }) => ({ leadId: assertUuid(input?.leadId) }))
   .handler(async ({ data, context }): Promise<LeadTask[]> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "leads.view");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "leads.view", claims);
     const { data: rows, error } = await supabase
       .from("lead_tasks")
       .select(TASK_COLUMNS)
@@ -177,10 +177,10 @@ export const createLeadTask = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data, context }): Promise<TaskMutationResult> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "leads.update");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "leads.update", claims);
     if (data.assignedTo && data.assignedTo !== userId) {
-      await authorizeCaller(supabase, userId, "leads.assign");
+      await authorizeCaller(supabase, userId, "leads.assign", claims);
     }
     if (data.assignedTo) await validateAssignee(supabase, data.assignedTo);
 
@@ -220,8 +220,8 @@ export const updateLeadTask = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data, context }): Promise<TaskMutationResult> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "leads.update");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "leads.update", claims);
 
     // Read current row to detect an assignment change.
     const { data: existing } = await supabase
@@ -234,7 +234,7 @@ export const updateLeadTask = createServerFn({ method: "POST" })
     const nextAssigned = data.assignedTo;
     const assignmentChanged = (existing.assigned_to ?? null) !== (nextAssigned ?? null);
     if (assignmentChanged && nextAssigned && nextAssigned !== userId) {
-      await authorizeCaller(supabase, userId, "leads.assign");
+      await authorizeCaller(supabase, userId, "leads.assign", claims);
     }
     if (assignmentChanged && !nextAssigned) {
       // Unassignment: allow anyone with leads.update. RLS still applies.
@@ -266,8 +266,8 @@ export const setLeadTaskCompletion = createServerFn({ method: "POST" })
     completed: input?.completed === true,
   }))
   .handler(async ({ data, context }): Promise<TaskMutationResult> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "leads.update");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "leads.update", claims);
     const { data: updated, error } = await supabase
       .from("lead_tasks")
       .update({ completed_at: data.completed ? new Date().toISOString() : null })
@@ -285,8 +285,8 @@ export const deleteLeadTask = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { taskId: string }) => ({ taskId: assertUuid(input?.taskId) }))
   .handler(async ({ data, context }): Promise<TaskDeleteResult> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "leads.update");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "leads.update", claims);
     const { data: deleted, error } = await supabase
       .from("lead_tasks")
       .delete()
@@ -360,8 +360,8 @@ export const listAllLeadTasks = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data, context }): Promise<FollowUpTaskListResult> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "leads.view");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "leads.view", claims);
 
     const { view, page, search } = data;
     // The due window only applies to the Upcoming view.

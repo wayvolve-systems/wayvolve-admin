@@ -360,8 +360,8 @@ export const listTestimonials = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: TestimonialListInput | undefined) => input ?? {})
   .handler(async ({ data, context }): Promise<TestimonialListResult> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "content.view");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "content.view", claims);
     const { page, pageSize, search, status, category } = sanitizeListInput(data);
 
     let q = supabase
@@ -398,8 +398,8 @@ export const getTestimonialById = createServerFn({ method: "POST" })
     testimonialId: assertUuid(input?.testimonialId),
   }))
   .handler(async ({ data, context }): Promise<TestimonialDetail | null> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "content.view");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "content.view", claims);
     return fetchDetail(supabase, data.testimonialId);
   });
 
@@ -411,8 +411,8 @@ export const createTestimonial = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: TestimonialWriteInput) => sanitizeWriteInput(input))
   .handler(async ({ data, context }): Promise<TestimonialMutationResult> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "content.create");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "content.create", claims);
 
     const now = new Date().toISOString();
     const insert: Database["public"]["Tables"]["testimonials"]["Insert"] = {
@@ -463,8 +463,8 @@ export const updateTestimonial = createServerFn({ method: "POST" })
     ...sanitizeWriteInput(input),
   }))
   .handler(async ({ data, context }): Promise<TestimonialMutationResult> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "content.update");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "content.update", claims);
 
     const existing = await fetchDetail(supabase, data.testimonialId);
     if (!existing) return { ok: false, reason: "not_updatable" };
@@ -554,8 +554,8 @@ export const updateTestimonialMedia = createServerFn({ method: "POST" })
     clearClientPhoto: !!input?.clearClientPhoto,
   }))
   .handler(async ({ data, context }): Promise<TestimonialMutationResult> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "content.update");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "content.update", claims);
 
     const existing = await fetchDetail(supabase, data.testimonialId);
     if (!existing) return { ok: false, reason: "not_updatable" };
@@ -610,8 +610,8 @@ export const updateTestimonialDisplayOrder = createServerFn({ method: "POST" })
     displayOrder: sanitizeDisplayOrder(input?.displayOrder),
   }))
   .handler(async ({ data, context }): Promise<TestimonialMutationResult> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "content.update");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "content.update", claims);
     const { data: updated, error } = await supabase
       .from("testimonials")
       .update({ display_order: data.displayOrder, updated_by: userId })
@@ -635,8 +635,8 @@ export const publishTestimonial = createServerFn({ method: "POST" })
     testimonialId: assertUuid(input?.testimonialId),
   }))
   .handler(async ({ data, context }): Promise<TestimonialMutationResult> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "content.publish");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "content.publish", claims);
 
     const existing = await fetchDetail(supabase, data.testimonialId);
     if (!existing) return { ok: false, reason: "not_updatable" };
@@ -678,8 +678,8 @@ export const unpublishTestimonial = createServerFn({ method: "POST" })
     testimonialId: assertUuid(input?.testimonialId),
   }))
   .handler(async ({ data, context }): Promise<TestimonialMutationResult> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "content.publish");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "content.publish", claims);
 
     const { data: updated, error } = await supabase
       .from("testimonials")
@@ -706,8 +706,8 @@ export const deleteTestimonial = createServerFn({ method: "POST" })
     testimonialId: assertUuid(input?.testimonialId),
   }))
   .handler(async ({ data, context }): Promise<TestimonialDeleteResult> => {
-    const { supabase, userId } = context;
-    await authorizeCaller(supabase, userId, "content.delete");
+    const { supabase, userId, claims } = context;
+    await authorizeCaller(supabase, userId, "content.delete", claims);
     const { data: deleted, error } = await supabase
       .from("testimonials")
       .delete()

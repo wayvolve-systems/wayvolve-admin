@@ -275,9 +275,9 @@ export type DashboardSummaryResult = DashboardSummary | { permitted: false };
 export const getDashboardSummary = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<DashboardSummaryResult> => {
-    const { supabase, userId } = context;
+    const { supabase, userId, claims } = context;
     try {
-      await authorizeCaller(supabase, userId, "leads.view");
+      await authorizeCaller(supabase, userId, "leads.view", claims);
     } catch (err) {
       if (isForbiddenError(err)) return { permitted: false };
       throw err;
@@ -472,9 +472,9 @@ export const getLeadVolume = createServerFn({ method: "POST" })
     return { range: range as LeadVolumeRange };
   })
   .handler(async ({ data, context }): Promise<LeadVolumeResult> => {
-    const { supabase, userId } = context;
+    const { supabase, userId, claims } = context;
     try {
-      await authorizeCaller(supabase, userId, "leads.view");
+      await authorizeCaller(supabase, userId, "leads.view", claims);
     } catch (err) {
       if (isForbiddenError(err)) return { permitted: false };
       throw err;
