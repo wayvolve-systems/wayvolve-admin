@@ -7,11 +7,13 @@ import { useAuth } from "@/lib/auth";
 import {
   MFA_FRIENDLY_NAME,
   challengeAndVerify,
+  clearTotpEnrollment,
+  ensureTotpEnrollment,
   getAal,
   getVerifiedTotpFactor,
-  startTotpEnrollment,
   type TotpEnrollment,
 } from "@/lib/mfa";
+
 
 export const Route = createFileRoute("/auth/mfa/enroll")({
   ssr: false,
