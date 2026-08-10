@@ -36,13 +36,28 @@ export type AuthorizedCaller = {
 };
 
 /**
+ * Minimal shape of the VERIFIED Supabase JWT claims supplied by
+ * `requireSupabaseAuth`. Only claims the auth middleware has already
+ * cryptographically verified may be passed here — never request bodies,
+ * query strings, application-set headers or browser state.
+ */
+export type VerifiedJwtClaims = {
+  readonly aal?: string | null | undefined;
+};
+
+/** Assurance level required for owner-role access to sensitive operations. */
+const REQUIRED_OWNER_AAL = "aal2";
+
+/**
  * Verify the authenticated caller is active, has a recognized role, and
- * holds the required permission. Throws {@link ForbiddenError} otherwise.
+ * holds the required permission. Owners must additionally present an
+ * `aal2` (MFA-elevated) session. Throws {@link ForbiddenError} otherwise.
  */
 export async function authorizeCaller(
   supabase: SupabaseClient,
   userId: string,
   permission: Permission,
+  claims: VerifiedJwtClaims,
 ): Promise<AuthorizedCaller> {
   // Profile check — must exist and be active. RLS on `profiles` allows the
   // signed-in user to read their own row.
