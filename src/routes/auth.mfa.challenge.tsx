@@ -82,7 +82,7 @@ function ChallengePage() {
         if (isCurrent()) setPreparing(false);
       }
     })();
-  }, [userId, sessionLoading, me, meLoading, meError, isActiveOwner, navigate]);
+  }, [userId, sessionLoading, meResolved, meLoading, meError, isActiveOwner, navigate]);
 
 
   async function handleVerify(e: React.FormEvent) {
