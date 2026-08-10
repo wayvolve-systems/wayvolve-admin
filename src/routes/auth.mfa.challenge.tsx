@@ -32,6 +32,7 @@ function ChallengePage() {
   const runIdRef = useRef(0);
 
   const userId = session?.user?.id ?? null;
+  const meResolved = !!me;
   const isActiveOwner = !!me && me.hasProfile && me.isActive && me.role === "owner";
 
   useEffect(() => {
@@ -40,11 +41,12 @@ function ChallengePage() {
       navigate({ to: "/auth/login", replace: true });
       return;
     }
-    if (meLoading || meError || !me) return;
+    if (meLoading || meError || !meResolved) return;
     if (!isActiveOwner) {
       navigate({ to: "/auth/unauthorized", replace: true });
       return;
     }
+
 
     const runId = ++runIdRef.current;
     const isCurrent = () => runIdRef.current === runId;
