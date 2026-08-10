@@ -146,4 +146,3 @@ export async function challengeAndVerify(factorId: string, code: string): Promis
 }
 
 export const MFA_FRIENDLY_NAME = "Wayvolve Admin Authenticator";
-

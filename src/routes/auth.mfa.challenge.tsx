@@ -47,7 +47,6 @@ function ChallengePage() {
       return;
     }
 
-
     const runId = ++runIdRef.current;
     const isCurrent = () => runIdRef.current === runId;
 
