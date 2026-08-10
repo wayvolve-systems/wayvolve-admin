@@ -15,6 +15,7 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { getMe, type MeResult } from "./me.functions";
 import { hasPermission, type Permission } from "./permissions";
+import { useOwnerMfaGate } from "./use-owner-mfa";
 
 export const RECOGNIZED_ROLES = [
   "owner",

@@ -7,6 +7,7 @@ import { AuthLayout } from "@/components/auth/AuthLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { currentUserQueryKey, isRecognizedRole, useAuth } from "@/lib/auth";
 import { getMe } from "@/lib/me.functions";
+import { getOwnerMfaDestination } from "@/lib/mfa";
 
 export const Route = createFileRoute("/auth/login")({
   ssr: false,
@@ -99,6 +100,20 @@ function LoginPage() {
       if (!isRecognizedRole(meResult.role)) {
         navigate({ to: "/auth/unauthorized", replace: true });
         return;
+      }
+      // Owners must satisfy MFA before reaching protected content.
+      if (meResult.role === "owner") {
+        try {
+          const destination = await getOwnerMfaDestination();
+          if (destination !== "allow") {
+            navigate({ to: destination, replace: true });
+            return;
+          }
+        } catch {
+          setError("We couldn't verify your security settings. Please try again.");
+          setSubmitting(false);
+          return;
+        }
       }
       navigate({ to: "/dashboard", replace: true });
     } catch {
