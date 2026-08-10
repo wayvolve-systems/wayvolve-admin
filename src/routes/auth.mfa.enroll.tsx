@@ -7,7 +7,6 @@ import { useAuth } from "@/lib/auth";
 import {
   MFA_FRIENDLY_NAME,
   challengeAndVerify,
-  cleanupUnverifiedTotpFactors,
   getAal,
   getVerifiedTotpFactor,
   startTotpEnrollment,
@@ -83,14 +82,6 @@ function EnrollPage() {
       cancelled = true;
     };
   }, [session, sessionLoading, me, meLoading, meError, isActiveOwner, navigate]);
-
-  // If the owner abandons enrollment, drop the unverified factor we created.
-  useEffect(() => {
-    return () => {
-      if (enrollment) void cleanupUnverifiedTotpFactors();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   async function handleVerify(e: React.FormEvent) {
     e.preventDefault();
