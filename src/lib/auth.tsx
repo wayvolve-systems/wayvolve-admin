@@ -357,7 +357,6 @@ export function RequireAuth({
   return <>{children}</>;
 }
 
-
 /** Safe internal-only next-destination allowlist for callback redirects. */
 export function sanitizeNext(next: string | null | undefined): string {
   if (!next) return "/dashboard";
