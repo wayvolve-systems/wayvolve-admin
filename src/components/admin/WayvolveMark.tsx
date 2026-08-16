@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import logoAsset from "@/assets/wayvolve-lockup-v5.png.asset.json";
+import logoAsset from "@/assets/wayvolve-lockup-v10.png.asset.json";
 
 export function WayvolveMark({
   className,
