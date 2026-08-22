@@ -8,6 +8,7 @@ import {
   MessageSquareQuote,
   PanelLeftClose,
   PanelLeftOpen,
+  UserRound,
   Users,
   Workflow,
 } from "lucide-react";
