@@ -4,7 +4,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { authorizeCaller } from "./server-authorization";
 import { ASSIGNABLE_ROLES, buildIlikeOrExpression, MAX_SEARCH_LENGTH } from "./leads.functions";
-import { applyLeadStatusScope, type LeadStatusScope } from "./lead-status";
+import {
+  applyLeadStatusScope,
+  JOINED_LEAD_DELETED_AT,
+  type LeadStatusScope,
+} from "./lead-status";
 import {
   normalizeTaskView,
   normalizeTaskWindow,
@@ -373,9 +377,12 @@ export const listAllLeadTasks = createServerFn({ method: "POST" })
     let query = supabase
       .from("lead_tasks")
       .select(
-        "id, lead_id, title, due_at, completed_at, assigned_to, leads!inner(name, business_name, status)",
+        "id, lead_id, title, due_at, completed_at, assigned_to, leads!inner(name, business_name, status, deleted_at)",
         { count: "exact" },
-      );
+      )
+      // Tasks survive a soft delete but disappear from operational views
+      // while their lead sits in the Recycle Bin.
+      .is(JOINED_LEAD_DELETED_AT, null);
 
     if (view === "completed") {
       query = query.not("completed_at", "is", null);
@@ -402,6 +409,7 @@ export const listAllLeadTasks = createServerFn({ method: "POST" })
       const { data: leadMatches, error: leadErr } = await supabase
         .from("leads")
         .select("id")
+        .is("deleted_at", null)
         .or(buildIlikeOrExpression(search, LEAD_SEARCH_COLUMNS))
         .limit(SEARCH_LEAD_ID_CAP);
       if (leadErr) throw new Error(leadErr.message);
