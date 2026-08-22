@@ -1032,6 +1032,10 @@ export type Database = {
         Args: { p_lead_ids: string[] }
         Returns: Json
       }
+      move_duplicate_review_leads_to_recycle_bin: {
+        Args: { p_lead_ids: string[]; p_mode: string }
+        Returns: Json
+      }
       submit_public_lead: {
         Args: {
           p_idempotency_key: string
