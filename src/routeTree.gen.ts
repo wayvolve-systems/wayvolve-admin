@@ -18,6 +18,7 @@ import { Route as AuthLoginRouteImport } from './routes/auth.login'
 import { Route as AuthInactiveRouteImport } from './routes/auth.inactive'
 import { Route as AuthForgotPasswordRouteImport } from './routes/auth.forgot-password'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
+import { Route as AdminFounderRouteImport } from './routes/admin.founder'
 import { Route as AdminFollowUpTasksRouteImport } from './routes/admin.follow-up-tasks'
 import { Route as AdminAutomationRouteImport } from './routes/admin.automation'
 import { Route as AdminTestimonialsIndexRouteImport } from './routes/admin.testimonials.index'
@@ -73,6 +74,11 @@ const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
   id: '/auth/callback',
   path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminFounderRoute = AdminFounderRouteImport.update({
+  id: '/admin/founder',
+  path: '/admin/founder',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminFollowUpTasksRoute = AdminFollowUpTasksRouteImport.update({
@@ -138,6 +144,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRoute
   '/admin/automation': typeof AdminAutomationRoute
   '/admin/follow-up-tasks': typeof AdminFollowUpTasksRoute
+  '/admin/founder': typeof AdminFounderRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/inactive': typeof AuthInactiveRoute
@@ -160,6 +167,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardRoute
   '/admin/automation': typeof AdminAutomationRoute
   '/admin/follow-up-tasks': typeof AdminFollowUpTasksRoute
+  '/admin/founder': typeof AdminFounderRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/inactive': typeof AuthInactiveRoute
@@ -183,6 +191,7 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRoute
   '/admin/automation': typeof AdminAutomationRoute
   '/admin/follow-up-tasks': typeof AdminFollowUpTasksRoute
+  '/admin/founder': typeof AdminFounderRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/inactive': typeof AuthInactiveRoute
@@ -207,6 +216,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/admin/automation'
     | '/admin/follow-up-tasks'
+    | '/admin/founder'
     | '/auth/callback'
     | '/auth/forgot-password'
     | '/auth/inactive'
@@ -229,6 +239,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/admin/automation'
     | '/admin/follow-up-tasks'
+    | '/admin/founder'
     | '/auth/callback'
     | '/auth/forgot-password'
     | '/auth/inactive'
@@ -251,6 +262,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/admin/automation'
     | '/admin/follow-up-tasks'
+    | '/admin/founder'
     | '/auth/callback'
     | '/auth/forgot-password'
     | '/auth/inactive'
@@ -274,6 +286,7 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRoute
   AdminAutomationRoute: typeof AdminAutomationRoute
   AdminFollowUpTasksRoute: typeof AdminFollowUpTasksRoute
+  AdminFounderRoute: typeof AdminFounderRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
   AuthInactiveRoute: typeof AuthInactiveRoute
@@ -355,6 +368,13 @@ declare module '@tanstack/react-router' {
       path: '/auth/callback'
       fullPath: '/auth/callback'
       preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/founder': {
+      id: '/admin/founder'
+      path: '/admin/founder'
+      fullPath: '/admin/founder'
+      preLoaderRoute: typeof AdminFounderRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/follow-up-tasks': {
@@ -442,6 +462,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRoute,
   AdminAutomationRoute: AdminAutomationRoute,
   AdminFollowUpTasksRoute: AdminFollowUpTasksRoute,
+  AdminFounderRoute: AdminFounderRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthForgotPasswordRoute: AuthForgotPasswordRoute,
   AuthInactiveRoute: AuthInactiveRoute,

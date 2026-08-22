@@ -8,6 +8,7 @@ import {
   MessageSquareQuote,
   PanelLeftClose,
   PanelLeftOpen,
+  UserRound,
   Users,
   Workflow,
 } from "lucide-react";
@@ -95,6 +96,12 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "Testimonials",
         href: "/admin/testimonials",
         icon: MessageSquareQuote,
+        permission: "content.view",
+      },
+      {
+        label: "Founder",
+        href: "/admin/founder",
+        icon: UserRound,
         permission: "content.view",
       },
     ],
