@@ -1,9 +1,13 @@
-import { createFileRoute, Link, useParams } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, RefreshCw } from "lucide-react";
+import { ArrowLeft, RefreshCw, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 import { AppShell } from "@/components/admin/AppShell";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { softDeleteLead } from "@/lib/lead-recycle-bin.functions";
+import { leadLifecycleMessage } from "@/lib/lead-recycle-bin";
 import {
   Breadcrumbs,
   EmptyState,
@@ -108,7 +112,30 @@ function LeadDetailPage() {
   const { can } = usePermissions();
   const canUpdate = can("leads.update");
   const canAssign = can("leads.assign");
+  const canDelete = can("leads.delete");
+  const navigate = useNavigate();
   const isValidId = UUID_RE.test(leadId);
+
+  // Soft delete: the lead moves to the Recycle Bin, nothing is destroyed.
+  const deleteMutation = useMutation({
+    mutationFn: () => softDeleteLead({ data: { leadId } }),
+    onSuccess: (result) => {
+      if (result.status === "ok") {
+        toast.success("Lead moved to the Recycle Bin.");
+        void queryClient.invalidateQueries({ queryKey: ["leads"] });
+        void queryClient.invalidateQueries({ queryKey: ["lead", leadId] });
+        void queryClient.invalidateQueries({ queryKey: ["deleted-leads"] });
+        void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+        void queryClient.invalidateQueries({ queryKey: ["follow-up-tasks"] });
+        void queryClient.invalidateQueries({ queryKey: ["meetings"] });
+        void queryClient.invalidateQueries({ queryKey: ["duplicate-leads"] });
+        void navigate({ to: "/admin/leads" });
+        return;
+      }
+      toast.error(leadLifecycleMessage(result.code));
+    },
+    onError: () => toast.error("Couldn't delete this lead. Please try again."),
+  });
 
   const detailQuery = useQuery<LeadDetail | null>({
     queryKey: ["lead", leadId],
@@ -144,13 +171,35 @@ function LeadDetailPage() {
             />
           }
           actions={
-            <Link
-              to="/admin/leads"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 text-xs font-medium text-foreground hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-              Back to Leads
-            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                to="/admin/leads"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 text-xs font-medium text-foreground hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+                Back to Leads
+              </Link>
+              {canDelete && detailQuery.data ? (
+                <ConfirmDialog
+                  title="Move this lead to the Recycle Bin?"
+                  description="The lead is removed from Leads, Dashboard metrics, exports, tasks and meetings. Nothing is permanently deleted — you can restore it from the Recycle Bin."
+                  confirmLabel="Delete lead"
+                  destructive
+                  onConfirm={() => deleteMutation.mutate()}
+                  trigger={
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={deleteMutation.isPending}
+                      className="h-9 rounded-full text-destructive hover:text-destructive"
+                    >
+                      <Trash2 className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+                      Delete
+                    </Button>
+                  }
+                />
+              ) : null}
+            </div>
           }
         />
 
