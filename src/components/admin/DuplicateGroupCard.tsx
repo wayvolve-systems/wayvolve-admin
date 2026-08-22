@@ -66,12 +66,15 @@ export function DuplicateGroupCard({
   group,
   pending,
   spamPending = false,
+  recyclePending = false,
   onReview,
   onMarkSpam,
+  onMoveToRecycleBin,
 }: {
   group: DuplicateLeadGroup;
   pending: boolean;
   spamPending?: boolean;
+  recyclePending?: boolean;
   onReview: (input: {
     action: DuplicateReviewAction;
     originalLeadId: string | null;
@@ -81,6 +84,11 @@ export function DuplicateGroupCard({
   onMarkSpam?: (input: {
     scope: "selected" | "all";
     originalLeadId: string;
+    leadIds: string[];
+    memberIds: string[];
+  }) => void;
+  onMoveToRecycleBin?: (input: {
+    mode: DuplicateCleanupMode;
     leadIds: string[];
     memberIds: string[];
   }) => void;
@@ -95,6 +103,7 @@ export function DuplicateGroupCard({
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
   // Spam selection is deliberately independent from the Not-duplicate state.
   const [spamCheckedIds, setSpamCheckedIds] = useState<string[]>([]);
+
 
   const memberIds = group.members.map((m) => m.id);
   const radioName = `duplicate-original-${group.groupKey}`;
