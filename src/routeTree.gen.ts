@@ -29,6 +29,7 @@ import { Route as AuthMfaEnrollRouteImport } from './routes/auth.mfa.enroll'
 import { Route as AuthMfaChallengeRouteImport } from './routes/auth.mfa.challenge'
 import { Route as AdminTestimonialsNewRouteImport } from './routes/admin.testimonials.new'
 import { Route as AdminTestimonialsTestimonialIdRouteImport } from './routes/admin.testimonials.$testimonialId'
+import { Route as AdminRecycleBinLeadsRouteImport } from './routes/admin.recycle-bin.leads'
 import { Route as AdminLeadsLeadIdRouteImport } from './routes/admin.leads.$leadId'
 
 const DashboardRoute = DashboardRouteImport.update({
@@ -133,6 +134,11 @@ const AdminTestimonialsTestimonialIdRoute =
     path: '/admin/testimonials/$testimonialId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AdminRecycleBinLeadsRoute = AdminRecycleBinLeadsRouteImport.update({
+  id: '/admin/recycle-bin/leads',
+  path: '/admin/recycle-bin/leads',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminLeadsLeadIdRoute = AdminLeadsLeadIdRouteImport.update({
   id: '/admin/leads/$leadId',
   path: '/admin/leads/$leadId',
@@ -153,6 +159,7 @@ export interface FileRoutesByFullPath {
   '/auth/session-expired': typeof AuthSessionExpiredRoute
   '/auth/unauthorized': typeof AuthUnauthorizedRoute
   '/admin/leads/$leadId': typeof AdminLeadsLeadIdRoute
+  '/admin/recycle-bin/leads': typeof AdminRecycleBinLeadsRoute
   '/admin/testimonials/$testimonialId': typeof AdminTestimonialsTestimonialIdRoute
   '/admin/testimonials/new': typeof AdminTestimonialsNewRoute
   '/auth/mfa/challenge': typeof AuthMfaChallengeRoute
@@ -176,6 +183,7 @@ export interface FileRoutesByTo {
   '/auth/session-expired': typeof AuthSessionExpiredRoute
   '/auth/unauthorized': typeof AuthUnauthorizedRoute
   '/admin/leads/$leadId': typeof AdminLeadsLeadIdRoute
+  '/admin/recycle-bin/leads': typeof AdminRecycleBinLeadsRoute
   '/admin/testimonials/$testimonialId': typeof AdminTestimonialsTestimonialIdRoute
   '/admin/testimonials/new': typeof AdminTestimonialsNewRoute
   '/auth/mfa/challenge': typeof AuthMfaChallengeRoute
@@ -200,6 +208,7 @@ export interface FileRoutesById {
   '/auth/session-expired': typeof AuthSessionExpiredRoute
   '/auth/unauthorized': typeof AuthUnauthorizedRoute
   '/admin/leads/$leadId': typeof AdminLeadsLeadIdRoute
+  '/admin/recycle-bin/leads': typeof AdminRecycleBinLeadsRoute
   '/admin/testimonials/$testimonialId': typeof AdminTestimonialsTestimonialIdRoute
   '/admin/testimonials/new': typeof AdminTestimonialsNewRoute
   '/auth/mfa/challenge': typeof AuthMfaChallengeRoute
@@ -225,6 +234,7 @@ export interface FileRouteTypes {
     | '/auth/session-expired'
     | '/auth/unauthorized'
     | '/admin/leads/$leadId'
+    | '/admin/recycle-bin/leads'
     | '/admin/testimonials/$testimonialId'
     | '/admin/testimonials/new'
     | '/auth/mfa/challenge'
@@ -248,6 +258,7 @@ export interface FileRouteTypes {
     | '/auth/session-expired'
     | '/auth/unauthorized'
     | '/admin/leads/$leadId'
+    | '/admin/recycle-bin/leads'
     | '/admin/testimonials/$testimonialId'
     | '/admin/testimonials/new'
     | '/auth/mfa/challenge'
@@ -271,6 +282,7 @@ export interface FileRouteTypes {
     | '/auth/session-expired'
     | '/auth/unauthorized'
     | '/admin/leads/$leadId'
+    | '/admin/recycle-bin/leads'
     | '/admin/testimonials/$testimonialId'
     | '/admin/testimonials/new'
     | '/auth/mfa/challenge'
@@ -295,6 +307,7 @@ export interface RootRouteChildren {
   AuthSessionExpiredRoute: typeof AuthSessionExpiredRoute
   AuthUnauthorizedRoute: typeof AuthUnauthorizedRoute
   AdminLeadsLeadIdRoute: typeof AdminLeadsLeadIdRoute
+  AdminRecycleBinLeadsRoute: typeof AdminRecycleBinLeadsRoute
   AdminTestimonialsTestimonialIdRoute: typeof AdminTestimonialsTestimonialIdRoute
   AdminTestimonialsNewRoute: typeof AdminTestimonialsNewRoute
   AuthMfaChallengeRoute: typeof AuthMfaChallengeRoute
@@ -447,6 +460,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminTestimonialsTestimonialIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/recycle-bin/leads': {
+      id: '/admin/recycle-bin/leads'
+      path: '/admin/recycle-bin/leads'
+      fullPath: '/admin/recycle-bin/leads'
+      preLoaderRoute: typeof AdminRecycleBinLeadsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/leads/$leadId': {
       id: '/admin/leads/$leadId'
       path: '/admin/leads/$leadId'
@@ -471,6 +491,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthSessionExpiredRoute: AuthSessionExpiredRoute,
   AuthUnauthorizedRoute: AuthUnauthorizedRoute,
   AdminLeadsLeadIdRoute: AdminLeadsLeadIdRoute,
+  AdminRecycleBinLeadsRoute: AdminRecycleBinLeadsRoute,
   AdminTestimonialsTestimonialIdRoute: AdminTestimonialsTestimonialIdRoute,
   AdminTestimonialsNewRoute: AdminTestimonialsNewRoute,
   AuthMfaChallengeRoute: AuthMfaChallengeRoute,
