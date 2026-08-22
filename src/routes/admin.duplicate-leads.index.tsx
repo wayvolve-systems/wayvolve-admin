@@ -435,7 +435,19 @@ function DuplicateReviewPage() {
                       memberIds,
                     })
                   }
+                  recyclePending={
+                    recycleMutation.isPending && pendingRecycleGroupKey === group.groupKey
+                  }
+                  onMoveToRecycleBin={({ mode, leadIds, memberIds }) =>
+                    recycleMutation.mutate({
+                      groupKey: group.groupKey,
+                      mode,
+                      leadIds,
+                      memberIds,
+                    })
+                  }
                 />
+
               ))}
             </div>
 
