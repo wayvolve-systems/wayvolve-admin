@@ -129,25 +129,30 @@ function DeletedLeadsPage() {
     staleTime: 15_000,
   });
 
-  const invalidateAll = () => {
-    void queryClient.invalidateQueries({ queryKey: ["deleted-leads"] });
-    void queryClient.invalidateQueries({ queryKey: ["leads"] });
-    void queryClient.invalidateQueries({ queryKey: ["lead"] });
-    void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-    void queryClient.invalidateQueries({ queryKey: ["follow-up-tasks"] });
-    void queryClient.invalidateQueries({ queryKey: ["meetings"] });
-    void queryClient.invalidateQueries({ queryKey: ["duplicate-leads"] });
+  const invalidateAll = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["deleted-leads"] }),
+      queryClient.invalidateQueries({ queryKey: ["leads"] }),
+      queryClient.invalidateQueries({ queryKey: ["lead"] }),
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] }),
+      queryClient.invalidateQueries({ queryKey: ["dashboard-lead-volume"] }),
+      queryClient.invalidateQueries({ queryKey: ["follow-up-tasks"] }),
+      queryClient.invalidateQueries({ queryKey: ["meetings"] }),
+      queryClient.invalidateQueries({ queryKey: ["duplicate-leads"] }),
+    ]);
   };
 
-  const handleResult = (result: LeadLifecycleResult, successMessage: string) => {
+  const handleResult = async (result: LeadLifecycleResult, successMessage: string) => {
     if (result.status === "ok") {
       toast.success(successMessage);
-      invalidateAll();
+      await invalidateAll();
       return;
     }
     toast.error(leadLifecycleMessage(result.code));
-    invalidateAll();
+    await invalidateAll();
   };
+
 
   const restore = useMutation({
     mutationFn: (leadId: string) => restoreLead({ data: { leadId } }),
