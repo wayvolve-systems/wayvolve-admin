@@ -153,7 +153,6 @@ function DeletedLeadsPage() {
     await invalidateAll();
   };
 
-
   const restore = useMutation({
     mutationFn: (leadId: string) => restoreLead({ data: { leadId } }),
     onSuccess: (result) => handleResult(result, "Lead restored."),
