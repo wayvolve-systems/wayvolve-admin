@@ -22,6 +22,7 @@ import {
   duplicateGroupFilterLabel,
   duplicateReviewErrorMessage,
   isDuplicateGroupFilter,
+  type DuplicateCleanupMode,
   type DuplicateGroupFilter,
   type DuplicateReviewAction,
 } from "@/lib/duplicate-review";
@@ -29,10 +30,12 @@ import {
   countDuplicateLeadGroups,
   listDuplicateLeadGroups,
   markDuplicateLeadsAsSpam,
+  moveDuplicateReviewLeadsToRecycleBin,
   reviewDuplicateGroup,
   type CountDuplicateLeadGroupsResult,
   type ListDuplicateLeadGroupsResult,
   type MarkDuplicateLeadsAsSpamResult,
+  type MoveDuplicateReviewLeadsToRecycleBinResult,
   type ReviewDuplicateGroupResult,
 } from "@/lib/lead-duplicates.functions";
 
