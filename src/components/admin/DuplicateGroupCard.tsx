@@ -145,7 +145,35 @@ export function DuplicateGroupCard({
   const showSpamControls =
     Boolean(onMarkSpam) && currentOriginalId !== null && confirmedMembers.length > 0;
   const selectedSpamIds = spamCheckedIds.filter((id) => spamEligibleIds.includes(id));
-  const spamBusy = pending || spamPending;
+  const spamBusy = pending || spamPending || recyclePending;
+
+  /**
+   * Recycle-bin eligibility. Every member marked as an Original is excluded —
+   * not only `currentOriginalId` — so malformed multi-Original groups stay safe
+   * at the UI layer too. Members are always active: the grouping query already
+   * excludes soft-deleted leads.
+   */
+  const recycleConfirmedIds = useMemo(
+    () =>
+      group.members
+        .filter(
+          (m) =>
+            m.duplicateStatus === "confirmed_duplicate" &&
+            m.duplicateOf !== null &&
+            m.duplicateStatus !== "original",
+        )
+        .map((m) => m.id),
+    [group.members],
+  );
+  const recycleSpamIds = useMemo(
+    () =>
+      group.members
+        .filter((m) => m.status === "Spam" && m.duplicateStatus !== "original")
+        .map((m) => m.id),
+    [group.members],
+  );
+  const recycleBusy = pending || spamPending || recyclePending;
+
 
   const toggleChecked = (id: string, next: boolean) => {
     setCheckedIds((prev) => (next ? [...new Set([...prev, id])] : prev.filter((v) => v !== id)));
