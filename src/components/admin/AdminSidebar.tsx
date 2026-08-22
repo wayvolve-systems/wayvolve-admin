@@ -97,6 +97,12 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: MessageSquareQuote,
         permission: "content.view",
       },
+      {
+        label: "Founder",
+        href: "/admin/founder",
+        icon: UserRound,
+        permission: "content.view",
+      },
     ],
   },
   {
