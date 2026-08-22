@@ -153,17 +153,16 @@ export function DuplicateGroupCard({
    * at the UI layer too. Members are always active: the grouping query already
    * excludes soft-deleted leads.
    */
+  const nonOriginalMembers = useMemo(
+    () => group.members.filter((m) => m.duplicateStatus !== "original"),
+    [group.members],
+  );
   const recycleConfirmedIds = useMemo(
     () =>
-      group.members
-        .filter(
-          (m) =>
-            m.duplicateStatus === "confirmed_duplicate" &&
-            m.duplicateOf !== null &&
-            m.duplicateStatus !== "original",
-        )
+      nonOriginalMembers
+        .filter((m) => m.duplicateStatus === "confirmed_duplicate" && m.duplicateOf !== null)
         .map((m) => m.id),
-    [group.members],
+    [nonOriginalMembers],
   );
   const recycleSpamIds = useMemo(
     () =>
