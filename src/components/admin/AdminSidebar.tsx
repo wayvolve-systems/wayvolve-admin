@@ -117,6 +117,17 @@ export const NAV_GROUPS: NavGroup[] = [
       },
     ],
   },
+  {
+    label: "Recycle Bin",
+    items: [
+      {
+        label: "Deleted Leads",
+        href: "/admin/recycle-bin/leads",
+        icon: Trash2,
+        permission: "leads.delete",
+      },
+    ],
+  },
 ];
 
 export function AdminSidebar({
