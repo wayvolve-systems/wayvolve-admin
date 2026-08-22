@@ -4,11 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { authorizeCaller } from "./server-authorization";
 import { ASSIGNABLE_ROLES, buildIlikeOrExpression, MAX_SEARCH_LENGTH } from "./leads.functions";
-import {
-  applyLeadStatusScope,
-  JOINED_LEAD_DELETED_AT,
-  type LeadStatusScope,
-} from "./lead-status";
+import { applyLeadStatusScope, JOINED_LEAD_DELETED_AT, type LeadStatusScope } from "./lead-status";
 import {
   normalizeTaskView,
   normalizeTaskWindow,
