@@ -521,6 +521,7 @@ export type Database = {
           consent_version: string
           consented_at: string
           created_at: string
+          deleted_at: string | null
           duplicate_of: string | null
           duplicate_reason: string | null
           duplicate_reviewed_at: string | null
@@ -565,6 +566,7 @@ export type Database = {
           consent_version: string
           consented_at?: string
           created_at?: string
+          deleted_at?: string | null
           duplicate_of?: string | null
           duplicate_reason?: string | null
           duplicate_reviewed_at?: string | null
@@ -609,6 +611,7 @@ export type Database = {
           consent_version?: string
           consented_at?: string
           created_at?: string
+          deleted_at?: string | null
           duplicate_of?: string | null
           duplicate_reason?: string | null
           duplicate_reviewed_at?: string | null
