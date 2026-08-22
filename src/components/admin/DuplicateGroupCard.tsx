@@ -400,6 +400,61 @@ export function DuplicateGroupCard({
           </span>
         </div>
       ) : null}
+
+      {onMoveToRecycleBin ? (
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+          <ConfirmDialog
+            trigger={
+              <Button
+                size="sm"
+                variant="outline"
+                className="rounded-full"
+                disabled={recycleBusy || recycleConfirmedIds.length === 0}
+              >
+                <Trash2 className="mr-2 h-4 w-4" aria-hidden />
+                Move confirmed duplicates to Recycle Bin ({recycleConfirmedIds.length})
+              </Button>
+            }
+            title={`Move ${recycleConfirmedIds.length} confirmed duplicate${
+              recycleConfirmedIds.length === 1 ? "" : "s"
+            } to the Recycle Bin?`}
+            description="The Original Lead will not be moved. These leads will be permanently deleted after 30 days unless restored."
+            confirmLabel="Move to Recycle Bin"
+            destructive
+            onConfirm={() =>
+              onMoveToRecycleBin({
+                mode: "confirmed_duplicates",
+                leadIds: recycleConfirmedIds,
+                memberIds,
+              })
+            }
+          />
+
+          <ConfirmDialog
+            trigger={
+              <Button
+                size="sm"
+                variant="outline"
+                className="rounded-full"
+                disabled={recycleBusy || recycleSpamIds.length === 0}
+              >
+                <Trash2 className="mr-2 h-4 w-4" aria-hidden />
+                Move spam to Recycle Bin ({recycleSpamIds.length})
+              </Button>
+            }
+            title={`Move ${recycleSpamIds.length} Spam lead${
+              recycleSpamIds.length === 1 ? "" : "s"
+            } to the Recycle Bin?`}
+            description="The Original Lead will not be moved. These leads will be permanently deleted after 30 days unless restored."
+            confirmLabel="Move to Recycle Bin"
+            destructive
+            onConfirm={() =>
+              onMoveToRecycleBin({ mode: "spam", leadIds: recycleSpamIds, memberIds })
+            }
+          />
+        </div>
+      ) : null}
+
     </SectionCard>
   );
 }
