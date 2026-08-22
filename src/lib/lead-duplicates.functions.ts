@@ -491,3 +491,75 @@ export const markDuplicateLeadsAsSpam = createServerFn({ method: "POST" })
       alreadySpamCount,
     };
   });
+
+/* -------------------------------------------------------------------------- */
+/* Duplicate Review → Recycle Bin cleanup — Owner / Administrator only         */
+/* -------------------------------------------------------------------------- */
+
+export type MoveDuplicateReviewLeadsToRecycleBinResult =
+  | { status: "ok"; mode: DuplicateCleanupMode; movedCount: number; leadIds: string[] }
+  | DuplicateReviewFailure;
+
+/** Map cleanup-specific database messages onto safe UI error codes. */
+function mapCleanupRpcError(error: unknown): DuplicateReviewErrorCode {
+  const message =
+    error instanceof Error ? error.message : String((error as { message?: string })?.message ?? "");
+  const codes: DuplicateReviewErrorCode[] = [
+    "INVALID_CLEANUP_MODE",
+    "LEAD_ALREADY_IN_RECYCLE_BIN",
+    "ORIGINAL_CANNOT_BE_RECYCLED_FROM_DUPLICATE_REVIEW",
+    "ORIGINAL_HAS_CONFIRMED_DUPLICATES",
+    "SELECTION_CONTAINS_NON_SPAM_LEAD",
+    "SELECTION_CONTAINS_NON_CONFIRMED_DUPLICATE",
+    "DUPLICATE_CLEANUP_SELECTION_CHANGED_RETRY",
+  ];
+  for (const code of codes) {
+    if (message.includes(code)) return code;
+  }
+  return mapRpcError(error);
+}
+
+/**
+ * Moves eligible Duplicate Review leads to the Recycle Bin (soft delete only)
+ * through one transactional SECURITY DEFINER RPC. The Original is never
+ * included — the database re-validates that guarantee authoritatively.
+ */
+export const moveDuplicateReviewLeadsToRecycleBin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { leadIds: string[]; mode: DuplicateCleanupMode }) => {
+    const mode = input?.mode;
+    if (!isDuplicateCleanupMode(mode)) throw new Error("INVALID_REQUEST");
+
+    const rawIds = input?.leadIds;
+    if (!Array.isArray(rawIds) || rawIds.length === 0) throw new Error("INVALID_REQUEST");
+    if (!rawIds.every((id) => isUuid(id))) throw new Error("INVALID_REQUEST");
+
+    const leadIds = [...new Set(rawIds as string[])];
+    return { leadIds, mode };
+  })
+  .handler(async ({ data, context }): Promise<MoveDuplicateReviewLeadsToRecycleBinResult> => {
+    const { supabase, userId, claims } = context;
+
+    try {
+      await authorizeCaller(supabase, userId, "duplicates.review", claims);
+    } catch (err) {
+      if (isForbiddenError(err)) return { status: "error", code: "NOT_AUTHORIZED" };
+      throw err;
+    }
+
+    const { data: result, error } = await supabase.rpc(
+      "move_duplicate_review_leads_to_recycle_bin",
+      { p_lead_ids: data.leadIds, p_mode: data.mode },
+    );
+    if (error) return { status: "error", code: mapCleanupRpcError(error) };
+
+    const payload = (result ?? {}) as Record<string, unknown>;
+    const movedRaw = payload["moved_lead_ids"];
+    const leadIds = Array.isArray(movedRaw) ? movedRaw.filter((id): id is string => isUuid(id)) : [];
+    return {
+      status: "ok",
+      mode: data.mode,
+      movedCount: leadIds.length > 0 ? leadIds.length : toInt(payload["moved_count"]),
+      leadIds: leadIds.length > 0 ? leadIds : data.leadIds,
+    };
+  });
