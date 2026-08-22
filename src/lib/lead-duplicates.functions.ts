@@ -19,6 +19,8 @@ import {
   type DuplicateReviewState,
   DUPLICATE_REVIEW_MAX_CANDIDATES,
   isDuplicateMatchReason,
+  isDuplicateCleanupMode,
+  type DuplicateCleanupMode,
 } from "./duplicate-review";
 
 /**
