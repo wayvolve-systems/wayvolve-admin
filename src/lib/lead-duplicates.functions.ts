@@ -557,7 +557,9 @@ export const moveDuplicateReviewLeadsToRecycleBin = createServerFn({ method: "PO
 
     const payload = (result ?? {}) as Record<string, unknown>;
     const movedRaw = payload["moved_lead_ids"];
-    const leadIds = Array.isArray(movedRaw) ? movedRaw.filter((id): id is string => isUuid(id)) : [];
+    const leadIds = Array.isArray(movedRaw)
+      ? movedRaw.filter((id): id is string => isUuid(id))
+      : [];
     return {
       status: "ok",
       mode: data.mode,

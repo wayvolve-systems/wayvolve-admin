@@ -105,7 +105,6 @@ export function DuplicateGroupCard({
   // Spam selection is deliberately independent from the Not-duplicate state.
   const [spamCheckedIds, setSpamCheckedIds] = useState<string[]>([]);
 
-
   const memberIds = group.members.map((m) => m.id);
   const radioName = `duplicate-original-${group.groupKey}`;
   const headingId = `duplicate-group-${group.groupKey}`;
@@ -173,7 +172,6 @@ export function DuplicateGroupCard({
     [group.members],
   );
   const recycleBusy = pending || spamPending || recyclePending;
-
 
   const toggleChecked = (id: string, next: boolean) => {
     setCheckedIds((prev) => (next ? [...new Set([...prev, id])] : prev.filter((v) => v !== id)));
@@ -455,7 +453,6 @@ export function DuplicateGroupCard({
           />
         </div>
       ) : null}
-
     </SectionCard>
   );
 }

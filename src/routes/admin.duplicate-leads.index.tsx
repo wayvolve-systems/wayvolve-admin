@@ -278,8 +278,6 @@ function DuplicateReviewPage() {
     },
   });
 
-
-
   const listResult = groupsQuery.data;
   const forbidden =
     (listResult?.status === "error" && listResult.code === "NOT_AUTHORIZED") ||
@@ -447,7 +445,6 @@ function DuplicateReviewPage() {
                     })
                   }
                 />
-
               ))}
             </div>
 

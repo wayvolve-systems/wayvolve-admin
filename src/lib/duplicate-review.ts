@@ -211,7 +211,8 @@ const DUPLICATE_REVIEW_ERROR_MESSAGES: Record<DuplicateReviewErrorCode, string> 
   ORIGINAL_HAS_UNSELECTED_CONFIRMED_DUPLICATES:
     "Select every confirmed duplicate of this lead before marking it as Not duplicate.",
   INVALID_CLEANUP_MODE: "That cleanup action isn't valid. Refresh and try again.",
-  LEAD_ALREADY_IN_RECYCLE_BIN: "Some of these leads are already in the Recycle Bin. Refreshing now.",
+  LEAD_ALREADY_IN_RECYCLE_BIN:
+    "Some of these leads are already in the Recycle Bin. Refreshing now.",
   ORIGINAL_CANNOT_BE_RECYCLED_FROM_DUPLICATE_REVIEW:
     "The Original Lead can't be moved to the Recycle Bin from Duplicate Review.",
   ORIGINAL_HAS_CONFIRMED_DUPLICATES:
@@ -223,7 +224,6 @@ const DUPLICATE_REVIEW_ERROR_MESSAGES: Record<DuplicateReviewErrorCode, string> 
     "This group changed while you were reviewing it. Refresh and try again.",
   REVIEW_FAILED: "The review couldn't be saved. Please try again.",
 };
-
 
 export function duplicateReviewErrorMessage(code: unknown): string {
   return typeof code === "string" && code in DUPLICATE_REVIEW_ERROR_MESSAGES
