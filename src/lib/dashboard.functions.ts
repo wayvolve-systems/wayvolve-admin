@@ -4,7 +4,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   ACTIVE_LEAD_STATUSES,
+  applyActiveLeadScope,
   applyDuplicateScope,
+  JOINED_LEAD_DELETED_AT,
   applyLeadStatusScope,
   CONFIRMED_DUPLICATE_STATUS,
   LEAD_VOLUME_EXCLUDED_STATUSES,
@@ -203,6 +205,8 @@ async function fetchLeadCreatedAtBatched(
     const { data, error } = await supabase
       .from("leads")
       .select("id, created_at")
+      // Soft-deleted leads never contribute to historical volume.
+      .is("deleted_at", null)
       .not("status", "in", LEAD_VOLUME_EXCLUDED_IN_LIST)
       // Confirmed duplicates never contribute to historical volume.
       .neq("duplicate_status", CONFIRMED_DUPLICATE_STATUS)
@@ -297,24 +301,29 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
     ] = await Promise.all([
       // Unique leads span every status but exclude confirmed duplicates.
       applyDuplicateScope(
-        supabase.from("leads").select("id", { count: "exact", head: true }),
+        applyActiveLeadScope(supabase.from("leads").select("id", { count: "exact", head: true })),
         UNIQUE_DUPLICATE_SCOPE,
       ),
       applyDuplicateScope(
-        supabase
-          .from("leads")
-          .select("id", { count: "exact", head: true })
-          .in("status", ACTIVE_LEAD_STATUSES as unknown as string[]),
+        applyActiveLeadScope(
+          supabase
+            .from("leads")
+            .select("id", { count: "exact", head: true })
+            .in("status", ACTIVE_LEAD_STATUSES as unknown as string[]),
+        ),
         UNIQUE_DUPLICATE_SCOPE,
       ),
       applyDuplicateScope(
-        supabase.from("leads").select("id", { count: "exact", head: true }).eq("status", "New"),
+        applyActiveLeadScope(
+          supabase.from("leads").select("id", { count: "exact", head: true }).eq("status", "New"),
+        ),
         UNIQUE_DUPLICATE_SCOPE,
       ),
       // Upcoming meetings: real future Scheduled meetings visible under RLS.
       supabase
         .from("lead_meetings")
-        .select("id", { count: "exact", head: true })
+        .select("id, leads!inner(deleted_at)", { count: "exact", head: true })
+        .is(JOINED_LEAD_DELETED_AT, null)
         .eq("status", "Scheduled")
         .gte("scheduled_start", nowIso),
       // Nearest five upcoming meetings; summary-safe columns only.
@@ -323,6 +332,7 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
         .select(
           "id, lead_id, scheduled_start, scheduled_end, meeting_type, mode, leads!inner(name, business_name)",
         )
+        .is(JOINED_LEAD_DELETED_AT, null)
         .eq("status", "Scheduled")
         .gte("scheduled_start", nowIso)
         .order("scheduled_start", { ascending: true })
@@ -332,7 +342,8 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
       applyLeadStatusScope(
         supabase
           .from("lead_tasks")
-          .select("id, leads!inner(status)", { count: "exact", head: true })
+          .select("id, leads!inner(status, deleted_at)", { count: "exact", head: true })
+          .is(JOINED_LEAD_DELETED_AT, null)
           .is("completed_at", null)
           .not("due_at", "is", null)
           .lt("due_at", nowIso),
@@ -344,6 +355,7 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
           supabase
             .from("leads")
             .select("id, name, email, business_name, status, priority, created_at")
+            .is("deleted_at", null)
             .order("created_at", { ascending: false })
             .order("id", { ascending: false })
             .limit(5),
@@ -354,7 +366,10 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
       applyLeadStatusScope(
         supabase
           .from("lead_tasks")
-          .select("id, lead_id, title, due_at, assigned_to, completed_at, leads!inner(status)")
+          .select(
+            "id, lead_id, title, due_at, assigned_to, completed_at, leads!inner(status, deleted_at)",
+          )
+          .is(JOINED_LEAD_DELETED_AT, null)
           .is("completed_at", null)
           .limit(200),
         ACTIVE_SCOPE,
@@ -410,7 +425,11 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
     let leadNameById = new Map<string, string>();
     if (pickedTasks.length > 0) {
       const leadIds = Array.from(new Set(pickedTasks.map((t) => t.lead_id)));
-      const { data: leadRows } = await supabase.from("leads").select("id, name").in("id", leadIds);
+      const { data: leadRows } = await supabase
+        .from("leads")
+        .select("id, name")
+        .is("deleted_at", null)
+        .in("id", leadIds);
       leadNameById = new Map(
         (leadRows ?? []).map((r) => [r.id as string, (r.name as string) ?? ""]),
       );
