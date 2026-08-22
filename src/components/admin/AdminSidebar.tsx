@@ -8,6 +8,7 @@ import {
   MessageSquareQuote,
   PanelLeftClose,
   PanelLeftOpen,
+  Trash2,
   UserRound,
   Users,
   Workflow,
