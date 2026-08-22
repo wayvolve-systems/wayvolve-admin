@@ -126,6 +126,8 @@ function LeadDetailPage() {
         void queryClient.invalidateQueries({ queryKey: ["lead", leadId] });
         void queryClient.invalidateQueries({ queryKey: ["deleted-leads"] });
         void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+        void queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
+        void queryClient.invalidateQueries({ queryKey: ["dashboard-lead-volume"] });
         void queryClient.invalidateQueries({ queryKey: ["follow-up-tasks"] });
         void queryClient.invalidateQueries({ queryKey: ["meetings"] });
         void queryClient.invalidateQueries({ queryKey: ["duplicate-leads"] });
