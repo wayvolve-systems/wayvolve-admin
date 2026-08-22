@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import {
+  applyActiveLeadScope,
   applyDuplicateScope,
   applyLeadStatusScope,
   LEAD_STATUSES,
@@ -152,6 +153,8 @@ export const listLeads = createServerFn({ method: "POST" })
       .order("id", { ascending: false });
 
     // Shared scope helpers — count and pagination inherit the same exclusions.
+    // Soft-deleted leads live in the Recycle Bin only.
+    query = applyActiveLeadScope(query);
     query = applyLeadStatusScope(query, scope);
     query = applyDuplicateScope(query, duplicates);
     query = applyCreatedDateBounds(query, createdBounds);
@@ -248,6 +251,9 @@ export const getLeadById = createServerFn({ method: "POST" })
       .from("leads")
       .select(LEAD_DETAIL_COLUMNS)
       .eq("id", data.leadId)
+      // A soft-deleted lead is not openable from normal Lead Details; it
+      // resolves to the existing not-found state.
+      .is("deleted_at", null)
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!row) return null;
@@ -319,6 +325,7 @@ async function refetchDetail(
     .from("leads")
     .select(LEAD_DETAIL_COLUMNS)
     .eq("id", leadId)
+    .is("deleted_at", null)
     .maybeSingle();
   if (!row) return null;
   let assigned_full_name: string | null = null;
@@ -350,6 +357,7 @@ export const updateLeadStatus = createServerFn({ method: "POST" })
       .from("leads")
       .update({ status: data.status })
       .eq("id", data.leadId)
+      .is("deleted_at", null)
       .select("id")
       .maybeSingle();
     if (error) throw new Error(error.message);
@@ -376,6 +384,7 @@ export const updateLeadPriority = createServerFn({ method: "POST" })
       .from("leads")
       .update({ priority: data.priority })
       .eq("id", data.leadId)
+      .is("deleted_at", null)
       .select("id")
       .maybeSingle();
     if (error) throw new Error(error.message);
@@ -423,6 +432,7 @@ export const updateLeadAssignment = createServerFn({ method: "POST" })
       .from("leads")
       .update({ assigned_to: data.assignedTo })
       .eq("id", data.leadId)
+      .is("deleted_at", null)
       .select("id")
       .maybeSingle();
     if (error) throw new Error(error.message);
@@ -673,6 +683,7 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .range(offset, offset + size - 1);
+      q = applyActiveLeadScope(q);
       q = applyLeadStatusScope(q, scope);
       q = applyDuplicateScope(q, duplicates);
       q = applyCreatedDateBounds(q, createdBounds);
@@ -697,6 +708,7 @@ export const exportLeadsCsv = createServerFn({ method: "POST" })
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .range(LEAD_EXPORT_MAX_ROWS, LEAD_EXPORT_MAX_ROWS);
+      probeQ = applyActiveLeadScope(probeQ);
       probeQ = applyLeadStatusScope(probeQ, scope);
       probeQ = applyDuplicateScope(probeQ, duplicates);
       probeQ = applyCreatedDateBounds(probeQ, createdBounds);
