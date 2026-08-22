@@ -81,7 +81,6 @@ export function normalizeLeadStatusScope(raw: unknown): LeadStatusScope {
   return { kind: "active" };
 }
 
-
 /** URL/session representation. Active pipeline is the default and is omitted. */
 export function serializeLeadStatusScope(scope: LeadStatusScope): string | undefined {
   if (scope.kind === "active") return undefined;
@@ -127,7 +126,6 @@ export function applyLeadStatusScope<T extends StatusFilterable<T>>(
   if (scope.kind === "exact") return query.eq(column, scope.status);
   return query.not(column, "in", NON_PIPELINE_IN_LIST);
 }
-
 
 /* --------------------------- Duplicate visibility -------------------------- */
 

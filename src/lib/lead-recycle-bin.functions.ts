@@ -34,7 +34,9 @@ export type DeletedLeadListResult =
     }
   | { status: "error"; code: LeadLifecycleCode };
 
-export type LeadLifecycleResult = { status: "ok"; leadId: string } | { status: "error"; code: LeadLifecycleCode };
+export type LeadLifecycleResult =
+  | { status: "ok"; leadId: string }
+  | { status: "error"; code: LeadLifecycleCode };
 
 /**
  * Guard: a lead that other CONFIRMED duplicates point at as their selected
@@ -83,7 +85,11 @@ export const listDeletedLeads = createServerFn({ method: "POST" })
     if (data.search) query = query.or(buildIlikeOrExpression(data.search, SEARCH_COLUMNS));
 
     const from = (data.page - 1) * DELETED_LEADS_PAGE_SIZE;
-    const { data: rows, count, error } = await query.range(from, from + DELETED_LEADS_PAGE_SIZE - 1);
+    const {
+      data: rows,
+      count,
+      error,
+    } = await query.range(from, from + DELETED_LEADS_PAGE_SIZE - 1);
     if (error) return { status: "error", code: "failed" };
 
     return {
