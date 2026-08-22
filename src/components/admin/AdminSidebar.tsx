@@ -8,6 +8,7 @@ import {
   MessageSquareQuote,
   PanelLeftClose,
   PanelLeftOpen,
+  Trash2,
   UserRound,
   Users,
   Workflow,
@@ -114,6 +115,17 @@ export const NAV_GROUPS: NavGroup[] = [
         href: "/admin/automation",
         icon: Workflow,
         permission: "automation.view",
+      },
+    ],
+  },
+  {
+    label: "Recycle Bin",
+    items: [
+      {
+        label: "Deleted Leads",
+        href: "/admin/recycle-bin/leads",
+        icon: Trash2,
+        permission: "leads.delete",
       },
     ],
   },

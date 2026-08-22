@@ -166,7 +166,13 @@ function toSummary(
 
 /** Confirm the Lead is RLS-visible; otherwise fail generically. */
 async function assertLeadAccessible(supabase: SupabaseClient, leadId: string): Promise<void> {
-  const { data, error } = await supabase.from("leads").select("id").eq("id", leadId).maybeSingle();
+  const { data, error } = await supabase
+    .from("leads")
+    .select("id")
+    .eq("id", leadId)
+    // Soft-deleted leads are not operationally accessible.
+    .is("deleted_at", null)
+    .maybeSingle();
   if (error) throw new Error(NOT_FOUND);
   if (!data) throw new Error(NOT_FOUND);
 }
@@ -293,7 +299,12 @@ export const listMeetings = createServerFn({ method: "POST" })
 
     let query = supabase
       .from("lead_meetings")
-      .select(`${SUMMARY_COLUMNS}, leads!inner(name, business_name)`, { count: "exact" });
+      .select(`${SUMMARY_COLUMNS}, leads!inner(name, business_name, deleted_at)`, {
+        count: "exact",
+      })
+      // Meetings survive a soft delete but are hidden while the lead is
+      // in the Recycle Bin.
+      .is("leads.deleted_at", null);
 
     if (data.status) query = query.eq("status", data.status);
     if (data.meetingType) query = query.eq("meeting_type", data.meetingType);
@@ -306,6 +317,7 @@ export const listMeetings = createServerFn({ method: "POST" })
       const { data: leadMatches, error: leadErr } = await supabase
         .from("leads")
         .select("id")
+        .is("deleted_at", null)
         .or(buildIlikeOrExpression(data.search, LEAD_SEARCH_COLUMNS))
         .limit(SEARCH_LEAD_ID_CAP);
       if (leadErr) throw new Error(leadErr.message);
@@ -351,7 +363,8 @@ export const listLeadMeetings = createServerFn({ method: "POST" })
 
     const { data: rows, error } = await supabase
       .from("lead_meetings")
-      .select(`${SUMMARY_COLUMNS}, leads!inner(name, business_name)`)
+      .select(`${SUMMARY_COLUMNS}, leads!inner(name, business_name, deleted_at)`)
+      .is("leads.deleted_at", null)
       .eq("lead_id", data.leadId)
       .order("scheduled_start", { ascending: true })
       .order("id", { ascending: true })

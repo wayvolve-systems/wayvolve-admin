@@ -84,6 +84,7 @@ export const getLeadDuplicateReview = createServerFn({ method: "POST" })
       .from("leads")
       .select(DUPLICATE_REVIEW_COLUMNS)
       .eq("id", data.leadId)
+      .is("deleted_at", null)
       .maybeSingle();
     if (error) throw new Error("DUPLICATE_REVIEW_FAILED");
     if (!row) return { status: "ok", review: null };
@@ -448,6 +449,7 @@ export const markDuplicateLeadsAsSpam = createServerFn({ method: "POST" })
     const { data: rows, error: readError } = await supabase
       .from("leads")
       .select("id, status, duplicate_status, duplicate_of")
+      .is("deleted_at", null)
       .in("id", data.leadIds);
     if (readError) return { status: "error", code: "REVIEW_FAILED" };
 
@@ -476,6 +478,7 @@ export const markDuplicateLeadsAsSpam = createServerFn({ method: "POST" })
     const { data: updated, error: updateError } = await supabase
       .from("leads")
       .update({ status: "Spam" })
+      .is("deleted_at", null)
       .in("id", pendingIds)
       .select("id");
     if (updateError) return { status: "error", code: "REVIEW_FAILED" };

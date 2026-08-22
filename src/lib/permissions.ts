@@ -13,6 +13,8 @@ export const PERMISSIONS = [
   "leads.create",
   "leads.update",
   "leads.assign",
+  "leads.delete",
+  "leads.purge",
   "duplicates.review",
   "meetings.view",
   "meetings.manage",
@@ -38,6 +40,9 @@ const ADMINISTRATOR_PERMISSIONS: readonly Permission[] = [
   "leads.create",
   "leads.update",
   "leads.assign",
+  // Administrators may soft-delete and restore leads, but NOT permanently
+  // purge them — `leads.purge` is Owner-only.
+  "leads.delete",
   "duplicates.review",
   "meetings.view",
   "meetings.manage",
@@ -83,6 +88,7 @@ export const ROUTE_PERMISSIONS = {
   "/dashboard": "dashboard.view",
   "/admin/duplicate-leads": "duplicates.review",
   "/admin/automation": "automation.view",
+  "/admin/recycle-bin/leads": "leads.delete",
 } as const satisfies Record<string, Permission>;
 
 export type ProtectedRoute = keyof typeof ROUTE_PERMISSIONS;

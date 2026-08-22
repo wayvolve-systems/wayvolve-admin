@@ -181,3 +181,27 @@ export function applyDuplicateScope<T extends DuplicateFilterable<T>>(
   if (scope === "confirmed") return query.eq(column, CONFIRMED_DUPLICATE_STATUS);
   return query.neq(column, CONFIRMED_DUPLICATE_STATUS);
 }
+
+/* ---------------------------- Active-record scope --------------------------- */
+
+/**
+ * Soft-delete scope. `leads.deleted_at` is NULL for every active lead and
+ * carries the deletion timestamp once a lead is moved to the Recycle Bin.
+ *
+ * Every normal Admin read/mutation path must apply this scope so deleted
+ * leads disappear from operational surfaces without being destroyed.
+ */
+type ActiveRecordFilterable<T> = {
+  is(column: string, value: null): T;
+};
+
+/** Restrict a query to active (not soft-deleted) leads. */
+export function applyActiveLeadScope<T extends ActiveRecordFilterable<T>>(
+  query: T,
+  column = "deleted_at",
+): T {
+  return query.is(column, null);
+}
+
+/** Column reference for the soft-delete flag on an embedded `leads` join. */
+export const JOINED_LEAD_DELETED_AT = "leads.deleted_at";
