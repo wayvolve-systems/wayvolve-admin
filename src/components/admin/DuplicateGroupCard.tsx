@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { AlertTriangle, CopyCheck, ShieldAlert, Users } from "lucide-react";
+import { AlertTriangle, CopyCheck, ShieldAlert, Trash2, Users } from "lucide-react";
 
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { SectionCard, StatusBadge, type StatusTone } from "@/components/admin/primitives";
@@ -10,6 +10,7 @@ import { leadStatusTone } from "@/lib/lead-status-tone";
 import {
   duplicateMatchReasonLabel,
   duplicateReviewStateLabel,
+  type DuplicateCleanupMode,
   type DuplicateReviewAction,
   type DuplicateReviewState,
 } from "@/lib/duplicate-review";
