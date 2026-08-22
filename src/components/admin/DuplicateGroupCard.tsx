@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { AlertTriangle, CopyCheck, ShieldAlert, Users } from "lucide-react";
+import { AlertTriangle, CopyCheck, ShieldAlert, Trash2, Users } from "lucide-react";
 
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { SectionCard, StatusBadge, type StatusTone } from "@/components/admin/primitives";
@@ -10,6 +10,7 @@ import { leadStatusTone } from "@/lib/lead-status-tone";
 import {
   duplicateMatchReasonLabel,
   duplicateReviewStateLabel,
+  type DuplicateCleanupMode,
   type DuplicateReviewAction,
   type DuplicateReviewState,
 } from "@/lib/duplicate-review";
@@ -66,12 +67,15 @@ export function DuplicateGroupCard({
   group,
   pending,
   spamPending = false,
+  recyclePending = false,
   onReview,
   onMarkSpam,
+  onMoveToRecycleBin,
 }: {
   group: DuplicateLeadGroup;
   pending: boolean;
   spamPending?: boolean;
+  recyclePending?: boolean;
   onReview: (input: {
     action: DuplicateReviewAction;
     originalLeadId: string | null;
@@ -81,6 +85,11 @@ export function DuplicateGroupCard({
   onMarkSpam?: (input: {
     scope: "selected" | "all";
     originalLeadId: string;
+    leadIds: string[];
+    memberIds: string[];
+  }) => void;
+  onMoveToRecycleBin?: (input: {
+    mode: DuplicateCleanupMode;
     leadIds: string[];
     memberIds: string[];
   }) => void;
@@ -136,7 +145,33 @@ export function DuplicateGroupCard({
   const showSpamControls =
     Boolean(onMarkSpam) && currentOriginalId !== null && confirmedMembers.length > 0;
   const selectedSpamIds = spamCheckedIds.filter((id) => spamEligibleIds.includes(id));
-  const spamBusy = pending || spamPending;
+  const spamBusy = pending || spamPending || recyclePending;
+
+  /**
+   * Recycle-bin eligibility. Every member marked as an Original is excluded —
+   * not only `currentOriginalId` — so malformed multi-Original groups stay safe
+   * at the UI layer too. Members are always active: the grouping query already
+   * excludes soft-deleted leads.
+   */
+  const nonOriginalMembers = useMemo(
+    () => group.members.filter((m) => m.duplicateStatus !== "original"),
+    [group.members],
+  );
+  const recycleConfirmedIds = useMemo(
+    () =>
+      nonOriginalMembers
+        .filter((m) => m.duplicateStatus === "confirmed_duplicate" && m.duplicateOf !== null)
+        .map((m) => m.id),
+    [nonOriginalMembers],
+  );
+  const recycleSpamIds = useMemo(
+    () =>
+      group.members
+        .filter((m) => m.status === "Spam" && m.duplicateStatus !== "original")
+        .map((m) => m.id),
+    [group.members],
+  );
+  const recycleBusy = pending || spamPending || recyclePending;
 
   const toggleChecked = (id: string, next: boolean) => {
     setCheckedIds((prev) => (next ? [...new Set([...prev, id])] : prev.filter((v) => v !== id)));
@@ -362,6 +397,60 @@ export function DuplicateGroupCard({
           <span className="text-xs text-muted-foreground" aria-live="polite">
             {selectedSpamIds.length} selected for Spam · {spamEligibleIds.length} eligible
           </span>
+        </div>
+      ) : null}
+
+      {onMoveToRecycleBin ? (
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+          <ConfirmDialog
+            trigger={
+              <Button
+                size="sm"
+                variant="outline"
+                className="rounded-full"
+                disabled={recycleBusy || recycleConfirmedIds.length === 0}
+              >
+                <Trash2 className="mr-2 h-4 w-4" aria-hidden />
+                Move confirmed duplicates to Recycle Bin ({recycleConfirmedIds.length})
+              </Button>
+            }
+            title={`Move ${recycleConfirmedIds.length} confirmed duplicate${
+              recycleConfirmedIds.length === 1 ? "" : "s"
+            } to the Recycle Bin?`}
+            description="The Original Lead will not be moved. These leads will be permanently deleted after 30 days unless restored."
+            confirmLabel="Move to Recycle Bin"
+            destructive
+            onConfirm={() =>
+              onMoveToRecycleBin({
+                mode: "confirmed_duplicates",
+                leadIds: recycleConfirmedIds,
+                memberIds,
+              })
+            }
+          />
+
+          <ConfirmDialog
+            trigger={
+              <Button
+                size="sm"
+                variant="outline"
+                className="rounded-full"
+                disabled={recycleBusy || recycleSpamIds.length === 0}
+              >
+                <Trash2 className="mr-2 h-4 w-4" aria-hidden />
+                Move spam to Recycle Bin ({recycleSpamIds.length})
+              </Button>
+            }
+            title={`Move ${recycleSpamIds.length} Spam lead${
+              recycleSpamIds.length === 1 ? "" : "s"
+            } to the Recycle Bin?`}
+            description="The Original Lead will not be moved. These leads will be permanently deleted after 30 days unless restored."
+            confirmLabel="Move to Recycle Bin"
+            destructive
+            onConfirm={() =>
+              onMoveToRecycleBin({ mode: "spam", leadIds: recycleSpamIds, memberIds })
+            }
+          />
         </div>
       ) : null}
     </SectionCard>

@@ -22,6 +22,7 @@ import {
   duplicateGroupFilterLabel,
   duplicateReviewErrorMessage,
   isDuplicateGroupFilter,
+  type DuplicateCleanupMode,
   type DuplicateGroupFilter,
   type DuplicateReviewAction,
 } from "@/lib/duplicate-review";
@@ -29,10 +30,12 @@ import {
   countDuplicateLeadGroups,
   listDuplicateLeadGroups,
   markDuplicateLeadsAsSpam,
+  moveDuplicateReviewLeadsToRecycleBin,
   reviewDuplicateGroup,
   type CountDuplicateLeadGroupsResult,
   type ListDuplicateLeadGroupsResult,
   type MarkDuplicateLeadsAsSpamResult,
+  type MoveDuplicateReviewLeadsToRecycleBinResult,
   type ReviewDuplicateGroupResult,
 } from "@/lib/lead-duplicates.functions";
 
@@ -217,6 +220,64 @@ function DuplicateReviewPage() {
     },
   });
 
+  const [pendingRecycleGroupKey, setPendingRecycleGroupKey] = useState<string | null>(null);
+
+  const recycleMutation = useMutation<
+    MoveDuplicateReviewLeadsToRecycleBinResult,
+    Error,
+    {
+      groupKey: string;
+      mode: DuplicateCleanupMode;
+      leadIds: string[];
+      memberIds: string[];
+    }
+  >({
+    mutationFn: (input) =>
+      moveDuplicateReviewLeadsToRecycleBin({
+        data: { leadIds: input.leadIds, mode: input.mode },
+      }),
+    onMutate: (input) => setPendingRecycleGroupKey(input.groupKey),
+    onSettled: () => setPendingRecycleGroupKey(null),
+    onError: () => setFeedback({ tone: "error", message: duplicateReviewErrorMessage(null) }),
+    onSuccess: async (result, input) => {
+      if (result.status === "error") {
+        setFeedback({ tone: "error", message: duplicateReviewErrorMessage(result.code) });
+        // The group may have changed underneath us — always resync.
+        await queryClient.invalidateQueries({ queryKey: ["duplicate-lead-groups"] });
+        return;
+      }
+      setFeedback({
+        tone: "success",
+        message:
+          input.mode === "spam"
+            ? `${result.movedCount} Spam Lead${result.movedCount === 1 ? "" : "s"} moved to the Recycle Bin`
+            : `${result.movedCount} confirmed duplicate${
+                result.movedCount === 1 ? "" : "s"
+              } moved to the Recycle Bin`,
+      });
+
+      // Await every invalidation so eligibility is recomputed from fresh data
+      // before another cleanup action can run against stale ids.
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["duplicate-lead-groups"] }),
+        queryClient.invalidateQueries({ queryKey: ["duplicate-lead-group-count"] }),
+        queryClient.invalidateQueries({ queryKey: ["leads"] }),
+        queryClient.invalidateQueries({ queryKey: ["deleted-leads"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] }),
+        queryClient.invalidateQueries({ queryKey: ["dashboard-lead-volume"] }),
+        queryClient.invalidateQueries({ queryKey: ["follow-up-tasks"] }),
+        queryClient.invalidateQueries({ queryKey: ["meetings"] }),
+        ...input.memberIds.flatMap((leadId) => [
+          queryClient.invalidateQueries({ queryKey: ["lead-duplicate-review", leadId] }),
+          queryClient.invalidateQueries({ queryKey: ["lead-activity", leadId] }),
+          queryClient.invalidateQueries({ queryKey: ["lead", leadId] }),
+          queryClient.invalidateQueries({ queryKey: ["lead-tasks", leadId] }),
+          queryClient.invalidateQueries({ queryKey: ["lead-meetings", leadId] }),
+        ]),
+      ]);
+    },
+  });
+
   const listResult = groupsQuery.data;
   const forbidden =
     (listResult?.status === "error" && listResult.code === "NOT_AUTHORIZED") ||
@@ -368,6 +429,17 @@ function DuplicateReviewPage() {
                       groupKey: group.groupKey,
                       scope,
                       originalLeadId,
+                      leadIds,
+                      memberIds,
+                    })
+                  }
+                  recyclePending={
+                    recycleMutation.isPending && pendingRecycleGroupKey === group.groupKey
+                  }
+                  onMoveToRecycleBin={({ mode, leadIds, memberIds }) =>
+                    recycleMutation.mutate({
+                      groupKey: group.groupKey,
+                      mode,
                       leadIds,
                       memberIds,
                     })

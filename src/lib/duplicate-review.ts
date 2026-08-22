@@ -180,10 +180,28 @@ export const DUPLICATE_REVIEW_ERROR_CODES = [
   "GROUP_NOT_FOUND",
   "GROUP_CHANGED_RETRY",
   "ORIGINAL_HAS_UNSELECTED_CONFIRMED_DUPLICATES",
+  "INVALID_CLEANUP_MODE",
+  "LEAD_ALREADY_IN_RECYCLE_BIN",
+  "ORIGINAL_CANNOT_BE_RECYCLED_FROM_DUPLICATE_REVIEW",
+  "ORIGINAL_HAS_CONFIRMED_DUPLICATES",
+  "SELECTION_CONTAINS_NON_SPAM_LEAD",
+  "SELECTION_CONTAINS_NON_CONFIRMED_DUPLICATE",
+  "DUPLICATE_CLEANUP_SELECTION_CHANGED_RETRY",
   "REVIEW_FAILED",
 ] as const;
 
 export type DuplicateReviewErrorCode = (typeof DUPLICATE_REVIEW_ERROR_CODES)[number];
+
+/** Cleanup modes accepted by `move_duplicate_review_leads_to_recycle_bin`. */
+export const DUPLICATE_CLEANUP_MODES = ["spam", "confirmed_duplicates"] as const;
+
+export type DuplicateCleanupMode = (typeof DUPLICATE_CLEANUP_MODES)[number];
+
+export function isDuplicateCleanupMode(value: unknown): value is DuplicateCleanupMode {
+  return (
+    typeof value === "string" && (DUPLICATE_CLEANUP_MODES as readonly string[]).includes(value)
+  );
+}
 
 const DUPLICATE_REVIEW_ERROR_MESSAGES: Record<DuplicateReviewErrorCode, string> = {
   INVALID_REQUEST: "That selection isn't valid. Refresh the group and try again.",
@@ -192,6 +210,18 @@ const DUPLICATE_REVIEW_ERROR_MESSAGES: Record<DuplicateReviewErrorCode, string> 
   GROUP_CHANGED_RETRY: "This group changed while you were reviewing it. Refresh and try again.",
   ORIGINAL_HAS_UNSELECTED_CONFIRMED_DUPLICATES:
     "Select every confirmed duplicate of this lead before marking it as Not duplicate.",
+  INVALID_CLEANUP_MODE: "That cleanup action isn't valid. Refresh and try again.",
+  LEAD_ALREADY_IN_RECYCLE_BIN:
+    "Some of these leads are already in the Recycle Bin. Refreshing now.",
+  ORIGINAL_CANNOT_BE_RECYCLED_FROM_DUPLICATE_REVIEW:
+    "The Original Lead can't be moved to the Recycle Bin from Duplicate Review.",
+  ORIGINAL_HAS_CONFIRMED_DUPLICATES:
+    "This lead still has confirmed duplicates linked to it. Resolve them first.",
+  SELECTION_CONTAINS_NON_SPAM_LEAD: "Only Spam leads can be moved by this action.",
+  SELECTION_CONTAINS_NON_CONFIRMED_DUPLICATE:
+    "Only confirmed duplicates can be moved by this action.",
+  DUPLICATE_CLEANUP_SELECTION_CHANGED_RETRY:
+    "This group changed while you were reviewing it. Refresh and try again.",
   REVIEW_FAILED: "The review couldn't be saved. Please try again.",
 };
 
