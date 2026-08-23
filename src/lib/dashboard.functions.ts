@@ -393,6 +393,7 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
 
     for (const r of [
       uniqueRes,
+      pipelineRes,
       activeRes,
       newRes,
       meetingCountRes,
