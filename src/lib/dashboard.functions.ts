@@ -484,6 +484,7 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
       permitted: true,
       metrics: {
         uniqueLeads: uniqueRes.count ?? 0,
+        pipelineLeads: pipelineRes.count ?? 0,
         activeLeads: activeRes.count ?? 0,
         newLeads: newRes.count ?? 0,
         upcomingMeetings: meetingCountRes.count ?? 0,
