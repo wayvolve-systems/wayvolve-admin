@@ -361,7 +361,7 @@ function MetricGrid({
   metrics: Extract<DashboardSummaryResult, { permitted: true }>["metrics"];
 }) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <Link
         to="/admin/leads"
         search={{ status: "all", duplicates: "unique" }}
@@ -371,6 +371,17 @@ function MetricGrid({
           label="Unique leads"
           value={metrics.uniqueLeads}
           hint="Visible leads excluding confirmed duplicates."
+        />
+      </Link>
+      <Link
+        to="/admin/leads"
+        search={{ status: "active", duplicates: "unique" }}
+        className={`${METRIC_CARD_CLASS} block transition-colors hover:bg-surface-2/40`}
+      >
+        <MetricCardBody
+          label="Pipeline leads"
+          value={metrics.pipelineLeads}
+          hint="Unique leads excluding Disqualified, Spam & Archived."
         />
       </Link>
       <Link
