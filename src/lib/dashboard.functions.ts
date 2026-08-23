@@ -265,6 +265,7 @@ export type DashboardSummary = {
   permitted: true;
   metrics: {
     uniqueLeads: number;
+    pipelineLeads: number;
     activeLeads: number;
     newLeads: number;
     upcomingMeetings: number;
