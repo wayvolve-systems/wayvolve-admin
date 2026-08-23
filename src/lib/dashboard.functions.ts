@@ -292,6 +292,7 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
 
     const [
       uniqueRes,
+      pipelineRes,
       activeRes,
       newRes,
       meetingCountRes,
@@ -303,6 +304,18 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
       // Unique leads span every status but exclude confirmed duplicates.
       applyDuplicateScope(
         applyActiveLeadScope(supabase.from("leads").select("id", { count: "exact", head: true })),
+        UNIQUE_DUPLICATE_SCOPE,
+      ),
+      // Pipeline leads: unique leads excluding the non-pipeline statuses
+      // (Disqualified, Spam, Archived). Mirrors the Leads page "Pipeline Leads"
+      // filter (active status scope) + unique duplicate scope.
+      applyDuplicateScope(
+        applyLeadStatusScope(
+          applyActiveLeadScope(
+            supabase.from("leads").select("id", { count: "exact", head: true }),
+          ),
+          ACTIVE_SCOPE,
+        ),
         UNIQUE_DUPLICATE_SCOPE,
       ),
       applyDuplicateScope(
