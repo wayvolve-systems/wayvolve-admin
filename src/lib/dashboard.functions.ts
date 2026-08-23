@@ -311,9 +311,7 @@ export const getDashboardSummary = createServerFn({ method: "GET" })
       // filter (active status scope) + unique duplicate scope.
       applyDuplicateScope(
         applyLeadStatusScope(
-          applyActiveLeadScope(
-            supabase.from("leads").select("id", { count: "exact", head: true }),
-          ),
+          applyActiveLeadScope(supabase.from("leads").select("id", { count: "exact", head: true })),
           ACTIVE_SCOPE,
         ),
         UNIQUE_DUPLICATE_SCOPE,
